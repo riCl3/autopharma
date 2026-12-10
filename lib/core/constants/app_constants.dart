@@ -1,0 +1,24 @@
+/// Centralized app constants (route names, table names, limits).
+class AppConstants {
+  AppConstants._();
+
+  // Routes
+  static const String dashboard = '/';
+  static const String inventory = '/inventory';
+  static const String inventoryForm = '/inventory/form';
+  static const String customers = '/customers';
+  static const String customersForm = '/customers/form';
+  static const String sales = '/sales';
+  static const String saleHistory = '/sales/history';
+  static const String saleDetail = '/sales/detail';
+  static const String settings = '/settings';
+
+  // Pagination
+  static const int pageSize = 20;
+
+  // Stock thresholds
+  static const int defaultLowStockThreshold = 10;
+
+  // Currency
+  static const String defaultCurrency = 'USD';
+}
