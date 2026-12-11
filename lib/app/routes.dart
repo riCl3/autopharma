@@ -15,7 +15,9 @@ import 'package:autopharma/features/sales/ui/pos_screen.dart';
 import 'package:autopharma/features/sales/ui/sale_detail_screen.dart';
 import 'package:autopharma/features/sales/ui/sale_history_screen.dart';
 import 'package:autopharma/features/settings/ui/settings_page.dart';
-import 'package:autopharma/features/suppliers/ui/suppliers_page.dart';
+import 'package:autopharma/features/suppliers/ui/supplier_form_screen.dart';
+import 'package:autopharma/features/suppliers/ui/supplier_list_screen.dart';
+import 'package:autopharma/features/suppliers/ui/supplier_profile_screen.dart';
 
 /// GoRouter configuration. All navigation lives here; every `context.push`
 /// target used by a screen must be declared below (plan F5).
@@ -87,7 +89,27 @@ final GoRouter appRouter = GoRouter(
         ),
         GoRoute(
           path: '/suppliers',
-          builder: (context, state) => const SuppliersPage(),
+          builder: (context, state) => const SupplierListScreen(),
+          routes: [
+            GoRoute(
+              path: 'new',
+              builder: (context, state) => const SupplierFormScreen(),
+            ),
+            GoRoute(
+              path: ':id',
+              builder: (context, state) => SupplierProfileScreen(
+                supplierId: state.pathParameters['id']!,
+              ),
+              routes: [
+                GoRoute(
+                  path: 'edit',
+                  builder: (context, state) => SupplierFormScreen(
+                    supplierId: state.pathParameters['id'],
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
         // Real POS screen (was hidden behind a placeholder page).
         GoRoute(path: '/pos', builder: (context, state) => const PosScreen()),

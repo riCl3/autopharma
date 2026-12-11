@@ -1,6 +1,7 @@
 import 'package:autopharma/core/database/app_database.dart';
 import 'package:autopharma/features/inventory/data/demo_sales_seed.dart';
 import 'package:autopharma/features/inventory/data/inventory_seed.dart';
+import 'package:autopharma/features/suppliers/data/suppliers_seed.dart';
 
 /// Single entry point for demo data (plan F6): [seedIfEmpty] is the
 /// fresh-install path used by the dashboard; [reset] clears every table
@@ -16,6 +17,7 @@ class DemoDataService {
   Future<void> seedIfEmpty() async {
     await seedInventoryIfEmpty(_db);
     await seedDemoSalesIfEmpty(_db);
+    await seedSuppliersIfEmpty(_db);
   }
 
   /// Clears all tables (children first) and reseeds. Idempotent: calling
@@ -24,6 +26,8 @@ class DemoDataService {
     await _db.transaction(() async {
       await _db.delete(_db.saleItems).go();
       await _db.delete(_db.sales).go();
+      await _db.delete(_db.supplierPayments).go();
+      await _db.delete(_db.suppliers).go();
       await _db.delete(_db.stockCountLines).go();
       await _db.delete(_db.stockCounts).go();
       await _db.delete(_db.stockMovements).go();

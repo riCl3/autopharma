@@ -75,6 +75,21 @@ void main() {
     expect(find.textContaining('Apply stock count'), findsWidgets);
   });
 
+  testWidgets('/suppliers reaches the supplier list and profile', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    appRouter.go('/suppliers');
+    await tester.pumpAndSettle();
+    expect(find.text('Suppliers'), findsWidgets);
+    expect(find.text('MediServe Distributors'), findsOneWidget);
+
+    appRouter.go('/suppliers/sup-pharmalink');
+    await tester.pumpAndSettle();
+    expect(find.text('PharmaLink Agencies'), findsWidgets);
+    expect(find.textContaining('Over credit limit'), findsWidgets);
+  });
+
   testWidgets('/customers reaches the customer list', (tester) async {
     await pumpApp(tester);
     appRouter.go('/customers');

@@ -14,6 +14,8 @@ import 'tables/stock_adjustments.dart';
 import 'tables/document_sequences.dart';
 import 'tables/stock_movements.dart';
 import 'tables/stock_counts.dart';
+import 'tables/suppliers.dart';
+import 'tables/supplier_payments.dart';
 
 part 'app_database.g.dart';
 
@@ -30,6 +32,8 @@ part 'app_database.g.dart';
     StockMovements,
     StockCounts,
     StockCountLines,
+    Suppliers,
+    SupplierPayments,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -39,7 +43,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.custom(super.executor);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -53,6 +57,14 @@ class AppDatabase extends _$AppDatabase {
       await customStatement(
         'CREATE INDEX IF NOT EXISTS idx_movements_batch '
         'ON stock_movements (batch_id)',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_suppliers_name '
+        'ON suppliers (name)',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_suppliers_phone '
+        'ON suppliers (phone)',
       );
     },
     onUpgrade: (m, from, to) async {
@@ -91,6 +103,19 @@ class AppDatabase extends _$AppDatabase {
         await customStatement(
           'CREATE INDEX IF NOT EXISTS idx_movements_batch '
           'ON stock_movements (batch_id)',
+        );
+      }
+      if (from < 7) {
+        // Suppliers + payments (P3).
+        await _createTableIfMissing(m, suppliers);
+        await _createTableIfMissing(m, supplierPayments);
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_suppliers_name '
+          'ON suppliers (name)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_suppliers_phone '
+          'ON suppliers (phone)',
         );
       }
     },

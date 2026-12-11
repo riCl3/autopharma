@@ -273,4 +273,47 @@ void main() {
     expect(batch.manufacturingDate, isNull);
     expect(batch.quantity, 7);
   });
+
+  test('v6 database gains supplier tables without data loss', () async {
+    final dir = await Directory.systemTemp.createTemp('autopharma_mig_v7_');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/v6.db');
+    final now = DateTime(2026, 1, 5);
+
+    var db = AppDatabase.custom(NativeDatabase(file));
+    await db
+        .into(db.medicines)
+        .insert(
+          Medicine(
+            id: 'p3-med',
+            name: 'P3 Med',
+            sellPriceCents: 100,
+            stock: 1,
+            minStockLevel: 1,
+            gstRate: 12,
+            prescriptionRequired: false,
+            isActive: true,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    // Simulate the v6 schema (no supplier tables yet).
+    await db.customStatement('DROP TABLE IF EXISTS supplier_payments');
+    await db.customStatement('DROP TABLE IF EXISTS suppliers');
+    await db.customStatement('PRAGMA user_version = 6');
+    await db.close();
+
+    db = AppDatabase.custom(NativeDatabase(file));
+    addTearDown(db.close);
+
+    final tables = await db
+        .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .get()
+        .then((rows) => rows.map((r) => r.read<String>('name')).toSet());
+    expect(tables, containsAll(<String>['suppliers', 'supplier_payments']));
+
+    final medicine = await db.select(db.medicines).getSingle();
+    expect(medicine.name, 'P3 Med');
+    expect(medicine.sellPriceCents, 100);
+  });
 }
