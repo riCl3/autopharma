@@ -5,6 +5,7 @@ abstract class SaleRepository {
   Future<List<Sale>> getAll();
   Future<Sale?> getById(String id);
   Future<List<SaleItem>> getItems(String saleId);
+  Future<List<SaleItem>> getAllItems();
   Future<void> insertSale(Sale sale);
   Future<void> insertItems(List<SaleItem> items);
 }
@@ -25,6 +26,9 @@ class SaleRepositoryImpl implements SaleRepository {
   @override
   Future<List<SaleItem>> getItems(String saleId) =>
       (_db.select(_db.saleItems)..where((i) => i.saleId.equals(saleId))).get();
+
+  @override
+  Future<List<SaleItem>> getAllItems() => _db.select(_db.saleItems).get();
 
   @override
   Future<void> insertSale(Sale sale) => _db.into(_db.sales).insert(sale);

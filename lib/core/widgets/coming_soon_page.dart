@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'package:autopharma/core/theme/design_tokens.dart';
+import 'package:autopharma/core/theme/app_tokens.dart';
 
 /// Placeholder content for not-yet-implemented modules.
 class ComingSoonPage extends StatelessWidget {
@@ -15,42 +15,56 @@ class ComingSoonPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final tokens = context.tokens;
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 440),
+        padding: const EdgeInsets.all(28),
+        decoration: BoxDecoration(
+          color: tokens.surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: tokens.border),
+          boxShadow: tokens.cardShadow,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Container(
-              width: 72,
-              height: 72,
+              width: 64,
+              height: 64,
               decoration: BoxDecoration(
-                color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
+                color: tokens.primary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(18),
               ),
               child: Icon(
                 Icons.widgets_outlined,
-                size: 34,
-                color: theme.colorScheme.primary,
+                size: 30,
+                color: tokens.primary,
               ),
             ),
             const SizedBox(height: 16),
             Text(
               title,
-              style: theme.textTheme.titleLarge?.copyWith(
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 18,
                 fontWeight: FontWeight.w700,
-                color: DesignTokens.primaryText,
+                color: tokens.textPrimary,
+                height: 1.25,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Text(
               description,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: DesignTokens.secondaryText,
-              ),
               textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: tokens.textSecondary,
+                height: 1.5,
+              ),
             ),
           ],
         ),

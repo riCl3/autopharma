@@ -41,7 +41,7 @@ const List<AppNavItem> appNavItems = [
   AppNavItem(path: '/sales', label: 'Sales History', icon: Icons.receipt_long),
   AppNavItem(
     path: '/reports',
-    label: 'Reports',
+    label: 'Analytics',
     icon: Icons.bar_chart_outlined,
   ),
   AppNavItem(

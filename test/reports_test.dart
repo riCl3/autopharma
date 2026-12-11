@@ -1,0 +1,339 @@
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:autopharma/app/theme/app_theme.dart';
+import 'package:autopharma/core/database/app_database.dart';
+import 'package:autopharma/features/inventory/data/demo_sales_seed.dart';
+import 'package:autopharma/features/inventory/data/inventory_repository.dart';
+import 'package:autopharma/features/inventory/data/inventory_seed.dart';
+import 'package:autopharma/features/inventory/domain/inventory_rules.dart';
+import 'package:autopharma/features/reports/data/reports_repository.dart';
+import 'package:autopharma/features/reports/domain/reports_notifier.dart';
+import 'package:autopharma/features/reports/ui/reports_page.dart';
+
+/// Fixed "now" so window/weekday assertions are deterministic.
+final _now = DateTime(2026, 12, 10, 15);
+
+Medicine _medicine(
+  String id,
+  String name, {
+  required int priceCents,
+  required int threshold,
+}) => Medicine(
+  id: id,
+  name: name,
+  sku: id.toUpperCase(),
+  priceCents: priceCents,
+  stock: 0,
+  lowStockThreshold: threshold,
+  createdAt: _now,
+  updatedAt: _now,
+);
+
+InventoryBatchData _batch(
+  String id,
+  String medicineId,
+  int quantity,
+  DateTime? expiry,
+) => InventoryBatchData(
+  id: id,
+  medicineId: medicineId,
+  batchNumber: id.toUpperCase(),
+  quantity: quantity,
+  expiryDate: expiry,
+  createdAt: _now,
+  updatedAt: _now,
+);
+
+ReportsData _sampleData() {
+  final paracetamol = _medicine(
+    'med-par',
+    'Paracetamol',
+    priceCents: 500,
+    threshold: 20,
+  );
+  final amoxicillin = _medicine(
+    'med-amx',
+    'Amoxicillin',
+    priceCents: 850,
+    threshold: 15,
+  );
+  final insulin = _medicine(
+    'med-ins',
+    'Insulin',
+    priceCents: 1500,
+    threshold: 5,
+  );
+
+  final inventoryItems = [
+    InventoryItem(
+      medicine: paracetamol,
+      batches: [
+        _batch('b1', 'med-par', 120, _now.add(const Duration(days: 210))),
+        _batch('b2', 'med-par', 5, _now.subtract(const Duration(days: 3))),
+      ],
+    ),
+    InventoryItem(
+      medicine: amoxicillin,
+      batches: [
+        _batch('b3', 'med-amx', 40, _now.add(const Duration(days: 80))),
+      ],
+    ),
+    InventoryItem(
+      medicine: insulin,
+      batches: [_batch('b4', 'med-ins', 0, _now.add(const Duration(days: 90)))],
+    ),
+  ];
+
+  final sales = [
+    // Today, morning, named customer: 2x Paracetamol + 1x Amoxicillin.
+    Sale(
+      id: 's1',
+      customerId: 'c1',
+      totalCents: 1500,
+      saleDate: DateTime(2026, 12, 10, 10),
+      createdAt: _now,
+    ),
+    // Yesterday evening, walk-in: 1x Paracetamol.
+    Sale(
+      id: 's2',
+      totalCents: 900,
+      saleDate: DateTime(2026, 12, 9, 19),
+      createdAt: _now,
+    ),
+    // Outside the 180-day window: must be ignored everywhere.
+    Sale(
+      id: 's3',
+      totalCents: 99999,
+      saleDate: _now.subtract(const Duration(days: 200)),
+      createdAt: _now,
+    ),
+  ];
+
+  const items = [
+    SaleItem(
+      id: 1,
+      saleId: 's1',
+      medicineId: 'med-par',
+      quantity: 2,
+      unitPriceCents: 500,
+      subtotalCents: 1000,
+    ),
+    SaleItem(
+      id: 2,
+      saleId: 's1',
+      medicineId: 'med-amx',
+      quantity: 1,
+      unitPriceCents: 500,
+      subtotalCents: 500,
+    ),
+    SaleItem(
+      id: 3,
+      saleId: 's2',
+      medicineId: 'med-par',
+      quantity: 1,
+      unitPriceCents: 900,
+      subtotalCents: 900,
+    ),
+  ];
+
+  return buildReportsData(
+    sales: sales,
+    saleItems: items,
+    inventoryItems: inventoryItems,
+    customers: [
+      Customer(id: 'c1', name: 'Asha Rao', createdAt: _now),
+    ],
+    adjustments: [
+      StockAdjustment(
+        id: 'a1',
+        batchId: 'b1',
+        quantity: -5,
+        reason: StockAdjustmentReason.damaged.dbValue,
+        createdAt: _now,
+      ),
+    ],
+    now: _now,
+  );
+}
+
+class _FakeReportsNotifier extends ReportsNotifier {
+  _FakeReportsNotifier(this._data);
+
+  final ReportsData _data;
+
+  @override
+  Future<ReportsData> build() async => _data;
+}
+
+Future<void> _pumpReports(WidgetTester tester, Size size) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        reportsNotifierProvider.overrideWith(
+          () => _FakeReportsNotifier(_sampleData()),
+        ),
+      ],
+      child: MaterialApp(
+        theme: AppTheme.light(),
+        home: const Scaffold(body: ReportsPage()),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('demo sales seed', () {
+    late AppDatabase db;
+
+    setUp(() async {
+      db = AppDatabase.custom(NativeDatabase.memory());
+      await seedInventoryIfEmpty(db);
+    });
+
+    tearDown(() => db.close());
+
+    test('seeds a plausible 180-day dataset exactly once', () async {
+      await seedDemoSalesIfEmpty(db);
+      final salesAfterFirst = await db.select(db.sales).get();
+      expect(salesAfterFirst.length, greaterThan(300));
+      expect(
+        salesAfterFirst.every((s) => !s.saleDate.isAfter(DateTime.now())),
+        isTrue,
+      );
+
+      // Idempotent: a second call must not duplicate anything.
+      await seedDemoSalesIfEmpty(db);
+      expect((await db.select(db.sales).get()).length, salesAfterFirst.length);
+      expect((await db.select(db.customers).get()).length, 12);
+
+      // Every sale total equals the sum of its line items.
+      final items = await db.select(db.saleItems).get();
+      final totals = <String, int>{};
+      for (final item in items) {
+        totals[item.saleId] = (totals[item.saleId] ?? 0) + item.subtotalCents;
+      }
+      for (final sale in salesAfterFirst) {
+        expect(totals[sale.id], sale.totalCents);
+      }
+
+      // And the seeded data feeds the analytics aggregation.
+      final data = buildReportsData(
+        sales: salesAfterFirst,
+        saleItems: items,
+        inventoryItems: await InventoryRepositoryImpl(
+          db,
+        ).getInventoryItems(),
+        customers: await db.select(db.customers).get(),
+        adjustments: const [],
+      );
+      expect(data.hasSales, isTrue);
+      expect(data.topMedicines, isNotEmpty);
+      expect(data.daily.where((d) => d.orders > 0).length, greaterThan(150));
+    });
+  });
+
+  group('buildReportsData', () {
+    final data = _sampleData();
+
+    test('daily series is zero-filled for the full window', () {
+      expect(data.daily.length, reportsWindowDays);
+      final today = data.daily.last;
+      expect(today.orders, 1);
+      expect(today.cents, 1500);
+      expect(today.units, 3);
+      final yesterday = data.daily[data.daily.length - 2];
+      expect(yesterday.orders, 1);
+      expect(yesterday.units, 1);
+      // The 200-days-ago sale must not leak into any aggregate.
+      expect(
+        data.daily.fold<int>(0, (sum, p) => sum + p.cents),
+        2400,
+      );
+    });
+
+    test('weekday and time-of-day buckets sum to window revenue/orders', () {
+      expect(
+        data.weekdayCents.fold<int>(0, (sum, v) => sum + v),
+        2400,
+      );
+      expect(
+        [for (final b in data.timeOfDay) b.count],
+        [1, 0, 1, 0], // Morning, Afternoon, Evening, Night
+      );
+    });
+
+    test('bestsellers aggregate sale items per medicine', () {
+      expect(data.topMedicines.first.name, 'Paracetamol');
+      expect(data.topMedicines.first.revenueCents, 1900);
+      expect(data.topMedicines.first.units, 3);
+      expect(data.topMedicines.last.name, 'Amoxicillin');
+    });
+
+    test('customer mix separates named vs walk-in revenue', () {
+      expect(data.totalCustomers, 1);
+      expect(data.oneTimeCustomers, 1);
+      expect(data.repeatCustomers, 0);
+      expect(data.knownCustomerRevenueCents, 1500);
+      expect(data.walkInRevenueCents, 900);
+      expect(data.topCustomers.single.name, 'Asha Rao');
+    });
+
+    test('inventory health counts stock status, expiry and value', () {
+      expect(data.inStockCount, 2);
+      expect(data.lowStockCount, 0);
+      expect(data.outOfStockCount, 1);
+      expect(data.usableUnits, 160);
+      expect(data.expiredUnits, 5);
+      // 120 x 500c + 40 x 850c.
+      expect(data.stockValueCents, 94000);
+      expect(data.expiryBuckets.first.label, 'Expired');
+      expect(data.expiryBuckets.first.count, 1);
+      expect(data.adjustmentsByReason.single.label, 'Damaged');
+    });
+  });
+
+  testWidgets('desktop analytics renders every panel', (tester) async {
+    await _pumpReports(tester, const Size(1400, 1000));
+
+    expect(find.text('Analytics'), findsOneWidget);
+    expect(find.text('Revenue trend'), findsOneWidget);
+    expect(find.text('Orders per day'), findsOneWidget);
+    expect(find.text('Average order value'), findsOneWidget);
+    expect(find.text('Revenue by weekday'), findsOneWidget);
+
+    // The range selector is functional.
+    await tester.tap(find.text('90D'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    // Remaining panels are below the fold in a lazy ListView.
+    await tester.scrollUntilVisible(find.text('Bestselling medicines'), 400);
+    expect(find.text('Bestselling medicines'), findsOneWidget);
+    expect(find.text('Paracetamol'), findsWidgets);
+    await tester.scrollUntilVisible(find.text('Customers'), 400);
+    expect(find.text('Customers'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Stock health'), 400);
+    expect(find.text('Stock health'), findsOneWidget);
+    expect(find.text('Expiry timeline'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Stock adjustments'), 400);
+    expect(find.text('Stock adjustments'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('mobile analytics stacks without overflowing', (tester) async {
+    await _pumpReports(tester, const Size(390, 844));
+
+    expect(find.text('Analytics'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(find.text('Stock health'), 400);
+    expect(find.text('Stock health'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

@@ -1,8 +1,12 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+
+import 'package:autopharma/core/theme/app_tokens.dart';
+import 'package:autopharma/core/utils/currency_utils.dart';
 import 'package:autopharma/features/dashboard/data/dashboard_repository.dart';
 
-/// Daily sales bar chart using fl_chart. Zero business logic here.
+/// Daily revenue bars. Flat (no card of its own — the parent owns the
+/// surface), one brand color: today is solid, past days are quiet.
 class SalesChart extends StatelessWidget {
   final List<DailySale> daily;
 
@@ -10,69 +14,104 @@ class SalesChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final spots = daily.asMap().entries.map((e) => FlSpot(e.key.toDouble(), e.value.cents / 100)).toList();
-    final max = spots.isEmpty ? 10 : (spots.map((s) => s.y).reduce((a, b) => a > b ? a : b));
+    final tokens = context.tokens;
+    final mutedStyle = TextStyle(
+      fontFamily: 'Inter',
+      fontSize: 10,
+      color: tokens.textMuted,
+    );
 
-    return AspectRatio(
-      aspectRatio: 1.7,
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Sales Trend (7 days)', style: theme.textTheme.titleLarge),
-              const SizedBox(height: 16),
-              Expanded(
-                child: BarChart(
-                  BarChartData(
-                    maxY: max * 1.25,
-                    barTouchData: BarTouchData(enabled: false),
-                    titlesData: FlTitlesData(
-                      show: true,
-                      bottomTitles: AxisTitles(
-                        sideTitles: SideTitles(
-                          showTitles: true,
-                          reservedSize: 24,
-                          getTitlesWidget: (value, meta) {
-                            final idx = value.toInt();
-                            if (idx < 0 || idx >= daily.length) return const Text('');
-                            return Text(_shortDay(daily[idx].date), style: const TextStyle(fontSize: 10));
-                          },
-                        ),
-                      ),
-                      leftTitles: AxisTitles(
-                        sideTitles: SideTitles(
-                          showTitles: true,
-                          reservedSize: 36,
-                          getTitlesWidget: (value, meta) => Text('\$${value.toInt()}', style: const TextStyle(fontSize: 10)),
-                        ),
-                      ),
-                      topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                      rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                    ),
-                    borderData: FlBorderData(show: false),
-                    gridData: const FlGridData(show: false),
-                    barGroups: spots.asMap().entries.map((e) {
-                      return BarChartGroupData(
-                        x: e.key,
-                        barRods: [
-                          BarChartRodData(
-                            toY: e.value.y,
-                            color: theme.colorScheme.primary,
-                            width: 16,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        ],
-                      );
-                    }).toList(),
-                  ),
+    final maxValue = daily.isEmpty
+        ? 0.0
+        : daily.map((d) => d.cents / 100).reduce((a, b) => a > b ? a : b);
+    final maxY = maxValue <= 0 ? 10.0 : maxValue * 1.2;
+    final lastIndex = daily.length - 1;
+
+    return BarChart(
+      BarChartData(
+        maxY: maxY,
+        barTouchData: BarTouchData(
+          enabled: true,
+          touchTooltipData: BarTouchTooltipData(
+            getTooltipColor: (_) => tokens.surfaceAlt,
+            tooltipBorder: BorderSide(color: tokens.border),
+            getTooltipItem: (group, _, rod, _) {
+              final day = daily[group.x.toInt()];
+              return BarTooltipItem(
+                '${CurrencyUtils.format(day.cents)}\n${_shortDay(day.date)}',
+                TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: tokens.textPrimary,
                 ),
-              ),
-            ],
+              );
+            },
           ),
         ),
+        titlesData: FlTitlesData(
+          bottomTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 24,
+              getTitlesWidget: (value, _) {
+                final idx = value.toInt();
+                if (idx < 0 || idx >= daily.length) return const Text('');
+                // On dense ranges only label every few bars to avoid clutter.
+                final step = daily.length > 14 ? 5 : daily.length > 7 ? 2 : 1;
+                if (idx % step != 0 && idx != lastIndex) return const Text('');
+                return Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(_shortDay(daily[idx].date), style: mutedStyle),
+                );
+              },
+            ),
+          ),
+          leftTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 44,
+              getTitlesWidget: (value, _) => Text(
+                '\$${value.toInt()}',
+                style: mutedStyle,
+              ),
+            ),
+          ),
+          topTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+          rightTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+        ),
+        borderData: FlBorderData(show: false),
+        gridData: FlGridData(
+          show: true,
+          drawVerticalLine: false,
+          horizontalInterval: maxY / 4,
+          getDrawingHorizontalLine: (_) => FlLine(
+            color: tokens.border.withValues(alpha: 0.6),
+            strokeWidth: 1,
+          ),
+        ),
+        barGroups: [
+          for (var i = 0; i < daily.length; i++)
+            BarChartGroupData(
+              x: i,
+              barRods: [
+                BarChartRodData(
+                  toY: daily[i].cents / 100,
+                  width: daily.length > 14 ? 10 : 18,
+                  color: i == lastIndex
+                      ? tokens.primary
+                      : tokens.primary.withValues(alpha: 0.28),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(4),
+                  ),
+                ),
+              ],
+            ),
+        ],
       ),
     );
   }

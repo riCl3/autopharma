@@ -1,3 +1,4 @@
+import 'package:autopharma/core/database/app_database.dart';
 import 'package:autopharma/core/utils/date_utils.dart';
 import 'package:autopharma/features/inventory/data/medicine_repository.dart';
 import 'package:autopharma/features/sales/data/sale_repository.dart';
@@ -16,12 +17,20 @@ class DashboardRepository {
     final todaySales = sales.where((s) => DateUtils.isSameDay(s.saleDate, today));
     final totalRevenue = sales.fold(0, (sum, s) => sum + s.totalCents);
     final todayRevenue = todaySales.fold(0, (sum, s) => sum + s.totalCents);
+    // Most urgent first: emptiest stock, then name for stable ordering.
+    final lowStockSorted = [...lowStock]..sort((a, b) {
+      final byStock = a.stock.compareTo(b.stock);
+      return byStock != 0 ? byStock : a.name.compareTo(b.name);
+    });
     return DashboardStats(
       totalMedicines: meds.length,
       lowStockCount: lowStock.length,
+      lowStockMedicines: lowStockSorted,
       totalSalesCount: sales.length,
+      todaySalesCount: todaySales.length,
       totalRevenueCents: totalRevenue,
       todayRevenueCents: todayRevenue,
+      recentSales: sales.take(5).toList(),
     );
   }
 
@@ -47,15 +56,25 @@ class DashboardRepository {
 class DashboardStats {
   final int totalMedicines;
   final int lowStockCount;
+
+  /// Medicines at/below threshold, emptiest first (for the attention list).
+  final List<Medicine> lowStockMedicines;
   final int totalSalesCount;
+  final int todaySalesCount;
   final int totalRevenueCents;
   final int todayRevenueCents;
+
+  /// Most recent sales, newest first (repository returns them sorted desc).
+  final List<Sale> recentSales;
   DashboardStats({
     required this.totalMedicines,
     required this.lowStockCount,
+    required this.lowStockMedicines,
     required this.totalSalesCount,
+    required this.todaySalesCount,
     required this.totalRevenueCents,
     required this.todayRevenueCents,
+    required this.recentSales,
   });
 }
 

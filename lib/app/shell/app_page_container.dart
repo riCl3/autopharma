@@ -9,11 +9,23 @@ class AppPageContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1200),
-        child: Padding(padding: const EdgeInsets.all(24), child: child),
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final horizontalPadding = constraints.maxWidth >= 900 ? 24.0 : 16.0;
+        final verticalPadding = constraints.maxWidth >= 900 ? 24.0 : 16.0;
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1240),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: horizontalPadding,
+                vertical: verticalPadding,
+              ),
+              child: child,
+            ),
+          ),
+        );
+      },
     );
   }
 }
