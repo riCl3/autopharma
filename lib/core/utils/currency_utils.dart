@@ -4,15 +4,16 @@ import 'package:intl/intl.dart';
 class CurrencyUtils {
   CurrencyUtils._();
 
+  // INR only (plan A8): ₹ symbol with Indian numbering (en_IN).
   static final NumberFormat _currency = NumberFormat.simpleCurrency(
-    locale: 'en_US',
-    name: 'USD',
+    locale: 'en_IN',
+    name: 'INR',
     decimalDigits: 2,
   );
 
-  static final NumberFormat _plain = NumberFormat('#,##0.##', 'en_US');
+  static final NumberFormat _plain = NumberFormat('#,##0.##', 'en_IN');
 
-  /// Format an amount in minor units (cents) to a display string, e.g. $12.50.
+  /// Format an amount in minor units (paise) to a display string, e.g. ₹12.50.
   static String format(int minorUnits) => _currency.format(minorUnits / 100);
 
   /// Format a decimal amount directly.

@@ -28,20 +28,22 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(customerNotifierProvider).maybeWhen(
-        data: (list) {
-          final c = list.firstWhereOrNull((x) => x.id == widget.customerId);
-          if (c != null) {
-            _nameCtrl.text = c.name;
-            _phoneCtrl.text = c.phone ?? '';
-            _emailCtrl.text = c.email ?? '';
-            _addressCtrl.text = c.address ?? '';
-          }
-        },
-        loading: () {},
-        error: (_, __) {},
-        orElse: () {},
-      );
+      ref
+          .read(customerNotifierProvider)
+          .maybeWhen(
+            data: (list) {
+              final c = list.firstWhereOrNull((x) => x.id == widget.customerId);
+              if (c != null) {
+                _nameCtrl.text = c.name;
+                _phoneCtrl.text = c.phone ?? '';
+                _emailCtrl.text = c.email ?? '';
+                _addressCtrl.text = c.address ?? '';
+              }
+            },
+            loading: () {},
+            error: (_, _) {},
+            orElse: () {},
+          );
     });
   }
 
@@ -63,12 +65,18 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
         name: _nameCtrl.text,
         phone: _phoneCtrl.text.trim().isEmpty ? null : _phoneCtrl.text.trim(),
         email: _emailCtrl.text.trim().isEmpty ? null : _emailCtrl.text.trim(),
-        address: _addressCtrl.text.trim().isEmpty ? null : _addressCtrl.text.trim(),
+        address: _addressCtrl.text.trim().isEmpty
+            ? null
+            : _addressCtrl.text.trim(),
       );
-      if (context.mounted) context.pop();
+      if (mounted) context.pop();
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString()), backgroundColor: Theme.of(context).colorScheme.error),
+        SnackBar(
+          content: Text(e.toString()),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
       );
     }
   }
@@ -89,7 +97,8 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
                     controller: _nameCtrl,
                     label: 'Customer Name',
                     prefixIcon: Icons.person,
-                    validator: (v) => v == null || v.trim().isEmpty ? 'Required' : null,
+                    validator: (v) =>
+                        v == null || v.trim().isEmpty ? 'Required' : null,
                   ),
                   const SizedBox(height: 12),
                   AppTextField(

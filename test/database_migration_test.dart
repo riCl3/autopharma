@@ -17,12 +17,8 @@ void main() {
 
       // Simulate a v1 database: batch tables absent, user_version = 1.
       var db = AppDatabase.custom(NativeDatabase(file));
-      await db.customStatement(
-        'DROP TABLE IF EXISTS inventory_batch',
-      );
-      await db.customStatement(
-        'DROP TABLE IF EXISTS stock_adjustments',
-      );
+      await db.customStatement('DROP TABLE IF EXISTS inventory_batch');
+      await db.customStatement('DROP TABLE IF EXISTS stock_adjustments');
       await db.customStatement('PRAGMA user_version = 1');
       await db.close();
 
@@ -30,13 +26,10 @@ void main() {
       db = AppDatabase.custom(NativeDatabase(file));
       addTearDown(db.close);
 
-      final tables =
-          await db
-                  .customSelect(
-                    "SELECT name FROM sqlite_master WHERE type = 'table'",
-                  )
-                  .get()
-                  .then((rows) => rows.map((r) => r.read<String>('name')).toSet());
+      final tables = await db
+          .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
+          .get()
+          .then((rows) => rows.map((r) => r.read<String>('name')).toSet());
       expect(tables, contains('inventory_batch'));
       expect(tables, contains('stock_adjustments'));
 
@@ -47,4 +40,237 @@ void main() {
       expect(sales.length, greaterThan(300));
     },
   );
+
+  test('v2 database gains medicine master columns without data loss', () async {
+    final dir = await Directory.systemTemp.createTemp('autopharma_mig_v2_');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/v2.db');
+    final now = DateTime(2026, 1, 5);
+
+    var db = AppDatabase.custom(NativeDatabase(file));
+    await db
+        .into(db.medicines)
+        .insert(
+          Medicine(
+            id: 'legacy-1',
+            name: 'Legacy Paracetamol',
+            sellPriceCents: 777,
+            stock: 9,
+            minStockLevel: 4,
+            gstRate: 12,
+            prescriptionRequired: false,
+            isActive: true,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+
+    // Simulate the v2 schema by removing the columns added in v3.
+    await db.customStatement('DROP INDEX IF EXISTS idx_medicines_barcode');
+    // Drift maps Dart names to snake_case SQL columns.
+    const v3Columns = [
+      'brand_name',
+      'generic_name',
+      'manufacturer',
+      'strength',
+      'dosage_form',
+      'pack_size',
+      'sale_unit',
+      'hsn_code',
+      'gst_rate',
+      'barcode',
+      'prescription_required',
+      'purchase_price_cents',
+      'mrp_cents',
+      'rack_location',
+      'category',
+      'is_active',
+    ];
+    for (final column in v3Columns) {
+      await db.customStatement('ALTER TABLE medicines DROP COLUMN $column');
+    }
+    await db.customStatement('PRAGMA user_version = 2');
+    await db.close();
+
+    // Reopening must add the columns and keep the legacy price/threshold.
+    db = AppDatabase.custom(NativeDatabase(file));
+    addTearDown(db.close);
+
+    final medicine = await db.select(db.medicines).getSingle();
+    expect(medicine.name, 'Legacy Paracetamol');
+    expect(medicine.sellPriceCents, 777);
+    expect(medicine.minStockLevel, 4);
+    expect(medicine.stock, 9);
+    expect(medicine.brandName, isNull);
+    expect(medicine.gstRate, 12);
+    expect(medicine.prescriptionRequired, isFalse);
+    expect(medicine.isActive, isTrue);
+  });
+
+  test('v3 database gains document_sequences without data loss', () async {
+    final dir = await Directory.systemTemp.createTemp('autopharma_mig_v3_');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/v3.db');
+    final now = DateTime(2026, 1, 5);
+
+    var db = AppDatabase.custom(NativeDatabase(file));
+    await db
+        .into(db.medicines)
+        .insert(
+          Medicine(
+            id: 'current-1',
+            name: 'Current Paracetamol',
+            sellPriceCents: 500,
+            stock: 3,
+            minStockLevel: 2,
+            gstRate: 12,
+            prescriptionRequired: false,
+            isActive: true,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    // Simulate the v3 schema (no document_sequences table yet).
+    await db.customStatement('DROP TABLE IF EXISTS document_sequences');
+    await db.customStatement('PRAGMA user_version = 3');
+    await db.close();
+
+    db = AppDatabase.custom(NativeDatabase(file));
+    addTearDown(db.close);
+
+    final tables = await db
+        .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .get()
+        .then((rows) => rows.map((r) => r.read<String>('name')).toSet());
+    expect(tables, contains('document_sequences'));
+
+    final medicine = await db.select(db.medicines).getSingle();
+    expect(medicine.name, 'Current Paracetamol');
+    expect(medicine.sellPriceCents, 500);
+
+    // The new table is usable immediately after upgrade.
+    final sequences = await db.select(db.documentSequences).get();
+    expect(sequences, isEmpty);
+  });
+
+  test(
+    'pre-v3 database with snake_case price columns upgrades without null crash',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('autopharma_mig_v5_');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File('${dir.path}/v2real.db');
+      final now = DateTime(2026, 1, 5);
+
+      var db = AppDatabase.custom(NativeDatabase(file));
+      await db
+          .into(db.medicines)
+          .insert(
+            Medicine(
+              id: 'legacy-2',
+              name: 'Legacy Snake Case',
+              sellPriceCents: 777,
+              stock: 9,
+              minStockLevel: 4,
+              gstRate: 12,
+              prescriptionRequired: false,
+              isActive: true,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+      // Simulate a real pre-v3 database: drift's default snake_case names.
+      await db.customStatement(
+        'ALTER TABLE medicines RENAME COLUMN priceCents TO price_cents',
+      );
+      await db.customStatement(
+        'ALTER TABLE medicines RENAME COLUMN lowStockThreshold '
+        'TO low_stock_threshold',
+      );
+      await db.customStatement('PRAGMA user_version = 4');
+      await db.close();
+
+      // Reopening must rename the columns (v5) instead of crashing reads
+      // with "Null check operator used on a null value".
+      db = AppDatabase.custom(NativeDatabase(file));
+      addTearDown(db.close);
+
+      final medicine = await db.select(db.medicines).getSingle();
+      expect(medicine.sellPriceCents, 777);
+      expect(medicine.minStockLevel, 4);
+
+      final rows = await db.customSelect('PRAGMA table_info(medicines)').get();
+      final columns = rows.map((r) => r.read<String>('name')).toSet();
+      expect(columns, containsAll(<String>['priceCents', 'lowStockThreshold']));
+      expect(columns, isNot(contains('price_cents')));
+      expect(columns, isNot(contains('low_stock_threshold')));
+    },
+  );
+
+  test('v5 database gains P2 tables and manufacturing date', () async {
+    final dir = await Directory.systemTemp.createTemp('autopharma_mig_v6_');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/v5.db');
+    final now = DateTime(2026, 1, 5);
+
+    var db = AppDatabase.custom(NativeDatabase(file));
+    await db
+        .into(db.medicines)
+        .insert(
+          Medicine(
+            id: 'p2-med',
+            name: 'P2 Med',
+            sellPriceCents: 250,
+            stock: 7,
+            minStockLevel: 3,
+            gstRate: 12,
+            prescriptionRequired: false,
+            isActive: true,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    await db
+        .into(db.inventoryBatch)
+        .insert(
+          InventoryBatchData(
+            id: 'p2-batch',
+            medicineId: 'p2-med',
+            batchNumber: 'P2-001',
+            quantity: 7,
+            expiryDate: DateTime(2027, 1, 1),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    // Simulate the v5 schema (no P2 tables / manufacturing column).
+    await db.customStatement('DROP TABLE IF EXISTS stock_movements');
+    await db.customStatement('DROP TABLE IF EXISTS stock_count_lines');
+    await db.customStatement('DROP TABLE IF EXISTS stock_counts');
+    await db.customStatement(
+      'ALTER TABLE inventory_batch DROP COLUMN manufacturing_date',
+    );
+    await db.customStatement('PRAGMA user_version = 5');
+    await db.close();
+
+    db = AppDatabase.custom(NativeDatabase(file));
+    addTearDown(db.close);
+
+    final tables = await db
+        .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .get()
+        .then((rows) => rows.map((r) => r.read<String>('name')).toSet());
+    expect(
+      tables,
+      containsAll(<String>[
+        'stock_movements',
+        'stock_counts',
+        'stock_count_lines',
+      ]),
+    );
+
+    final batch = await db.select(db.inventoryBatch).getSingle();
+    expect(batch.batchNumber, 'P2-001');
+    expect(batch.manufacturingDate, isNull);
+    expect(batch.quantity, 7);
+  });
 }

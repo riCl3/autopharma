@@ -1,8 +1,21 @@
+import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:autopharma/core/database/app_database.dart';
 import 'package:autopharma/core/exceptions/app_exception.dart';
 import 'package:autopharma/features/inventory/domain/inventory_rules.dart';
+
+/// Stock movement types persisted in the ledger (plan B2).
+abstract final class StockMovementTypes {
+  static const String opening = 'opening';
+  static const String purchase = 'purchase';
+  static const String sale = 'sale';
+  static const String saleReturn = 'sale_return';
+  static const String purchaseReturn = 'purchase_return';
+  static const String adjustment = 'adjustment';
+  static const String physicalCorrection = 'physical_correction';
+  static const String transfer = 'transfer';
+}
 
 /// Contract for inventory data access. All inventory reads and writes go
 /// through here — the UI never touches the database directly.
@@ -34,7 +47,52 @@ abstract class InventoryRepository {
   /// Removes [quantity] usable units from a medicine's batches (FEFO).
   /// Expired batches are skipped and never sold. Throws [ValidationException]
   /// when usable stock is insufficient.
-  Future<void> decrementUsableStock(String medicineId, int quantity);
+  Future<void> decrementUsableStock(
+    String medicineId,
+    int quantity, {
+    String? referenceId,
+  });
+
+  /// Creates a batch (plan B1) and records an `opening` movement.
+  /// Validates quantity/prices ≥ 0 and manufacturing date before expiry.
+  Future<InventoryBatchData> createBatch({
+    required String medicineId,
+    required String batchNumber,
+    required int quantity,
+    int? purchasePriceCents,
+    int? sellingPriceCents,
+    DateTime? manufacturingDate,
+    DateTime? expiryDate,
+  });
+
+  /// Updates batch fields (plan B1). A quantity change records an
+  /// `adjustment` movement for the delta.
+  Future<void> updateBatch(InventoryBatchData batch);
+
+  /// Chronological movement history for one batch (plan B2/B3).
+  Future<List<StockMovement>> getBatchMovements(String batchId);
+
+  /// Most recent movements across all batches, newest first (plan B5).
+  Future<List<StockMovement>> getRecentMovements({int limit = 100});
+
+  /// Units sold (sale movements) on/after [since] (plan B5 outgoing).
+  Future<int> getOutgoingUnitsSince(DateTime since);
+
+  // --- Physical stock count (plan B4) ------------------------------------
+
+  /// Returns the current draft count, creating one from live batch
+  /// quantities when none exists.
+  Future<StockCount> createOrGetDraftStockCount();
+
+  Future<List<StockCountLine>> getStockCountLines(String stockCountId);
+
+  /// Persists one counted quantity on a draft line.
+  Future<void> setCountedQuantity(String lineId, int? countedQuantity);
+
+  /// Applies a draft count: every variance writes a batch update, a
+  /// `physical_correction` movement, and a stock adjustment; medicine
+  /// stock totals are re-synced. Returns the number of corrected lines.
+  Future<int> applyStockCount(String stockCountId);
 }
 
 /// Drift-backed implementation.
@@ -45,7 +103,8 @@ class InventoryRepositoryImpl implements InventoryRepository {
   final _uuid = const Uuid();
 
   @override
-  Future<List<Medicine>> getMedicines() => _db.select(_db.medicines).get();
+  Future<List<Medicine>> getMedicines() =>
+      (_db.select(_db.medicines)..where((m) => m.isActive.equals(true))).get();
 
   @override
   Future<List<InventoryBatchData>> getBatches() async {
@@ -91,14 +150,75 @@ class InventoryRepositoryImpl implements InventoryRepository {
     _db.inventoryBatch,
   )..where((b) => b.id.equals(id))).getSingleOrNull();
 
+  /// Appends one ledger row. Callers invoke this inside the same
+  /// transaction as the quantity change it describes (plan B2).
+  Future<void> recordMovement({
+    required String batchId,
+    required String medicineId,
+    required String type,
+    required int quantity,
+    String? referenceId,
+    String? note,
+    DateTime? createdAt,
+  }) async {
+    await _db
+        .into(_db.stockMovements)
+        .insert(
+          StockMovement(
+            id: _uuid.v4(),
+            batchId: batchId,
+            medicineId: medicineId,
+            type: type,
+            quantity: quantity,
+            referenceId: referenceId,
+            note: note,
+            createdAt: createdAt ?? DateTime.now(),
+          ),
+        );
+  }
+
   @override
   Future<void> adjustStock({
     required String batchId,
     required StockAdjustmentReason reason,
     required int input,
+  }) {
+    return _db.transaction(() async {
+      return _adjustStockInTransaction(
+        batchId: batchId,
+        reason: reason,
+        input: input,
+      );
+    });
+  }
+
+  Future<void> _adjustStockInTransaction({
+    required String batchId,
+    required StockAdjustmentReason reason,
+    required int input,
+    String movementType = StockMovementTypes.adjustment,
+    String? movementNote,
   }) async {
     final batch = await _getBatch(batchId);
     if (batch == null) throw DatabaseException('Batch not found');
+
+    // Hardening (plan B6): expired batches may only be written off with the
+    // `expired` reason. Any other adjustment (add stock, correction,
+    // damaged) into an expired batch would resurrect unsellable stock.
+    if (isBatchExpired(batch.expiryDate) &&
+        reason != StockAdjustmentReason.expired) {
+      // A physical count may still correct an expired batch downwards.
+      final downwardCorrection =
+          movementType == StockMovementTypes.physicalCorrection &&
+          reason == StockAdjustmentReason.correction &&
+          input <= batch.quantity;
+      if (!downwardCorrection) {
+        throw ValidationException(
+          'Batch ${batch.batchNumber} is expired and cannot be sold. '
+          'Use the Expired reason to write it off.',
+        );
+      }
+    }
 
     final int newQuantity;
     switch (reason) {
@@ -129,6 +249,7 @@ class InventoryRepositoryImpl implements InventoryRepository {
 
     final delta = newQuantity - batch.quantity;
     if (delta != 0) {
+      final adjustmentId = _uuid.v4();
       await _db
           .update(_db.inventoryBatch)
           .replace(
@@ -138,13 +259,21 @@ class InventoryRepositoryImpl implements InventoryRepository {
           .into(_db.stockAdjustments)
           .insert(
             StockAdjustment(
-              id: _uuid.v4(),
+              id: adjustmentId,
               batchId: batchId,
               quantity: delta,
               reason: reason.dbValue,
               createdAt: DateTime.now(),
             ),
           );
+      await recordMovement(
+        batchId: batch.id,
+        medicineId: batch.medicineId,
+        type: movementType,
+        quantity: delta,
+        referenceId: adjustmentId,
+        note: movementNote ?? reason.label,
+      );
     }
 
     final medicine = await _getMedicine(batch.medicineId);
@@ -164,7 +293,25 @@ class InventoryRepositoryImpl implements InventoryRepository {
   }
 
   @override
-  Future<void> decrementUsableStock(String medicineId, int quantity) async {
+  Future<void> decrementUsableStock(
+    String medicineId,
+    int quantity, {
+    String? referenceId,
+  }) {
+    return _db.transaction(() async {
+      return _decrementUsableStockInTransaction(
+        medicineId,
+        quantity,
+        referenceId: referenceId,
+      );
+    });
+  }
+
+  Future<void> _decrementUsableStockInTransaction(
+    String medicineId,
+    int quantity, {
+    String? referenceId,
+  }) async {
     if (quantity < 0) throw ValidationException('Quantity cannot be negative');
     final medicine = await _getMedicine(medicineId);
     if (medicine == null) throw DatabaseException('Medicine not found');
@@ -201,9 +348,259 @@ class InventoryRepositoryImpl implements InventoryRepository {
               updatedAt: DateTime.now(),
             ),
           );
+      await recordMovement(
+        batchId: batch.id,
+        medicineId: medicineId,
+        type: StockMovementTypes.sale,
+        quantity: -take,
+        referenceId: referenceId,
+      );
       remaining -= take;
     }
 
     await syncMedicineStock(medicine);
+  }
+
+  // --- Batch CRUD (plan B1) ------------------------------------------------
+
+  void _validateBatchFields({
+    required String batchNumber,
+    required int quantity,
+    int? purchasePriceCents,
+    int? sellingPriceCents,
+    DateTime? manufacturingDate,
+    DateTime? expiryDate,
+  }) {
+    if (batchNumber.trim().isEmpty) {
+      throw ValidationException('Batch number is required');
+    }
+    if (quantity < 0) {
+      throw ValidationException('Quantity cannot be negative');
+    }
+    if ((purchasePriceCents ?? 0) < 0) {
+      throw ValidationException('Purchase price cannot be negative');
+    }
+    if ((sellingPriceCents ?? 0) < 0) {
+      throw ValidationException('Selling price cannot be negative');
+    }
+    if (manufacturingDate != null &&
+        expiryDate != null &&
+        !manufacturingDate.isBefore(expiryDate)) {
+      throw ValidationException(
+        'Manufacturing date must be before the expiry date',
+      );
+    }
+  }
+
+  @override
+  Future<InventoryBatchData> createBatch({
+    required String medicineId,
+    required String batchNumber,
+    required int quantity,
+    int? purchasePriceCents,
+    int? sellingPriceCents,
+    DateTime? manufacturingDate,
+    DateTime? expiryDate,
+  }) {
+    _validateBatchFields(
+      batchNumber: batchNumber,
+      quantity: quantity,
+      purchasePriceCents: purchasePriceCents,
+      sellingPriceCents: sellingPriceCents,
+      manufacturingDate: manufacturingDate,
+      expiryDate: expiryDate,
+    );
+    return _db.transaction(() async {
+      final medicine = await _getMedicine(medicineId);
+      if (medicine == null) throw DatabaseException('Medicine not found');
+      final now = DateTime.now();
+      final batch = InventoryBatchData(
+        id: _uuid.v4(),
+        medicineId: medicineId,
+        batchNumber: batchNumber.trim(),
+        quantity: quantity,
+        purchasePriceCents: purchasePriceCents,
+        sellingPriceCents: sellingPriceCents,
+        manufacturingDate: manufacturingDate,
+        expiryDate: expiryDate,
+        createdAt: now,
+        updatedAt: now,
+      );
+      await _db.into(_db.inventoryBatch).insert(batch);
+      if (quantity != 0) {
+        await recordMovement(
+          batchId: batch.id,
+          medicineId: medicineId,
+          type: StockMovementTypes.opening,
+          quantity: quantity,
+          createdAt: now,
+        );
+      }
+      await syncMedicineStock(medicine);
+      return batch;
+    });
+  }
+
+  @override
+  Future<void> updateBatch(InventoryBatchData batch) {
+    _validateBatchFields(
+      batchNumber: batch.batchNumber,
+      quantity: batch.quantity,
+      purchasePriceCents: batch.purchasePriceCents,
+      sellingPriceCents: batch.sellingPriceCents,
+      manufacturingDate: batch.manufacturingDate,
+      expiryDate: batch.expiryDate,
+    );
+    return _db.transaction(() async {
+      final existing = await _getBatch(batch.id);
+      if (existing == null) throw DatabaseException('Batch not found');
+      await _db
+          .update(_db.inventoryBatch)
+          .replace(batch.copyWith(updatedAt: DateTime.now()));
+      final delta = batch.quantity - existing.quantity;
+      if (delta != 0) {
+        await recordMovement(
+          batchId: batch.id,
+          medicineId: batch.medicineId,
+          type: StockMovementTypes.adjustment,
+          quantity: delta,
+          note: 'Batch edited',
+        );
+      }
+      final medicine = await _getMedicine(batch.medicineId);
+      if (medicine != null) await syncMedicineStock(medicine);
+    });
+  }
+
+  // --- Movement queries (plan B2/B3/B5) ------------------------------------
+
+  @override
+  Future<List<StockMovement>> getBatchMovements(String batchId) async {
+    final rows =
+        await (_db.select(_db.stockMovements)
+              ..where((m) => m.batchId.equals(batchId))
+              ..orderBy([(m) => OrderingTerm.asc(m.createdAt)]))
+            .get();
+    return rows;
+  }
+
+  @override
+  Future<List<StockMovement>> getRecentMovements({int limit = 100}) async {
+    final rows =
+        await (_db.select(_db.stockMovements)
+              ..orderBy([(m) => OrderingTerm.desc(m.createdAt)])
+              ..limit(limit))
+            .get();
+    return rows;
+  }
+
+  @override
+  Future<int> getOutgoingUnitsSince(DateTime since) async {
+    final rows =
+        await (_db.select(_db.stockMovements)..where(
+              (m) =>
+                  m.type.equals(StockMovementTypes.sale) &
+                  m.createdAt.isBiggerOrEqualValue(since),
+            ))
+            .get();
+    return rows.fold<int>(0, (sum, m) => sum - m.quantity);
+  }
+
+  // --- Physical stock count (plan B4) --------------------------------------
+
+  @override
+  Future<StockCount> createOrGetDraftStockCount() async {
+    final drafts =
+        await (_db.select(_db.stockCounts)
+              ..where((c) => c.status.equals('draft'))
+              ..orderBy([(c) => OrderingTerm.desc(c.createdAt)])
+              ..limit(1))
+            .get();
+    if (drafts.isNotEmpty) return drafts.single;
+
+    return _db.transaction(() async {
+      final countId = _uuid.v4();
+      final count = StockCount(
+        id: countId,
+        status: 'draft',
+        createdAt: DateTime.now(),
+      );
+      await _db.into(_db.stockCounts).insert(count);
+      final batches = await getBatches();
+      for (final batch in batches) {
+        await _db
+            .into(_db.stockCountLines)
+            .insert(
+              StockCountLine(
+                id: _uuid.v4(),
+                stockCountId: countId,
+                batchId: batch.id,
+                medicineId: batch.medicineId,
+                systemQuantity: batch.quantity,
+              ),
+            );
+      }
+      return count;
+    });
+  }
+
+  @override
+  Future<List<StockCountLine>> getStockCountLines(String stockCountId) async {
+    final rows = await (_db.select(
+      _db.stockCountLines,
+    )..where((l) => l.stockCountId.equals(stockCountId))).get();
+    rows.sort((a, b) => a.batchId.compareTo(b.batchId));
+    return rows;
+  }
+
+  @override
+  Future<void> setCountedQuantity(String lineId, int? countedQuantity) async {
+    if (countedQuantity != null && countedQuantity < 0) {
+      throw ValidationException('Counted quantity cannot be negative');
+    }
+    await (_db.update(
+      _db.stockCountLines,
+    )..where((l) => l.id.equals(lineId))).write(
+      StockCountLinesCompanion(countedQuantity: Value(countedQuantity)),
+    );
+  }
+
+  @override
+  Future<int> applyStockCount(String stockCountId) {
+    return _db.transaction(() async {
+      final counts = await (_db.select(
+        _db.stockCounts,
+      )..where((c) => c.id.equals(stockCountId))).get();
+      if (counts.isEmpty) throw DatabaseException('Stock count not found');
+      if (counts.single.status != 'draft') {
+        throw ValidationException('Stock count already applied');
+      }
+      final lines = await getStockCountLines(stockCountId);
+      var corrected = 0;
+      for (final line in lines) {
+        final counted = line.countedQuantity;
+        if (counted == null || counted == line.systemQuantity) continue;
+        // Correction semantics: input is the new total quantity. Expired
+        // batches may still be corrected downward to a write-off count;
+        // _adjustStockInTransaction guards resurrection via the reason.
+        await _adjustStockInTransaction(
+          batchId: line.batchId,
+          reason: StockAdjustmentReason.correction,
+          input: counted,
+          movementType: StockMovementTypes.physicalCorrection,
+          movementNote: 'Physical stock count',
+        );
+        corrected++;
+      }
+      await (_db.update(
+        _db.stockCounts,
+      )..where((c) => c.id.equals(stockCountId))).write(
+        StockCountsCompanion(
+          status: const Value('applied'),
+          appliedAt: Value(DateTime.now()),
+        ),
+      );
+      return corrected;
+    });
   }
 }

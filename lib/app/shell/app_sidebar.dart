@@ -82,93 +82,32 @@ class AppSidebar extends StatelessWidget {
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-              child: Text(
-                'MODULES',
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: tokens.textMuted,
-                  letterSpacing: 1.2,
-                ),
-              ),
-            ),
             Expanded(
-              child: ListView.builder(
+              child: ListView(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 4,
                 ),
-                itemCount: appNavItems.length,
-                itemBuilder: (context, index) {
-                  final item = appNavItems[index];
-                  final isActive = _isActive(location, item);
-                  final color = isActive
-                      ? tokens.primary
-                      : tokens.textSecondary;
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 3),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () => context.go(item.path),
-                        borderRadius: BorderRadius.circular(12),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 180),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 10,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isActive
-                                ? tokens.surface
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(9),
-                            border: Border.all(
-                              color: isActive
-                                  ? tokens.border
-                                  : Colors.transparent,
-                            ),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(item.icon, size: 19, color: color),
-                              const SizedBox(width: 11),
-                              Expanded(
-                                child: Text(
-                                  item.label,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontFamily: 'Inter',
-                                    fontSize: 13.5,
-                                    fontWeight: isActive
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                    color: isActive
-                                        ? tokens.textPrimary
-                                        : tokens.textSecondary,
-                                    height: 1.3,
-                                  ),
-                                ),
-                              ),
-                              if (isActive)
-                                Container(
-                                  width: 5,
-                                  height: 5,
-                                  decoration: BoxDecoration(
-                                    color: tokens.primary,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                            ],
+                children: [
+                  for (var i = 0; i < appNavItems.length; i++) ...[
+                    if (i == 0 ||
+                        appNavItems[i].group != appNavItems[i - 1].group)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+                        child: Text(
+                          appNavItems[i].group.toUpperCase(),
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: tokens.textMuted,
+                            letterSpacing: 1.2,
                           ),
                         ),
                       ),
-                    ),
-                  );
-                },
+                    _navRow(context, appNavItems[i]),
+                  ],
+                ],
               ),
             ),
             Padding(
@@ -200,6 +139,63 @@ class AppSidebar extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _navRow(BuildContext context, AppNavItem item) {
+    final tokens = context.tokens;
+    final isActive = _isActive(location, item);
+    final color = isActive ? tokens.primary : tokens.textSecondary;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 3),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => context.go(item.path),
+          borderRadius: BorderRadius.circular(12),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: isActive ? tokens.surface : Colors.transparent,
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(
+                color: isActive ? tokens.border : Colors.transparent,
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(item.icon, size: 19, color: color),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Text(
+                    item.label,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 13.5,
+                      fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                      color: isActive
+                          ? tokens.textPrimary
+                          : tokens.textSecondary,
+                      height: 1.3,
+                    ),
+                  ),
+                ),
+                if (isActive)
+                  Container(
+                    width: 5,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: tokens.primary,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );

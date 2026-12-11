@@ -6,6 +6,7 @@ import 'package:autopharma/features/inventory/data/inventory_repository.dart';
 import 'package:autopharma/features/inventory/data/demo_sales_seed.dart';
 import 'package:autopharma/features/inventory/data/inventory_seed.dart';
 import 'package:autopharma/features/inventory/domain/inventory_rules.dart';
+import 'package:autopharma/features/inventory/domain/low_stock_service.dart';
 
 /// One batch row in the inventory table.
 class InventoryBatchRow {
@@ -32,17 +33,29 @@ class InventoryBatchRow {
 
 /// Aggregated state for the inventory module.
 class InventoryState {
-  InventoryState({required this.items, required this.adjustments});
+  InventoryState({
+    required this.items,
+    required this.adjustments,
+    this.recentMovements = const [],
+    this.outgoingUnits30d = 0,
+  });
 
   final List<InventoryItem> items;
   final List<StockAdjustment> adjustments;
+
+  /// Latest ledger entries across batches (plan B5).
+  final List<StockMovement> recentMovements;
+
+  /// Units sold (sale movements) in the last 30 days (plan B5 outgoing).
+  /// Incoming is 0 until purchase orders land in P4.
+  final int outgoingUnits30d;
 
   int get totalMedicines => items.length;
 
   int get totalUsableUnits =>
       items.fold<int>(0, (sum, item) => sum + item.usableUnits);
 
-  int get lowStockCount => items.where((i) => i.isLowStock).length;
+  int get lowStockCount => LowStockService.countForItems(items);
 
   int get outOfStockCount => items.where((i) => i.isOutOfStock).length;
 
@@ -91,7 +104,15 @@ class InventoryNotifier extends AsyncNotifier<InventoryState> {
     await seedDemoSalesIfEmpty(ref.read(appDatabaseProvider));
     final items = await _repo.getInventoryItems();
     final adjustments = await _repo.getAdjustments();
-    return InventoryState(items: items, adjustments: adjustments);
+    final recentMovements = await _repo.getRecentMovements(limit: 200);
+    final since30d = DateTime.now().subtract(const Duration(days: 30));
+    final outgoing = await _repo.getOutgoingUnitsSince(since30d);
+    return InventoryState(
+      items: items,
+      adjustments: adjustments,
+      recentMovements: recentMovements,
+      outgoingUnits30d: outgoing,
+    );
   }
 
   Future<void> refresh() async {
@@ -106,6 +127,54 @@ class InventoryNotifier extends AsyncNotifier<InventoryState> {
   }) async {
     await _repo.adjustStock(batchId: batchId, reason: reason, input: input);
     ref.invalidateSelf();
+  }
+
+  /// Chronological ledger for one batch (plan B3 detail panel).
+  Future<List<StockMovement>> getBatchMovements(String batchId) =>
+      _repo.getBatchMovements(batchId);
+
+  Future<InventoryBatchData> createBatch({
+    required String medicineId,
+    required String batchNumber,
+    required int quantity,
+    int? purchasePriceCents,
+    int? sellingPriceCents,
+    DateTime? manufacturingDate,
+    DateTime? expiryDate,
+  }) async {
+    final batch = await _repo.createBatch(
+      medicineId: medicineId,
+      batchNumber: batchNumber,
+      quantity: quantity,
+      purchasePriceCents: purchasePriceCents,
+      sellingPriceCents: sellingPriceCents,
+      manufacturingDate: manufacturingDate,
+      expiryDate: expiryDate,
+    );
+    ref.invalidateSelf();
+    return batch;
+  }
+
+  Future<void> updateBatch(InventoryBatchData batch) async {
+    await _repo.updateBatch(batch);
+    ref.invalidateSelf();
+  }
+
+  // --- Physical stock count (plan B4) --------------------------------------
+
+  Future<StockCount> getOrCreateDraftStockCount() =>
+      _repo.createOrGetDraftStockCount();
+
+  Future<List<StockCountLine>> getStockCountLines(String stockCountId) =>
+      _repo.getStockCountLines(stockCountId);
+
+  Future<void> setCountedQuantity(String lineId, int? counted) =>
+      _repo.setCountedQuantity(lineId, counted);
+
+  Future<int> applyStockCount(String stockCountId) async {
+    final corrected = await _repo.applyStockCount(stockCountId);
+    ref.invalidateSelf();
+    return corrected;
   }
 }
 

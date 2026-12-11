@@ -19,15 +19,18 @@ final _now = DateTime(2026, 12, 10, 15);
 Medicine _medicine(
   String id,
   String name, {
-  required int priceCents,
+  required int sellPriceCents,
   required int threshold,
 }) => Medicine(
   id: id,
   name: name,
   sku: id.toUpperCase(),
-  priceCents: priceCents,
+  sellPriceCents: sellPriceCents,
   stock: 0,
-  lowStockThreshold: threshold,
+  minStockLevel: threshold,
+  gstRate: 12,
+  prescriptionRequired: false,
+  isActive: true,
   createdAt: _now,
   updatedAt: _now,
 );
@@ -51,19 +54,19 @@ ReportsData _sampleData() {
   final paracetamol = _medicine(
     'med-par',
     'Paracetamol',
-    priceCents: 500,
+    sellPriceCents: 500,
     threshold: 20,
   );
   final amoxicillin = _medicine(
     'med-amx',
     'Amoxicillin',
-    priceCents: 850,
+    sellPriceCents: 850,
     threshold: 15,
   );
   final insulin = _medicine(
     'med-ins',
     'Insulin',
-    priceCents: 1500,
+    sellPriceCents: 1500,
     threshold: 5,
   );
 

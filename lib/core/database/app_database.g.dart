@@ -36,16 +36,211 @@ class $MedicinesTable extends Medicines
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _priceCentsMeta = const VerificationMeta(
-    'priceCents',
+  static const VerificationMeta _brandNameMeta = const VerificationMeta(
+    'brandName',
   );
   @override
-  late final GeneratedColumn<int> priceCents = GeneratedColumn<int>(
-    'price_cents',
+  late final GeneratedColumn<String> brandName = GeneratedColumn<String>(
+    'brand_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _genericNameMeta = const VerificationMeta(
+    'genericName',
+  );
+  @override
+  late final GeneratedColumn<String> genericName = GeneratedColumn<String>(
+    'generic_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _manufacturerMeta = const VerificationMeta(
+    'manufacturer',
+  );
+  @override
+  late final GeneratedColumn<String> manufacturer = GeneratedColumn<String>(
+    'manufacturer',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _strengthMeta = const VerificationMeta(
+    'strength',
+  );
+  @override
+  late final GeneratedColumn<String> strength = GeneratedColumn<String>(
+    'strength',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dosageFormMeta = const VerificationMeta(
+    'dosageForm',
+  );
+  @override
+  late final GeneratedColumn<String> dosageForm = GeneratedColumn<String>(
+    'dosage_form',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _packSizeMeta = const VerificationMeta(
+    'packSize',
+  );
+  @override
+  late final GeneratedColumn<String> packSize = GeneratedColumn<String>(
+    'pack_size',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _saleUnitMeta = const VerificationMeta(
+    'saleUnit',
+  );
+  @override
+  late final GeneratedColumn<String> saleUnit = GeneratedColumn<String>(
+    'sale_unit',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _hsnCodeMeta = const VerificationMeta(
+    'hsnCode',
+  );
+  @override
+  late final GeneratedColumn<String> hsnCode = GeneratedColumn<String>(
+    'hsn_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _gstRateMeta = const VerificationMeta(
+    'gstRate',
+  );
+  @override
+  late final GeneratedColumn<int> gstRate = GeneratedColumn<int>(
+    'gst_rate',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(12),
+  );
+  static const VerificationMeta _barcodeMeta = const VerificationMeta(
+    'barcode',
+  );
+  @override
+  late final GeneratedColumn<String> barcode = GeneratedColumn<String>(
+    'barcode',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _prescriptionRequiredMeta =
+      const VerificationMeta('prescriptionRequired');
+  @override
+  late final GeneratedColumn<bool> prescriptionRequired = GeneratedColumn<bool>(
+    'prescription_required',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("prescription_required" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _sellPriceCentsMeta = const VerificationMeta(
+    'sellPriceCents',
+  );
+  @override
+  late final GeneratedColumn<int> sellPriceCents = GeneratedColumn<int>(
+    'priceCents',
     aliasedName,
     false,
     type: DriftSqlType.int,
     requiredDuringInsert: true,
+  );
+  static const VerificationMeta _purchasePriceCentsMeta =
+      const VerificationMeta('purchasePriceCents');
+  @override
+  late final GeneratedColumn<int> purchasePriceCents = GeneratedColumn<int>(
+    'purchase_price_cents',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _mrpCentsMeta = const VerificationMeta(
+    'mrpCents',
+  );
+  @override
+  late final GeneratedColumn<int> mrpCents = GeneratedColumn<int>(
+    'mrp_cents',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _minStockLevelMeta = const VerificationMeta(
+    'minStockLevel',
+  );
+  @override
+  late final GeneratedColumn<int> minStockLevel = GeneratedColumn<int>(
+    'lowStockThreshold',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(10),
+  );
+  static const VerificationMeta _rackLocationMeta = const VerificationMeta(
+    'rackLocation',
+  );
+  @override
+  late final GeneratedColumn<String> rackLocation = GeneratedColumn<String>(
+    'rack_location',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _categoryMeta = const VerificationMeta(
+    'category',
+  );
+  @override
+  late final GeneratedColumn<String> category = GeneratedColumn<String>(
+    'category',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isActiveMeta = const VerificationMeta(
+    'isActive',
+  );
+  @override
+  late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
+    'is_active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_active" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
   );
   static const VerificationMeta _stockMeta = const VerificationMeta('stock');
   @override
@@ -55,18 +250,6 @@ class $MedicinesTable extends Medicines
     false,
     type: DriftSqlType.int,
     requiredDuringInsert: true,
-  );
-  static const VerificationMeta _lowStockThresholdMeta = const VerificationMeta(
-    'lowStockThreshold',
-  );
-  @override
-  late final GeneratedColumn<int> lowStockThreshold = GeneratedColumn<int>(
-    'low_stock_threshold',
-    aliasedName,
-    false,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(10),
   );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
@@ -97,9 +280,25 @@ class $MedicinesTable extends Medicines
     id,
     name,
     sku,
-    priceCents,
+    brandName,
+    genericName,
+    manufacturer,
+    strength,
+    dosageForm,
+    packSize,
+    saleUnit,
+    hsnCode,
+    gstRate,
+    barcode,
+    prescriptionRequired,
+    sellPriceCents,
+    purchasePriceCents,
+    mrpCents,
+    minStockLevel,
+    rackLocation,
+    category,
+    isActive,
     stock,
-    lowStockThreshold,
     createdAt,
     updatedAt,
   ];
@@ -134,13 +333,136 @@ class $MedicinesTable extends Medicines
         sku.isAcceptableOrUnknown(data['sku']!, _skuMeta),
       );
     }
-    if (data.containsKey('price_cents')) {
+    if (data.containsKey('brand_name')) {
       context.handle(
-        _priceCentsMeta,
-        priceCents.isAcceptableOrUnknown(data['price_cents']!, _priceCentsMeta),
+        _brandNameMeta,
+        brandName.isAcceptableOrUnknown(data['brand_name']!, _brandNameMeta),
+      );
+    }
+    if (data.containsKey('generic_name')) {
+      context.handle(
+        _genericNameMeta,
+        genericName.isAcceptableOrUnknown(
+          data['generic_name']!,
+          _genericNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('manufacturer')) {
+      context.handle(
+        _manufacturerMeta,
+        manufacturer.isAcceptableOrUnknown(
+          data['manufacturer']!,
+          _manufacturerMeta,
+        ),
+      );
+    }
+    if (data.containsKey('strength')) {
+      context.handle(
+        _strengthMeta,
+        strength.isAcceptableOrUnknown(data['strength']!, _strengthMeta),
+      );
+    }
+    if (data.containsKey('dosage_form')) {
+      context.handle(
+        _dosageFormMeta,
+        dosageForm.isAcceptableOrUnknown(data['dosage_form']!, _dosageFormMeta),
+      );
+    }
+    if (data.containsKey('pack_size')) {
+      context.handle(
+        _packSizeMeta,
+        packSize.isAcceptableOrUnknown(data['pack_size']!, _packSizeMeta),
+      );
+    }
+    if (data.containsKey('sale_unit')) {
+      context.handle(
+        _saleUnitMeta,
+        saleUnit.isAcceptableOrUnknown(data['sale_unit']!, _saleUnitMeta),
+      );
+    }
+    if (data.containsKey('hsn_code')) {
+      context.handle(
+        _hsnCodeMeta,
+        hsnCode.isAcceptableOrUnknown(data['hsn_code']!, _hsnCodeMeta),
+      );
+    }
+    if (data.containsKey('gst_rate')) {
+      context.handle(
+        _gstRateMeta,
+        gstRate.isAcceptableOrUnknown(data['gst_rate']!, _gstRateMeta),
+      );
+    }
+    if (data.containsKey('barcode')) {
+      context.handle(
+        _barcodeMeta,
+        barcode.isAcceptableOrUnknown(data['barcode']!, _barcodeMeta),
+      );
+    }
+    if (data.containsKey('prescription_required')) {
+      context.handle(
+        _prescriptionRequiredMeta,
+        prescriptionRequired.isAcceptableOrUnknown(
+          data['prescription_required']!,
+          _prescriptionRequiredMeta,
+        ),
+      );
+    }
+    if (data.containsKey('priceCents')) {
+      context.handle(
+        _sellPriceCentsMeta,
+        sellPriceCents.isAcceptableOrUnknown(
+          data['priceCents']!,
+          _sellPriceCentsMeta,
+        ),
       );
     } else if (isInserting) {
-      context.missing(_priceCentsMeta);
+      context.missing(_sellPriceCentsMeta);
+    }
+    if (data.containsKey('purchase_price_cents')) {
+      context.handle(
+        _purchasePriceCentsMeta,
+        purchasePriceCents.isAcceptableOrUnknown(
+          data['purchase_price_cents']!,
+          _purchasePriceCentsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('mrp_cents')) {
+      context.handle(
+        _mrpCentsMeta,
+        mrpCents.isAcceptableOrUnknown(data['mrp_cents']!, _mrpCentsMeta),
+      );
+    }
+    if (data.containsKey('lowStockThreshold')) {
+      context.handle(
+        _minStockLevelMeta,
+        minStockLevel.isAcceptableOrUnknown(
+          data['lowStockThreshold']!,
+          _minStockLevelMeta,
+        ),
+      );
+    }
+    if (data.containsKey('rack_location')) {
+      context.handle(
+        _rackLocationMeta,
+        rackLocation.isAcceptableOrUnknown(
+          data['rack_location']!,
+          _rackLocationMeta,
+        ),
+      );
+    }
+    if (data.containsKey('category')) {
+      context.handle(
+        _categoryMeta,
+        category.isAcceptableOrUnknown(data['category']!, _categoryMeta),
+      );
+    }
+    if (data.containsKey('is_active')) {
+      context.handle(
+        _isActiveMeta,
+        isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta),
+      );
     }
     if (data.containsKey('stock')) {
       context.handle(
@@ -149,15 +471,6 @@ class $MedicinesTable extends Medicines
       );
     } else if (isInserting) {
       context.missing(_stockMeta);
-    }
-    if (data.containsKey('low_stock_threshold')) {
-      context.handle(
-        _lowStockThresholdMeta,
-        lowStockThreshold.isAcceptableOrUnknown(
-          data['low_stock_threshold']!,
-          _lowStockThresholdMeta,
-        ),
-      );
     }
     if (data.containsKey('created_at')) {
       context.handle(
@@ -192,17 +505,81 @@ class $MedicinesTable extends Medicines
         DriftSqlType.string,
         data['${effectivePrefix}sku'],
       ),
-      priceCents: attachedDatabase.typeMapping.read(
+      brandName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}brand_name'],
+      ),
+      genericName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}generic_name'],
+      ),
+      manufacturer: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}manufacturer'],
+      ),
+      strength: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}strength'],
+      ),
+      dosageForm: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dosage_form'],
+      ),
+      packSize: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pack_size'],
+      ),
+      saleUnit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sale_unit'],
+      ),
+      hsnCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hsn_code'],
+      ),
+      gstRate: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
-        data['${effectivePrefix}price_cents'],
+        data['${effectivePrefix}gst_rate'],
+      )!,
+      barcode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}barcode'],
+      ),
+      prescriptionRequired: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}prescription_required'],
+      )!,
+      sellPriceCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}priceCents'],
+      )!,
+      purchasePriceCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}purchase_price_cents'],
+      ),
+      mrpCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}mrp_cents'],
+      ),
+      minStockLevel: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}lowStockThreshold'],
+      )!,
+      rackLocation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rack_location'],
+      ),
+      category: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category'],
+      ),
+      isActive: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_active'],
       )!,
       stock: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}stock'],
-      )!,
-      lowStockThreshold: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}low_stock_threshold'],
       )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
@@ -225,18 +602,50 @@ class Medicine extends DataClass implements Insertable<Medicine> {
   final String id;
   final String name;
   final String? sku;
-  final int priceCents;
+  final String? brandName;
+  final String? genericName;
+  final String? manufacturer;
+  final String? strength;
+  final String? dosageForm;
+  final String? packSize;
+  final String? saleUnit;
+  final String? hsnCode;
+  final int gstRate;
+  final String? barcode;
+  final bool prescriptionRequired;
+  final int sellPriceCents;
+  final int? purchasePriceCents;
+  final int? mrpCents;
+  final int minStockLevel;
+  final String? rackLocation;
+  final String? category;
+  final bool isActive;
   final int stock;
-  final int lowStockThreshold;
   final DateTime createdAt;
   final DateTime updatedAt;
   const Medicine({
     required this.id,
     required this.name,
     this.sku,
-    required this.priceCents,
+    this.brandName,
+    this.genericName,
+    this.manufacturer,
+    this.strength,
+    this.dosageForm,
+    this.packSize,
+    this.saleUnit,
+    this.hsnCode,
+    required this.gstRate,
+    this.barcode,
+    required this.prescriptionRequired,
+    required this.sellPriceCents,
+    this.purchasePriceCents,
+    this.mrpCents,
+    required this.minStockLevel,
+    this.rackLocation,
+    this.category,
+    required this.isActive,
     required this.stock,
-    required this.lowStockThreshold,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -248,9 +657,51 @@ class Medicine extends DataClass implements Insertable<Medicine> {
     if (!nullToAbsent || sku != null) {
       map['sku'] = Variable<String>(sku);
     }
-    map['price_cents'] = Variable<int>(priceCents);
+    if (!nullToAbsent || brandName != null) {
+      map['brand_name'] = Variable<String>(brandName);
+    }
+    if (!nullToAbsent || genericName != null) {
+      map['generic_name'] = Variable<String>(genericName);
+    }
+    if (!nullToAbsent || manufacturer != null) {
+      map['manufacturer'] = Variable<String>(manufacturer);
+    }
+    if (!nullToAbsent || strength != null) {
+      map['strength'] = Variable<String>(strength);
+    }
+    if (!nullToAbsent || dosageForm != null) {
+      map['dosage_form'] = Variable<String>(dosageForm);
+    }
+    if (!nullToAbsent || packSize != null) {
+      map['pack_size'] = Variable<String>(packSize);
+    }
+    if (!nullToAbsent || saleUnit != null) {
+      map['sale_unit'] = Variable<String>(saleUnit);
+    }
+    if (!nullToAbsent || hsnCode != null) {
+      map['hsn_code'] = Variable<String>(hsnCode);
+    }
+    map['gst_rate'] = Variable<int>(gstRate);
+    if (!nullToAbsent || barcode != null) {
+      map['barcode'] = Variable<String>(barcode);
+    }
+    map['prescription_required'] = Variable<bool>(prescriptionRequired);
+    map['priceCents'] = Variable<int>(sellPriceCents);
+    if (!nullToAbsent || purchasePriceCents != null) {
+      map['purchase_price_cents'] = Variable<int>(purchasePriceCents);
+    }
+    if (!nullToAbsent || mrpCents != null) {
+      map['mrp_cents'] = Variable<int>(mrpCents);
+    }
+    map['lowStockThreshold'] = Variable<int>(minStockLevel);
+    if (!nullToAbsent || rackLocation != null) {
+      map['rack_location'] = Variable<String>(rackLocation);
+    }
+    if (!nullToAbsent || category != null) {
+      map['category'] = Variable<String>(category);
+    }
+    map['is_active'] = Variable<bool>(isActive);
     map['stock'] = Variable<int>(stock);
-    map['low_stock_threshold'] = Variable<int>(lowStockThreshold);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -261,9 +712,51 @@ class Medicine extends DataClass implements Insertable<Medicine> {
       id: Value(id),
       name: Value(name),
       sku: sku == null && nullToAbsent ? const Value.absent() : Value(sku),
-      priceCents: Value(priceCents),
+      brandName: brandName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(brandName),
+      genericName: genericName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(genericName),
+      manufacturer: manufacturer == null && nullToAbsent
+          ? const Value.absent()
+          : Value(manufacturer),
+      strength: strength == null && nullToAbsent
+          ? const Value.absent()
+          : Value(strength),
+      dosageForm: dosageForm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dosageForm),
+      packSize: packSize == null && nullToAbsent
+          ? const Value.absent()
+          : Value(packSize),
+      saleUnit: saleUnit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(saleUnit),
+      hsnCode: hsnCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(hsnCode),
+      gstRate: Value(gstRate),
+      barcode: barcode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(barcode),
+      prescriptionRequired: Value(prescriptionRequired),
+      sellPriceCents: Value(sellPriceCents),
+      purchasePriceCents: purchasePriceCents == null && nullToAbsent
+          ? const Value.absent()
+          : Value(purchasePriceCents),
+      mrpCents: mrpCents == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mrpCents),
+      minStockLevel: Value(minStockLevel),
+      rackLocation: rackLocation == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rackLocation),
+      category: category == null && nullToAbsent
+          ? const Value.absent()
+          : Value(category),
+      isActive: Value(isActive),
       stock: Value(stock),
-      lowStockThreshold: Value(lowStockThreshold),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -278,9 +771,27 @@ class Medicine extends DataClass implements Insertable<Medicine> {
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       sku: serializer.fromJson<String?>(json['sku']),
-      priceCents: serializer.fromJson<int>(json['priceCents']),
+      brandName: serializer.fromJson<String?>(json['brandName']),
+      genericName: serializer.fromJson<String?>(json['genericName']),
+      manufacturer: serializer.fromJson<String?>(json['manufacturer']),
+      strength: serializer.fromJson<String?>(json['strength']),
+      dosageForm: serializer.fromJson<String?>(json['dosageForm']),
+      packSize: serializer.fromJson<String?>(json['packSize']),
+      saleUnit: serializer.fromJson<String?>(json['saleUnit']),
+      hsnCode: serializer.fromJson<String?>(json['hsnCode']),
+      gstRate: serializer.fromJson<int>(json['gstRate']),
+      barcode: serializer.fromJson<String?>(json['barcode']),
+      prescriptionRequired: serializer.fromJson<bool>(
+        json['prescriptionRequired'],
+      ),
+      sellPriceCents: serializer.fromJson<int>(json['sellPriceCents']),
+      purchasePriceCents: serializer.fromJson<int?>(json['purchasePriceCents']),
+      mrpCents: serializer.fromJson<int?>(json['mrpCents']),
+      minStockLevel: serializer.fromJson<int>(json['minStockLevel']),
+      rackLocation: serializer.fromJson<String?>(json['rackLocation']),
+      category: serializer.fromJson<String?>(json['category']),
+      isActive: serializer.fromJson<bool>(json['isActive']),
       stock: serializer.fromJson<int>(json['stock']),
-      lowStockThreshold: serializer.fromJson<int>(json['lowStockThreshold']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -292,9 +803,25 @@ class Medicine extends DataClass implements Insertable<Medicine> {
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
       'sku': serializer.toJson<String?>(sku),
-      'priceCents': serializer.toJson<int>(priceCents),
+      'brandName': serializer.toJson<String?>(brandName),
+      'genericName': serializer.toJson<String?>(genericName),
+      'manufacturer': serializer.toJson<String?>(manufacturer),
+      'strength': serializer.toJson<String?>(strength),
+      'dosageForm': serializer.toJson<String?>(dosageForm),
+      'packSize': serializer.toJson<String?>(packSize),
+      'saleUnit': serializer.toJson<String?>(saleUnit),
+      'hsnCode': serializer.toJson<String?>(hsnCode),
+      'gstRate': serializer.toJson<int>(gstRate),
+      'barcode': serializer.toJson<String?>(barcode),
+      'prescriptionRequired': serializer.toJson<bool>(prescriptionRequired),
+      'sellPriceCents': serializer.toJson<int>(sellPriceCents),
+      'purchasePriceCents': serializer.toJson<int?>(purchasePriceCents),
+      'mrpCents': serializer.toJson<int?>(mrpCents),
+      'minStockLevel': serializer.toJson<int>(minStockLevel),
+      'rackLocation': serializer.toJson<String?>(rackLocation),
+      'category': serializer.toJson<String?>(category),
+      'isActive': serializer.toJson<bool>(isActive),
       'stock': serializer.toJson<int>(stock),
-      'lowStockThreshold': serializer.toJson<int>(lowStockThreshold),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -304,18 +831,52 @@ class Medicine extends DataClass implements Insertable<Medicine> {
     String? id,
     String? name,
     Value<String?> sku = const Value.absent(),
-    int? priceCents,
+    Value<String?> brandName = const Value.absent(),
+    Value<String?> genericName = const Value.absent(),
+    Value<String?> manufacturer = const Value.absent(),
+    Value<String?> strength = const Value.absent(),
+    Value<String?> dosageForm = const Value.absent(),
+    Value<String?> packSize = const Value.absent(),
+    Value<String?> saleUnit = const Value.absent(),
+    Value<String?> hsnCode = const Value.absent(),
+    int? gstRate,
+    Value<String?> barcode = const Value.absent(),
+    bool? prescriptionRequired,
+    int? sellPriceCents,
+    Value<int?> purchasePriceCents = const Value.absent(),
+    Value<int?> mrpCents = const Value.absent(),
+    int? minStockLevel,
+    Value<String?> rackLocation = const Value.absent(),
+    Value<String?> category = const Value.absent(),
+    bool? isActive,
     int? stock,
-    int? lowStockThreshold,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => Medicine(
     id: id ?? this.id,
     name: name ?? this.name,
     sku: sku.present ? sku.value : this.sku,
-    priceCents: priceCents ?? this.priceCents,
+    brandName: brandName.present ? brandName.value : this.brandName,
+    genericName: genericName.present ? genericName.value : this.genericName,
+    manufacturer: manufacturer.present ? manufacturer.value : this.manufacturer,
+    strength: strength.present ? strength.value : this.strength,
+    dosageForm: dosageForm.present ? dosageForm.value : this.dosageForm,
+    packSize: packSize.present ? packSize.value : this.packSize,
+    saleUnit: saleUnit.present ? saleUnit.value : this.saleUnit,
+    hsnCode: hsnCode.present ? hsnCode.value : this.hsnCode,
+    gstRate: gstRate ?? this.gstRate,
+    barcode: barcode.present ? barcode.value : this.barcode,
+    prescriptionRequired: prescriptionRequired ?? this.prescriptionRequired,
+    sellPriceCents: sellPriceCents ?? this.sellPriceCents,
+    purchasePriceCents: purchasePriceCents.present
+        ? purchasePriceCents.value
+        : this.purchasePriceCents,
+    mrpCents: mrpCents.present ? mrpCents.value : this.mrpCents,
+    minStockLevel: minStockLevel ?? this.minStockLevel,
+    rackLocation: rackLocation.present ? rackLocation.value : this.rackLocation,
+    category: category.present ? category.value : this.category,
+    isActive: isActive ?? this.isActive,
     stock: stock ?? this.stock,
-    lowStockThreshold: lowStockThreshold ?? this.lowStockThreshold,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -324,13 +885,41 @@ class Medicine extends DataClass implements Insertable<Medicine> {
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       sku: data.sku.present ? data.sku.value : this.sku,
-      priceCents: data.priceCents.present
-          ? data.priceCents.value
-          : this.priceCents,
+      brandName: data.brandName.present ? data.brandName.value : this.brandName,
+      genericName: data.genericName.present
+          ? data.genericName.value
+          : this.genericName,
+      manufacturer: data.manufacturer.present
+          ? data.manufacturer.value
+          : this.manufacturer,
+      strength: data.strength.present ? data.strength.value : this.strength,
+      dosageForm: data.dosageForm.present
+          ? data.dosageForm.value
+          : this.dosageForm,
+      packSize: data.packSize.present ? data.packSize.value : this.packSize,
+      saleUnit: data.saleUnit.present ? data.saleUnit.value : this.saleUnit,
+      hsnCode: data.hsnCode.present ? data.hsnCode.value : this.hsnCode,
+      gstRate: data.gstRate.present ? data.gstRate.value : this.gstRate,
+      barcode: data.barcode.present ? data.barcode.value : this.barcode,
+      prescriptionRequired: data.prescriptionRequired.present
+          ? data.prescriptionRequired.value
+          : this.prescriptionRequired,
+      sellPriceCents: data.sellPriceCents.present
+          ? data.sellPriceCents.value
+          : this.sellPriceCents,
+      purchasePriceCents: data.purchasePriceCents.present
+          ? data.purchasePriceCents.value
+          : this.purchasePriceCents,
+      mrpCents: data.mrpCents.present ? data.mrpCents.value : this.mrpCents,
+      minStockLevel: data.minStockLevel.present
+          ? data.minStockLevel.value
+          : this.minStockLevel,
+      rackLocation: data.rackLocation.present
+          ? data.rackLocation.value
+          : this.rackLocation,
+      category: data.category.present ? data.category.value : this.category,
+      isActive: data.isActive.present ? data.isActive.value : this.isActive,
       stock: data.stock.present ? data.stock.value : this.stock,
-      lowStockThreshold: data.lowStockThreshold.present
-          ? data.lowStockThreshold.value
-          : this.lowStockThreshold,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -342,9 +931,25 @@ class Medicine extends DataClass implements Insertable<Medicine> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('sku: $sku, ')
-          ..write('priceCents: $priceCents, ')
+          ..write('brandName: $brandName, ')
+          ..write('genericName: $genericName, ')
+          ..write('manufacturer: $manufacturer, ')
+          ..write('strength: $strength, ')
+          ..write('dosageForm: $dosageForm, ')
+          ..write('packSize: $packSize, ')
+          ..write('saleUnit: $saleUnit, ')
+          ..write('hsnCode: $hsnCode, ')
+          ..write('gstRate: $gstRate, ')
+          ..write('barcode: $barcode, ')
+          ..write('prescriptionRequired: $prescriptionRequired, ')
+          ..write('sellPriceCents: $sellPriceCents, ')
+          ..write('purchasePriceCents: $purchasePriceCents, ')
+          ..write('mrpCents: $mrpCents, ')
+          ..write('minStockLevel: $minStockLevel, ')
+          ..write('rackLocation: $rackLocation, ')
+          ..write('category: $category, ')
+          ..write('isActive: $isActive, ')
           ..write('stock: $stock, ')
-          ..write('lowStockThreshold: $lowStockThreshold, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -352,16 +957,32 @@ class Medicine extends DataClass implements Insertable<Medicine> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     name,
     sku,
-    priceCents,
+    brandName,
+    genericName,
+    manufacturer,
+    strength,
+    dosageForm,
+    packSize,
+    saleUnit,
+    hsnCode,
+    gstRate,
+    barcode,
+    prescriptionRequired,
+    sellPriceCents,
+    purchasePriceCents,
+    mrpCents,
+    minStockLevel,
+    rackLocation,
+    category,
+    isActive,
     stock,
-    lowStockThreshold,
     createdAt,
     updatedAt,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -369,9 +990,25 @@ class Medicine extends DataClass implements Insertable<Medicine> {
           other.id == this.id &&
           other.name == this.name &&
           other.sku == this.sku &&
-          other.priceCents == this.priceCents &&
+          other.brandName == this.brandName &&
+          other.genericName == this.genericName &&
+          other.manufacturer == this.manufacturer &&
+          other.strength == this.strength &&
+          other.dosageForm == this.dosageForm &&
+          other.packSize == this.packSize &&
+          other.saleUnit == this.saleUnit &&
+          other.hsnCode == this.hsnCode &&
+          other.gstRate == this.gstRate &&
+          other.barcode == this.barcode &&
+          other.prescriptionRequired == this.prescriptionRequired &&
+          other.sellPriceCents == this.sellPriceCents &&
+          other.purchasePriceCents == this.purchasePriceCents &&
+          other.mrpCents == this.mrpCents &&
+          other.minStockLevel == this.minStockLevel &&
+          other.rackLocation == this.rackLocation &&
+          other.category == this.category &&
+          other.isActive == this.isActive &&
           other.stock == this.stock &&
-          other.lowStockThreshold == this.lowStockThreshold &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -380,9 +1017,25 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
   final Value<String> id;
   final Value<String> name;
   final Value<String?> sku;
-  final Value<int> priceCents;
+  final Value<String?> brandName;
+  final Value<String?> genericName;
+  final Value<String?> manufacturer;
+  final Value<String?> strength;
+  final Value<String?> dosageForm;
+  final Value<String?> packSize;
+  final Value<String?> saleUnit;
+  final Value<String?> hsnCode;
+  final Value<int> gstRate;
+  final Value<String?> barcode;
+  final Value<bool> prescriptionRequired;
+  final Value<int> sellPriceCents;
+  final Value<int?> purchasePriceCents;
+  final Value<int?> mrpCents;
+  final Value<int> minStockLevel;
+  final Value<String?> rackLocation;
+  final Value<String?> category;
+  final Value<bool> isActive;
   final Value<int> stock;
-  final Value<int> lowStockThreshold;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -390,9 +1043,25 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.sku = const Value.absent(),
-    this.priceCents = const Value.absent(),
+    this.brandName = const Value.absent(),
+    this.genericName = const Value.absent(),
+    this.manufacturer = const Value.absent(),
+    this.strength = const Value.absent(),
+    this.dosageForm = const Value.absent(),
+    this.packSize = const Value.absent(),
+    this.saleUnit = const Value.absent(),
+    this.hsnCode = const Value.absent(),
+    this.gstRate = const Value.absent(),
+    this.barcode = const Value.absent(),
+    this.prescriptionRequired = const Value.absent(),
+    this.sellPriceCents = const Value.absent(),
+    this.purchasePriceCents = const Value.absent(),
+    this.mrpCents = const Value.absent(),
+    this.minStockLevel = const Value.absent(),
+    this.rackLocation = const Value.absent(),
+    this.category = const Value.absent(),
+    this.isActive = const Value.absent(),
     this.stock = const Value.absent(),
-    this.lowStockThreshold = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -401,23 +1070,55 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
     required String id,
     required String name,
     this.sku = const Value.absent(),
-    required int priceCents,
+    this.brandName = const Value.absent(),
+    this.genericName = const Value.absent(),
+    this.manufacturer = const Value.absent(),
+    this.strength = const Value.absent(),
+    this.dosageForm = const Value.absent(),
+    this.packSize = const Value.absent(),
+    this.saleUnit = const Value.absent(),
+    this.hsnCode = const Value.absent(),
+    this.gstRate = const Value.absent(),
+    this.barcode = const Value.absent(),
+    this.prescriptionRequired = const Value.absent(),
+    required int sellPriceCents,
+    this.purchasePriceCents = const Value.absent(),
+    this.mrpCents = const Value.absent(),
+    this.minStockLevel = const Value.absent(),
+    this.rackLocation = const Value.absent(),
+    this.category = const Value.absent(),
+    this.isActive = const Value.absent(),
     required int stock,
-    this.lowStockThreshold = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
-       priceCents = Value(priceCents),
+       sellPriceCents = Value(sellPriceCents),
        stock = Value(stock);
   static Insertable<Medicine> custom({
     Expression<String>? id,
     Expression<String>? name,
     Expression<String>? sku,
-    Expression<int>? priceCents,
+    Expression<String>? brandName,
+    Expression<String>? genericName,
+    Expression<String>? manufacturer,
+    Expression<String>? strength,
+    Expression<String>? dosageForm,
+    Expression<String>? packSize,
+    Expression<String>? saleUnit,
+    Expression<String>? hsnCode,
+    Expression<int>? gstRate,
+    Expression<String>? barcode,
+    Expression<bool>? prescriptionRequired,
+    Expression<int>? sellPriceCents,
+    Expression<int>? purchasePriceCents,
+    Expression<int>? mrpCents,
+    Expression<int>? minStockLevel,
+    Expression<String>? rackLocation,
+    Expression<String>? category,
+    Expression<bool>? isActive,
     Expression<int>? stock,
-    Expression<int>? lowStockThreshold,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -426,9 +1127,27 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (sku != null) 'sku': sku,
-      if (priceCents != null) 'price_cents': priceCents,
+      if (brandName != null) 'brand_name': brandName,
+      if (genericName != null) 'generic_name': genericName,
+      if (manufacturer != null) 'manufacturer': manufacturer,
+      if (strength != null) 'strength': strength,
+      if (dosageForm != null) 'dosage_form': dosageForm,
+      if (packSize != null) 'pack_size': packSize,
+      if (saleUnit != null) 'sale_unit': saleUnit,
+      if (hsnCode != null) 'hsn_code': hsnCode,
+      if (gstRate != null) 'gst_rate': gstRate,
+      if (barcode != null) 'barcode': barcode,
+      if (prescriptionRequired != null)
+        'prescription_required': prescriptionRequired,
+      if (sellPriceCents != null) 'priceCents': sellPriceCents,
+      if (purchasePriceCents != null)
+        'purchase_price_cents': purchasePriceCents,
+      if (mrpCents != null) 'mrp_cents': mrpCents,
+      if (minStockLevel != null) 'lowStockThreshold': minStockLevel,
+      if (rackLocation != null) 'rack_location': rackLocation,
+      if (category != null) 'category': category,
+      if (isActive != null) 'is_active': isActive,
       if (stock != null) 'stock': stock,
-      if (lowStockThreshold != null) 'low_stock_threshold': lowStockThreshold,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -439,9 +1158,25 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
     Value<String>? id,
     Value<String>? name,
     Value<String?>? sku,
-    Value<int>? priceCents,
+    Value<String?>? brandName,
+    Value<String?>? genericName,
+    Value<String?>? manufacturer,
+    Value<String?>? strength,
+    Value<String?>? dosageForm,
+    Value<String?>? packSize,
+    Value<String?>? saleUnit,
+    Value<String?>? hsnCode,
+    Value<int>? gstRate,
+    Value<String?>? barcode,
+    Value<bool>? prescriptionRequired,
+    Value<int>? sellPriceCents,
+    Value<int?>? purchasePriceCents,
+    Value<int?>? mrpCents,
+    Value<int>? minStockLevel,
+    Value<String?>? rackLocation,
+    Value<String?>? category,
+    Value<bool>? isActive,
     Value<int>? stock,
-    Value<int>? lowStockThreshold,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -450,9 +1185,25 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
       id: id ?? this.id,
       name: name ?? this.name,
       sku: sku ?? this.sku,
-      priceCents: priceCents ?? this.priceCents,
+      brandName: brandName ?? this.brandName,
+      genericName: genericName ?? this.genericName,
+      manufacturer: manufacturer ?? this.manufacturer,
+      strength: strength ?? this.strength,
+      dosageForm: dosageForm ?? this.dosageForm,
+      packSize: packSize ?? this.packSize,
+      saleUnit: saleUnit ?? this.saleUnit,
+      hsnCode: hsnCode ?? this.hsnCode,
+      gstRate: gstRate ?? this.gstRate,
+      barcode: barcode ?? this.barcode,
+      prescriptionRequired: prescriptionRequired ?? this.prescriptionRequired,
+      sellPriceCents: sellPriceCents ?? this.sellPriceCents,
+      purchasePriceCents: purchasePriceCents ?? this.purchasePriceCents,
+      mrpCents: mrpCents ?? this.mrpCents,
+      minStockLevel: minStockLevel ?? this.minStockLevel,
+      rackLocation: rackLocation ?? this.rackLocation,
+      category: category ?? this.category,
+      isActive: isActive ?? this.isActive,
       stock: stock ?? this.stock,
-      lowStockThreshold: lowStockThreshold ?? this.lowStockThreshold,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -471,14 +1222,62 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
     if (sku.present) {
       map['sku'] = Variable<String>(sku.value);
     }
-    if (priceCents.present) {
-      map['price_cents'] = Variable<int>(priceCents.value);
+    if (brandName.present) {
+      map['brand_name'] = Variable<String>(brandName.value);
+    }
+    if (genericName.present) {
+      map['generic_name'] = Variable<String>(genericName.value);
+    }
+    if (manufacturer.present) {
+      map['manufacturer'] = Variable<String>(manufacturer.value);
+    }
+    if (strength.present) {
+      map['strength'] = Variable<String>(strength.value);
+    }
+    if (dosageForm.present) {
+      map['dosage_form'] = Variable<String>(dosageForm.value);
+    }
+    if (packSize.present) {
+      map['pack_size'] = Variable<String>(packSize.value);
+    }
+    if (saleUnit.present) {
+      map['sale_unit'] = Variable<String>(saleUnit.value);
+    }
+    if (hsnCode.present) {
+      map['hsn_code'] = Variable<String>(hsnCode.value);
+    }
+    if (gstRate.present) {
+      map['gst_rate'] = Variable<int>(gstRate.value);
+    }
+    if (barcode.present) {
+      map['barcode'] = Variable<String>(barcode.value);
+    }
+    if (prescriptionRequired.present) {
+      map['prescription_required'] = Variable<bool>(prescriptionRequired.value);
+    }
+    if (sellPriceCents.present) {
+      map['priceCents'] = Variable<int>(sellPriceCents.value);
+    }
+    if (purchasePriceCents.present) {
+      map['purchase_price_cents'] = Variable<int>(purchasePriceCents.value);
+    }
+    if (mrpCents.present) {
+      map['mrp_cents'] = Variable<int>(mrpCents.value);
+    }
+    if (minStockLevel.present) {
+      map['lowStockThreshold'] = Variable<int>(minStockLevel.value);
+    }
+    if (rackLocation.present) {
+      map['rack_location'] = Variable<String>(rackLocation.value);
+    }
+    if (category.present) {
+      map['category'] = Variable<String>(category.value);
+    }
+    if (isActive.present) {
+      map['is_active'] = Variable<bool>(isActive.value);
     }
     if (stock.present) {
       map['stock'] = Variable<int>(stock.value);
-    }
-    if (lowStockThreshold.present) {
-      map['low_stock_threshold'] = Variable<int>(lowStockThreshold.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
@@ -498,9 +1297,25 @@ class MedicinesCompanion extends UpdateCompanion<Medicine> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('sku: $sku, ')
-          ..write('priceCents: $priceCents, ')
+          ..write('brandName: $brandName, ')
+          ..write('genericName: $genericName, ')
+          ..write('manufacturer: $manufacturer, ')
+          ..write('strength: $strength, ')
+          ..write('dosageForm: $dosageForm, ')
+          ..write('packSize: $packSize, ')
+          ..write('saleUnit: $saleUnit, ')
+          ..write('hsnCode: $hsnCode, ')
+          ..write('gstRate: $gstRate, ')
+          ..write('barcode: $barcode, ')
+          ..write('prescriptionRequired: $prescriptionRequired, ')
+          ..write('sellPriceCents: $sellPriceCents, ')
+          ..write('purchasePriceCents: $purchasePriceCents, ')
+          ..write('mrpCents: $mrpCents, ')
+          ..write('minStockLevel: $minStockLevel, ')
+          ..write('rackLocation: $rackLocation, ')
+          ..write('category: $category, ')
+          ..write('isActive: $isActive, ')
           ..write('stock: $stock, ')
-          ..write('lowStockThreshold: $lowStockThreshold, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -1772,6 +2587,18 @@ class $InventoryBatchTable extends InventoryBatch
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _manufacturingDateMeta = const VerificationMeta(
+    'manufacturingDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> manufacturingDate =
+      GeneratedColumn<DateTime>(
+        'manufacturing_date',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1805,6 +2632,7 @@ class $InventoryBatchTable extends InventoryBatch
     purchasePriceCents,
     sellingPriceCents,
     expiryDate,
+    manufacturingDate,
     createdAt,
     updatedAt,
   ];
@@ -1876,6 +2704,15 @@ class $InventoryBatchTable extends InventoryBatch
         expiryDate.isAcceptableOrUnknown(data['expiry_date']!, _expiryDateMeta),
       );
     }
+    if (data.containsKey('manufacturing_date')) {
+      context.handle(
+        _manufacturingDateMeta,
+        manufacturingDate.isAcceptableOrUnknown(
+          data['manufacturing_date']!,
+          _manufacturingDateMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -1925,6 +2762,10 @@ class $InventoryBatchTable extends InventoryBatch
         DriftSqlType.dateTime,
         data['${effectivePrefix}expiry_date'],
       ),
+      manufacturingDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}manufacturing_date'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -1951,6 +2792,7 @@ class InventoryBatchData extends DataClass
   final int? purchasePriceCents;
   final int? sellingPriceCents;
   final DateTime? expiryDate;
+  final DateTime? manufacturingDate;
   final DateTime createdAt;
   final DateTime updatedAt;
   const InventoryBatchData({
@@ -1961,6 +2803,7 @@ class InventoryBatchData extends DataClass
     this.purchasePriceCents,
     this.sellingPriceCents,
     this.expiryDate,
+    this.manufacturingDate,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -1979,6 +2822,9 @@ class InventoryBatchData extends DataClass
     }
     if (!nullToAbsent || expiryDate != null) {
       map['expiry_date'] = Variable<DateTime>(expiryDate);
+    }
+    if (!nullToAbsent || manufacturingDate != null) {
+      map['manufacturing_date'] = Variable<DateTime>(manufacturingDate);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -2000,6 +2846,9 @@ class InventoryBatchData extends DataClass
       expiryDate: expiryDate == null && nullToAbsent
           ? const Value.absent()
           : Value(expiryDate),
+      manufacturingDate: manufacturingDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(manufacturingDate),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -2018,6 +2867,9 @@ class InventoryBatchData extends DataClass
       purchasePriceCents: serializer.fromJson<int?>(json['purchasePriceCents']),
       sellingPriceCents: serializer.fromJson<int?>(json['sellingPriceCents']),
       expiryDate: serializer.fromJson<DateTime?>(json['expiryDate']),
+      manufacturingDate: serializer.fromJson<DateTime?>(
+        json['manufacturingDate'],
+      ),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -2033,6 +2885,7 @@ class InventoryBatchData extends DataClass
       'purchasePriceCents': serializer.toJson<int?>(purchasePriceCents),
       'sellingPriceCents': serializer.toJson<int?>(sellingPriceCents),
       'expiryDate': serializer.toJson<DateTime?>(expiryDate),
+      'manufacturingDate': serializer.toJson<DateTime?>(manufacturingDate),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -2046,6 +2899,7 @@ class InventoryBatchData extends DataClass
     Value<int?> purchasePriceCents = const Value.absent(),
     Value<int?> sellingPriceCents = const Value.absent(),
     Value<DateTime?> expiryDate = const Value.absent(),
+    Value<DateTime?> manufacturingDate = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => InventoryBatchData(
@@ -2060,6 +2914,9 @@ class InventoryBatchData extends DataClass
         ? sellingPriceCents.value
         : this.sellingPriceCents,
     expiryDate: expiryDate.present ? expiryDate.value : this.expiryDate,
+    manufacturingDate: manufacturingDate.present
+        ? manufacturingDate.value
+        : this.manufacturingDate,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -2082,6 +2939,9 @@ class InventoryBatchData extends DataClass
       expiryDate: data.expiryDate.present
           ? data.expiryDate.value
           : this.expiryDate,
+      manufacturingDate: data.manufacturingDate.present
+          ? data.manufacturingDate.value
+          : this.manufacturingDate,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -2097,6 +2957,7 @@ class InventoryBatchData extends DataClass
           ..write('purchasePriceCents: $purchasePriceCents, ')
           ..write('sellingPriceCents: $sellingPriceCents, ')
           ..write('expiryDate: $expiryDate, ')
+          ..write('manufacturingDate: $manufacturingDate, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -2112,6 +2973,7 @@ class InventoryBatchData extends DataClass
     purchasePriceCents,
     sellingPriceCents,
     expiryDate,
+    manufacturingDate,
     createdAt,
     updatedAt,
   );
@@ -2126,6 +2988,7 @@ class InventoryBatchData extends DataClass
           other.purchasePriceCents == this.purchasePriceCents &&
           other.sellingPriceCents == this.sellingPriceCents &&
           other.expiryDate == this.expiryDate &&
+          other.manufacturingDate == this.manufacturingDate &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -2138,6 +3001,7 @@ class InventoryBatchCompanion extends UpdateCompanion<InventoryBatchData> {
   final Value<int?> purchasePriceCents;
   final Value<int?> sellingPriceCents;
   final Value<DateTime?> expiryDate;
+  final Value<DateTime?> manufacturingDate;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -2149,6 +3013,7 @@ class InventoryBatchCompanion extends UpdateCompanion<InventoryBatchData> {
     this.purchasePriceCents = const Value.absent(),
     this.sellingPriceCents = const Value.absent(),
     this.expiryDate = const Value.absent(),
+    this.manufacturingDate = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -2161,6 +3026,7 @@ class InventoryBatchCompanion extends UpdateCompanion<InventoryBatchData> {
     this.purchasePriceCents = const Value.absent(),
     this.sellingPriceCents = const Value.absent(),
     this.expiryDate = const Value.absent(),
+    this.manufacturingDate = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -2176,6 +3042,7 @@ class InventoryBatchCompanion extends UpdateCompanion<InventoryBatchData> {
     Expression<int>? purchasePriceCents,
     Expression<int>? sellingPriceCents,
     Expression<DateTime>? expiryDate,
+    Expression<DateTime>? manufacturingDate,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -2189,6 +3056,7 @@ class InventoryBatchCompanion extends UpdateCompanion<InventoryBatchData> {
         'purchase_price_cents': purchasePriceCents,
       if (sellingPriceCents != null) 'selling_price_cents': sellingPriceCents,
       if (expiryDate != null) 'expiry_date': expiryDate,
+      if (manufacturingDate != null) 'manufacturing_date': manufacturingDate,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -2203,6 +3071,7 @@ class InventoryBatchCompanion extends UpdateCompanion<InventoryBatchData> {
     Value<int?>? purchasePriceCents,
     Value<int?>? sellingPriceCents,
     Value<DateTime?>? expiryDate,
+    Value<DateTime?>? manufacturingDate,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -2215,6 +3084,7 @@ class InventoryBatchCompanion extends UpdateCompanion<InventoryBatchData> {
       purchasePriceCents: purchasePriceCents ?? this.purchasePriceCents,
       sellingPriceCents: sellingPriceCents ?? this.sellingPriceCents,
       expiryDate: expiryDate ?? this.expiryDate,
+      manufacturingDate: manufacturingDate ?? this.manufacturingDate,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -2245,6 +3115,9 @@ class InventoryBatchCompanion extends UpdateCompanion<InventoryBatchData> {
     if (expiryDate.present) {
       map['expiry_date'] = Variable<DateTime>(expiryDate.value);
     }
+    if (manufacturingDate.present) {
+      map['manufacturing_date'] = Variable<DateTime>(manufacturingDate.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -2267,6 +3140,7 @@ class InventoryBatchCompanion extends UpdateCompanion<InventoryBatchData> {
           ..write('purchasePriceCents: $purchasePriceCents, ')
           ..write('sellingPriceCents: $sellingPriceCents, ')
           ..write('expiryDate: $expiryDate, ')
+          ..write('manufacturingDate: $manufacturingDate, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -2678,6 +3552,1651 @@ class StockAdjustmentsCompanion extends UpdateCompanion<StockAdjustment> {
   }
 }
 
+class $DocumentSequencesTable extends DocumentSequences
+    with TableInfo<$DocumentSequencesTable, DocumentSequence> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DocumentSequencesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _docTypeMeta = const VerificationMeta(
+    'docType',
+  );
+  @override
+  late final GeneratedColumn<String> docType = GeneratedColumn<String>(
+    'doc_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _prefixMeta = const VerificationMeta('prefix');
+  @override
+  late final GeneratedColumn<String> prefix = GeneratedColumn<String>(
+    'prefix',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _financialYearMeta = const VerificationMeta(
+    'financialYear',
+  );
+  @override
+  late final GeneratedColumn<String> financialYear = GeneratedColumn<String>(
+    'financial_year',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nextNumberMeta = const VerificationMeta(
+    'nextNumber',
+  );
+  @override
+  late final GeneratedColumn<int> nextNumber = GeneratedColumn<int>(
+    'next_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    docType,
+    prefix,
+    financialYear,
+    nextNumber,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'document_sequences';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DocumentSequence> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('doc_type')) {
+      context.handle(
+        _docTypeMeta,
+        docType.isAcceptableOrUnknown(data['doc_type']!, _docTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_docTypeMeta);
+    }
+    if (data.containsKey('prefix')) {
+      context.handle(
+        _prefixMeta,
+        prefix.isAcceptableOrUnknown(data['prefix']!, _prefixMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_prefixMeta);
+    }
+    if (data.containsKey('financial_year')) {
+      context.handle(
+        _financialYearMeta,
+        financialYear.isAcceptableOrUnknown(
+          data['financial_year']!,
+          _financialYearMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_financialYearMeta);
+    }
+    if (data.containsKey('next_number')) {
+      context.handle(
+        _nextNumberMeta,
+        nextNumber.isAcceptableOrUnknown(data['next_number']!, _nextNumberMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {docType, financialYear};
+  @override
+  DocumentSequence map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DocumentSequence(
+      docType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}doc_type'],
+      )!,
+      prefix: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}prefix'],
+      )!,
+      financialYear: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}financial_year'],
+      )!,
+      nextNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}next_number'],
+      )!,
+    );
+  }
+
+  @override
+  $DocumentSequencesTable createAlias(String alias) {
+    return $DocumentSequencesTable(attachedDatabase, alias);
+  }
+}
+
+class DocumentSequence extends DataClass
+    implements Insertable<DocumentSequence> {
+  /// Logical document kind: `sale`, `purchase`, `saleReturn`, `purchaseReturn`.
+  final String docType;
+
+  /// Printable prefix, e.g. `INV`, `PUR`, `SR`, `PR`.
+  final String prefix;
+
+  /// Indian financial year label, e.g. `2026-27`.
+  final String financialYear;
+
+  /// Last number issued in this sequence.
+  final int nextNumber;
+  const DocumentSequence({
+    required this.docType,
+    required this.prefix,
+    required this.financialYear,
+    required this.nextNumber,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['doc_type'] = Variable<String>(docType);
+    map['prefix'] = Variable<String>(prefix);
+    map['financial_year'] = Variable<String>(financialYear);
+    map['next_number'] = Variable<int>(nextNumber);
+    return map;
+  }
+
+  DocumentSequencesCompanion toCompanion(bool nullToAbsent) {
+    return DocumentSequencesCompanion(
+      docType: Value(docType),
+      prefix: Value(prefix),
+      financialYear: Value(financialYear),
+      nextNumber: Value(nextNumber),
+    );
+  }
+
+  factory DocumentSequence.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DocumentSequence(
+      docType: serializer.fromJson<String>(json['docType']),
+      prefix: serializer.fromJson<String>(json['prefix']),
+      financialYear: serializer.fromJson<String>(json['financialYear']),
+      nextNumber: serializer.fromJson<int>(json['nextNumber']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'docType': serializer.toJson<String>(docType),
+      'prefix': serializer.toJson<String>(prefix),
+      'financialYear': serializer.toJson<String>(financialYear),
+      'nextNumber': serializer.toJson<int>(nextNumber),
+    };
+  }
+
+  DocumentSequence copyWith({
+    String? docType,
+    String? prefix,
+    String? financialYear,
+    int? nextNumber,
+  }) => DocumentSequence(
+    docType: docType ?? this.docType,
+    prefix: prefix ?? this.prefix,
+    financialYear: financialYear ?? this.financialYear,
+    nextNumber: nextNumber ?? this.nextNumber,
+  );
+  DocumentSequence copyWithCompanion(DocumentSequencesCompanion data) {
+    return DocumentSequence(
+      docType: data.docType.present ? data.docType.value : this.docType,
+      prefix: data.prefix.present ? data.prefix.value : this.prefix,
+      financialYear: data.financialYear.present
+          ? data.financialYear.value
+          : this.financialYear,
+      nextNumber: data.nextNumber.present
+          ? data.nextNumber.value
+          : this.nextNumber,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DocumentSequence(')
+          ..write('docType: $docType, ')
+          ..write('prefix: $prefix, ')
+          ..write('financialYear: $financialYear, ')
+          ..write('nextNumber: $nextNumber')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(docType, prefix, financialYear, nextNumber);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DocumentSequence &&
+          other.docType == this.docType &&
+          other.prefix == this.prefix &&
+          other.financialYear == this.financialYear &&
+          other.nextNumber == this.nextNumber);
+}
+
+class DocumentSequencesCompanion extends UpdateCompanion<DocumentSequence> {
+  final Value<String> docType;
+  final Value<String> prefix;
+  final Value<String> financialYear;
+  final Value<int> nextNumber;
+  final Value<int> rowid;
+  const DocumentSequencesCompanion({
+    this.docType = const Value.absent(),
+    this.prefix = const Value.absent(),
+    this.financialYear = const Value.absent(),
+    this.nextNumber = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DocumentSequencesCompanion.insert({
+    required String docType,
+    required String prefix,
+    required String financialYear,
+    this.nextNumber = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : docType = Value(docType),
+       prefix = Value(prefix),
+       financialYear = Value(financialYear);
+  static Insertable<DocumentSequence> custom({
+    Expression<String>? docType,
+    Expression<String>? prefix,
+    Expression<String>? financialYear,
+    Expression<int>? nextNumber,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (docType != null) 'doc_type': docType,
+      if (prefix != null) 'prefix': prefix,
+      if (financialYear != null) 'financial_year': financialYear,
+      if (nextNumber != null) 'next_number': nextNumber,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DocumentSequencesCompanion copyWith({
+    Value<String>? docType,
+    Value<String>? prefix,
+    Value<String>? financialYear,
+    Value<int>? nextNumber,
+    Value<int>? rowid,
+  }) {
+    return DocumentSequencesCompanion(
+      docType: docType ?? this.docType,
+      prefix: prefix ?? this.prefix,
+      financialYear: financialYear ?? this.financialYear,
+      nextNumber: nextNumber ?? this.nextNumber,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (docType.present) {
+      map['doc_type'] = Variable<String>(docType.value);
+    }
+    if (prefix.present) {
+      map['prefix'] = Variable<String>(prefix.value);
+    }
+    if (financialYear.present) {
+      map['financial_year'] = Variable<String>(financialYear.value);
+    }
+    if (nextNumber.present) {
+      map['next_number'] = Variable<int>(nextNumber.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DocumentSequencesCompanion(')
+          ..write('docType: $docType, ')
+          ..write('prefix: $prefix, ')
+          ..write('financialYear: $financialYear, ')
+          ..write('nextNumber: $nextNumber, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $StockMovementsTable extends StockMovements
+    with TableInfo<$StockMovementsTable, StockMovement> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $StockMovementsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _batchIdMeta = const VerificationMeta(
+    'batchId',
+  );
+  @override
+  late final GeneratedColumn<String> batchId = GeneratedColumn<String>(
+    'batch_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _medicineIdMeta = const VerificationMeta(
+    'medicineId',
+  );
+  @override
+  late final GeneratedColumn<String> medicineId = GeneratedColumn<String>(
+    'medicine_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _quantityMeta = const VerificationMeta(
+    'quantity',
+  );
+  @override
+  late final GeneratedColumn<int> quantity = GeneratedColumn<int>(
+    'quantity',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _referenceIdMeta = const VerificationMeta(
+    'referenceId',
+  );
+  @override
+  late final GeneratedColumn<String> referenceId = GeneratedColumn<String>(
+    'reference_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now(),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    batchId,
+    medicineId,
+    type,
+    quantity,
+    referenceId,
+    note,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'stock_movements';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StockMovement> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('batch_id')) {
+      context.handle(
+        _batchIdMeta,
+        batchId.isAcceptableOrUnknown(data['batch_id']!, _batchIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_batchIdMeta);
+    }
+    if (data.containsKey('medicine_id')) {
+      context.handle(
+        _medicineIdMeta,
+        medicineId.isAcceptableOrUnknown(data['medicine_id']!, _medicineIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_medicineIdMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    if (data.containsKey('quantity')) {
+      context.handle(
+        _quantityMeta,
+        quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_quantityMeta);
+    }
+    if (data.containsKey('reference_id')) {
+      context.handle(
+        _referenceIdMeta,
+        referenceId.isAcceptableOrUnknown(
+          data['reference_id']!,
+          _referenceIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  StockMovement map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StockMovement(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      batchId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}batch_id'],
+      )!,
+      medicineId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}medicine_id'],
+      )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      )!,
+      quantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}quantity'],
+      )!,
+      referenceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reference_id'],
+      ),
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $StockMovementsTable createAlias(String alias) {
+    return $StockMovementsTable(attachedDatabase, alias);
+  }
+}
+
+class StockMovement extends DataClass implements Insertable<StockMovement> {
+  final String id;
+  final String batchId;
+  final String medicineId;
+
+  /// One of: opening, purchase, sale, sale_return, purchase_return,
+  /// adjustment, physical_correction, transfer.
+  final String type;
+
+  /// Signed quantity delta applied to the batch.
+  final int quantity;
+
+  /// Optional originating document (sale/purchase/adjustment id).
+  final String? referenceId;
+  final String? note;
+  final DateTime createdAt;
+  const StockMovement({
+    required this.id,
+    required this.batchId,
+    required this.medicineId,
+    required this.type,
+    required this.quantity,
+    this.referenceId,
+    this.note,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['batch_id'] = Variable<String>(batchId);
+    map['medicine_id'] = Variable<String>(medicineId);
+    map['type'] = Variable<String>(type);
+    map['quantity'] = Variable<int>(quantity);
+    if (!nullToAbsent || referenceId != null) {
+      map['reference_id'] = Variable<String>(referenceId);
+    }
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  StockMovementsCompanion toCompanion(bool nullToAbsent) {
+    return StockMovementsCompanion(
+      id: Value(id),
+      batchId: Value(batchId),
+      medicineId: Value(medicineId),
+      type: Value(type),
+      quantity: Value(quantity),
+      referenceId: referenceId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(referenceId),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory StockMovement.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StockMovement(
+      id: serializer.fromJson<String>(json['id']),
+      batchId: serializer.fromJson<String>(json['batchId']),
+      medicineId: serializer.fromJson<String>(json['medicineId']),
+      type: serializer.fromJson<String>(json['type']),
+      quantity: serializer.fromJson<int>(json['quantity']),
+      referenceId: serializer.fromJson<String?>(json['referenceId']),
+      note: serializer.fromJson<String?>(json['note']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'batchId': serializer.toJson<String>(batchId),
+      'medicineId': serializer.toJson<String>(medicineId),
+      'type': serializer.toJson<String>(type),
+      'quantity': serializer.toJson<int>(quantity),
+      'referenceId': serializer.toJson<String?>(referenceId),
+      'note': serializer.toJson<String?>(note),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  StockMovement copyWith({
+    String? id,
+    String? batchId,
+    String? medicineId,
+    String? type,
+    int? quantity,
+    Value<String?> referenceId = const Value.absent(),
+    Value<String?> note = const Value.absent(),
+    DateTime? createdAt,
+  }) => StockMovement(
+    id: id ?? this.id,
+    batchId: batchId ?? this.batchId,
+    medicineId: medicineId ?? this.medicineId,
+    type: type ?? this.type,
+    quantity: quantity ?? this.quantity,
+    referenceId: referenceId.present ? referenceId.value : this.referenceId,
+    note: note.present ? note.value : this.note,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  StockMovement copyWithCompanion(StockMovementsCompanion data) {
+    return StockMovement(
+      id: data.id.present ? data.id.value : this.id,
+      batchId: data.batchId.present ? data.batchId.value : this.batchId,
+      medicineId: data.medicineId.present
+          ? data.medicineId.value
+          : this.medicineId,
+      type: data.type.present ? data.type.value : this.type,
+      quantity: data.quantity.present ? data.quantity.value : this.quantity,
+      referenceId: data.referenceId.present
+          ? data.referenceId.value
+          : this.referenceId,
+      note: data.note.present ? data.note.value : this.note,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StockMovement(')
+          ..write('id: $id, ')
+          ..write('batchId: $batchId, ')
+          ..write('medicineId: $medicineId, ')
+          ..write('type: $type, ')
+          ..write('quantity: $quantity, ')
+          ..write('referenceId: $referenceId, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    batchId,
+    medicineId,
+    type,
+    quantity,
+    referenceId,
+    note,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StockMovement &&
+          other.id == this.id &&
+          other.batchId == this.batchId &&
+          other.medicineId == this.medicineId &&
+          other.type == this.type &&
+          other.quantity == this.quantity &&
+          other.referenceId == this.referenceId &&
+          other.note == this.note &&
+          other.createdAt == this.createdAt);
+}
+
+class StockMovementsCompanion extends UpdateCompanion<StockMovement> {
+  final Value<String> id;
+  final Value<String> batchId;
+  final Value<String> medicineId;
+  final Value<String> type;
+  final Value<int> quantity;
+  final Value<String?> referenceId;
+  final Value<String?> note;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const StockMovementsCompanion({
+    this.id = const Value.absent(),
+    this.batchId = const Value.absent(),
+    this.medicineId = const Value.absent(),
+    this.type = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.referenceId = const Value.absent(),
+    this.note = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  StockMovementsCompanion.insert({
+    required String id,
+    required String batchId,
+    required String medicineId,
+    required String type,
+    required int quantity,
+    this.referenceId = const Value.absent(),
+    this.note = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       batchId = Value(batchId),
+       medicineId = Value(medicineId),
+       type = Value(type),
+       quantity = Value(quantity);
+  static Insertable<StockMovement> custom({
+    Expression<String>? id,
+    Expression<String>? batchId,
+    Expression<String>? medicineId,
+    Expression<String>? type,
+    Expression<int>? quantity,
+    Expression<String>? referenceId,
+    Expression<String>? note,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (batchId != null) 'batch_id': batchId,
+      if (medicineId != null) 'medicine_id': medicineId,
+      if (type != null) 'type': type,
+      if (quantity != null) 'quantity': quantity,
+      if (referenceId != null) 'reference_id': referenceId,
+      if (note != null) 'note': note,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  StockMovementsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? batchId,
+    Value<String>? medicineId,
+    Value<String>? type,
+    Value<int>? quantity,
+    Value<String?>? referenceId,
+    Value<String?>? note,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return StockMovementsCompanion(
+      id: id ?? this.id,
+      batchId: batchId ?? this.batchId,
+      medicineId: medicineId ?? this.medicineId,
+      type: type ?? this.type,
+      quantity: quantity ?? this.quantity,
+      referenceId: referenceId ?? this.referenceId,
+      note: note ?? this.note,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (batchId.present) {
+      map['batch_id'] = Variable<String>(batchId.value);
+    }
+    if (medicineId.present) {
+      map['medicine_id'] = Variable<String>(medicineId.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (quantity.present) {
+      map['quantity'] = Variable<int>(quantity.value);
+    }
+    if (referenceId.present) {
+      map['reference_id'] = Variable<String>(referenceId.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StockMovementsCompanion(')
+          ..write('id: $id, ')
+          ..write('batchId: $batchId, ')
+          ..write('medicineId: $medicineId, ')
+          ..write('type: $type, ')
+          ..write('quantity: $quantity, ')
+          ..write('referenceId: $referenceId, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $StockCountsTable extends StockCounts
+    with TableInfo<$StockCountsTable, StockCount> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $StockCountsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('draft'),
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now(),
+  );
+  static const VerificationMeta _appliedAtMeta = const VerificationMeta(
+    'appliedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> appliedAt = GeneratedColumn<DateTime>(
+    'applied_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    status,
+    note,
+    createdAt,
+    appliedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'stock_counts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StockCount> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('applied_at')) {
+      context.handle(
+        _appliedAtMeta,
+        appliedAt.isAcceptableOrUnknown(data['applied_at']!, _appliedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  StockCount map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StockCount(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      appliedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}applied_at'],
+      ),
+    );
+  }
+
+  @override
+  $StockCountsTable createAlias(String alias) {
+    return $StockCountsTable(attachedDatabase, alias);
+  }
+}
+
+class StockCount extends DataClass implements Insertable<StockCount> {
+  final String id;
+  final String status;
+  final String? note;
+  final DateTime createdAt;
+  final DateTime? appliedAt;
+  const StockCount({
+    required this.id,
+    required this.status,
+    this.note,
+    required this.createdAt,
+    this.appliedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || appliedAt != null) {
+      map['applied_at'] = Variable<DateTime>(appliedAt);
+    }
+    return map;
+  }
+
+  StockCountsCompanion toCompanion(bool nullToAbsent) {
+    return StockCountsCompanion(
+      id: Value(id),
+      status: Value(status),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      createdAt: Value(createdAt),
+      appliedAt: appliedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(appliedAt),
+    );
+  }
+
+  factory StockCount.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StockCount(
+      id: serializer.fromJson<String>(json['id']),
+      status: serializer.fromJson<String>(json['status']),
+      note: serializer.fromJson<String?>(json['note']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      appliedAt: serializer.fromJson<DateTime?>(json['appliedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'status': serializer.toJson<String>(status),
+      'note': serializer.toJson<String?>(note),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'appliedAt': serializer.toJson<DateTime?>(appliedAt),
+    };
+  }
+
+  StockCount copyWith({
+    String? id,
+    String? status,
+    Value<String?> note = const Value.absent(),
+    DateTime? createdAt,
+    Value<DateTime?> appliedAt = const Value.absent(),
+  }) => StockCount(
+    id: id ?? this.id,
+    status: status ?? this.status,
+    note: note.present ? note.value : this.note,
+    createdAt: createdAt ?? this.createdAt,
+    appliedAt: appliedAt.present ? appliedAt.value : this.appliedAt,
+  );
+  StockCount copyWithCompanion(StockCountsCompanion data) {
+    return StockCount(
+      id: data.id.present ? data.id.value : this.id,
+      status: data.status.present ? data.status.value : this.status,
+      note: data.note.present ? data.note.value : this.note,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      appliedAt: data.appliedAt.present ? data.appliedAt.value : this.appliedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StockCount(')
+          ..write('id: $id, ')
+          ..write('status: $status, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('appliedAt: $appliedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, status, note, createdAt, appliedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StockCount &&
+          other.id == this.id &&
+          other.status == this.status &&
+          other.note == this.note &&
+          other.createdAt == this.createdAt &&
+          other.appliedAt == this.appliedAt);
+}
+
+class StockCountsCompanion extends UpdateCompanion<StockCount> {
+  final Value<String> id;
+  final Value<String> status;
+  final Value<String?> note;
+  final Value<DateTime> createdAt;
+  final Value<DateTime?> appliedAt;
+  final Value<int> rowid;
+  const StockCountsCompanion({
+    this.id = const Value.absent(),
+    this.status = const Value.absent(),
+    this.note = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.appliedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  StockCountsCompanion.insert({
+    required String id,
+    this.status = const Value.absent(),
+    this.note = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.appliedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id);
+  static Insertable<StockCount> custom({
+    Expression<String>? id,
+    Expression<String>? status,
+    Expression<String>? note,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? appliedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (status != null) 'status': status,
+      if (note != null) 'note': note,
+      if (createdAt != null) 'created_at': createdAt,
+      if (appliedAt != null) 'applied_at': appliedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  StockCountsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? status,
+    Value<String?>? note,
+    Value<DateTime>? createdAt,
+    Value<DateTime?>? appliedAt,
+    Value<int>? rowid,
+  }) {
+    return StockCountsCompanion(
+      id: id ?? this.id,
+      status: status ?? this.status,
+      note: note ?? this.note,
+      createdAt: createdAt ?? this.createdAt,
+      appliedAt: appliedAt ?? this.appliedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (appliedAt.present) {
+      map['applied_at'] = Variable<DateTime>(appliedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StockCountsCompanion(')
+          ..write('id: $id, ')
+          ..write('status: $status, ')
+          ..write('note: $note, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('appliedAt: $appliedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $StockCountLinesTable extends StockCountLines
+    with TableInfo<$StockCountLinesTable, StockCountLine> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $StockCountLinesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _stockCountIdMeta = const VerificationMeta(
+    'stockCountId',
+  );
+  @override
+  late final GeneratedColumn<String> stockCountId = GeneratedColumn<String>(
+    'stock_count_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _batchIdMeta = const VerificationMeta(
+    'batchId',
+  );
+  @override
+  late final GeneratedColumn<String> batchId = GeneratedColumn<String>(
+    'batch_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _medicineIdMeta = const VerificationMeta(
+    'medicineId',
+  );
+  @override
+  late final GeneratedColumn<String> medicineId = GeneratedColumn<String>(
+    'medicine_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _systemQuantityMeta = const VerificationMeta(
+    'systemQuantity',
+  );
+  @override
+  late final GeneratedColumn<int> systemQuantity = GeneratedColumn<int>(
+    'system_quantity',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _countedQuantityMeta = const VerificationMeta(
+    'countedQuantity',
+  );
+  @override
+  late final GeneratedColumn<int> countedQuantity = GeneratedColumn<int>(
+    'counted_quantity',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    stockCountId,
+    batchId,
+    medicineId,
+    systemQuantity,
+    countedQuantity,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'stock_count_lines';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StockCountLine> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('stock_count_id')) {
+      context.handle(
+        _stockCountIdMeta,
+        stockCountId.isAcceptableOrUnknown(
+          data['stock_count_id']!,
+          _stockCountIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_stockCountIdMeta);
+    }
+    if (data.containsKey('batch_id')) {
+      context.handle(
+        _batchIdMeta,
+        batchId.isAcceptableOrUnknown(data['batch_id']!, _batchIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_batchIdMeta);
+    }
+    if (data.containsKey('medicine_id')) {
+      context.handle(
+        _medicineIdMeta,
+        medicineId.isAcceptableOrUnknown(data['medicine_id']!, _medicineIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_medicineIdMeta);
+    }
+    if (data.containsKey('system_quantity')) {
+      context.handle(
+        _systemQuantityMeta,
+        systemQuantity.isAcceptableOrUnknown(
+          data['system_quantity']!,
+          _systemQuantityMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_systemQuantityMeta);
+    }
+    if (data.containsKey('counted_quantity')) {
+      context.handle(
+        _countedQuantityMeta,
+        countedQuantity.isAcceptableOrUnknown(
+          data['counted_quantity']!,
+          _countedQuantityMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  StockCountLine map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StockCountLine(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      stockCountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}stock_count_id'],
+      )!,
+      batchId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}batch_id'],
+      )!,
+      medicineId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}medicine_id'],
+      )!,
+      systemQuantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}system_quantity'],
+      )!,
+      countedQuantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}counted_quantity'],
+      ),
+    );
+  }
+
+  @override
+  $StockCountLinesTable createAlias(String alias) {
+    return $StockCountLinesTable(attachedDatabase, alias);
+  }
+}
+
+class StockCountLine extends DataClass implements Insertable<StockCountLine> {
+  final String id;
+  final String stockCountId;
+  final String batchId;
+  final String medicineId;
+
+  /// Quantity the system believed in when the count was created.
+  final int systemQuantity;
+
+  /// Quantity entered by the user; null until counted.
+  final int? countedQuantity;
+  const StockCountLine({
+    required this.id,
+    required this.stockCountId,
+    required this.batchId,
+    required this.medicineId,
+    required this.systemQuantity,
+    this.countedQuantity,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['stock_count_id'] = Variable<String>(stockCountId);
+    map['batch_id'] = Variable<String>(batchId);
+    map['medicine_id'] = Variable<String>(medicineId);
+    map['system_quantity'] = Variable<int>(systemQuantity);
+    if (!nullToAbsent || countedQuantity != null) {
+      map['counted_quantity'] = Variable<int>(countedQuantity);
+    }
+    return map;
+  }
+
+  StockCountLinesCompanion toCompanion(bool nullToAbsent) {
+    return StockCountLinesCompanion(
+      id: Value(id),
+      stockCountId: Value(stockCountId),
+      batchId: Value(batchId),
+      medicineId: Value(medicineId),
+      systemQuantity: Value(systemQuantity),
+      countedQuantity: countedQuantity == null && nullToAbsent
+          ? const Value.absent()
+          : Value(countedQuantity),
+    );
+  }
+
+  factory StockCountLine.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StockCountLine(
+      id: serializer.fromJson<String>(json['id']),
+      stockCountId: serializer.fromJson<String>(json['stockCountId']),
+      batchId: serializer.fromJson<String>(json['batchId']),
+      medicineId: serializer.fromJson<String>(json['medicineId']),
+      systemQuantity: serializer.fromJson<int>(json['systemQuantity']),
+      countedQuantity: serializer.fromJson<int?>(json['countedQuantity']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'stockCountId': serializer.toJson<String>(stockCountId),
+      'batchId': serializer.toJson<String>(batchId),
+      'medicineId': serializer.toJson<String>(medicineId),
+      'systemQuantity': serializer.toJson<int>(systemQuantity),
+      'countedQuantity': serializer.toJson<int?>(countedQuantity),
+    };
+  }
+
+  StockCountLine copyWith({
+    String? id,
+    String? stockCountId,
+    String? batchId,
+    String? medicineId,
+    int? systemQuantity,
+    Value<int?> countedQuantity = const Value.absent(),
+  }) => StockCountLine(
+    id: id ?? this.id,
+    stockCountId: stockCountId ?? this.stockCountId,
+    batchId: batchId ?? this.batchId,
+    medicineId: medicineId ?? this.medicineId,
+    systemQuantity: systemQuantity ?? this.systemQuantity,
+    countedQuantity: countedQuantity.present
+        ? countedQuantity.value
+        : this.countedQuantity,
+  );
+  StockCountLine copyWithCompanion(StockCountLinesCompanion data) {
+    return StockCountLine(
+      id: data.id.present ? data.id.value : this.id,
+      stockCountId: data.stockCountId.present
+          ? data.stockCountId.value
+          : this.stockCountId,
+      batchId: data.batchId.present ? data.batchId.value : this.batchId,
+      medicineId: data.medicineId.present
+          ? data.medicineId.value
+          : this.medicineId,
+      systemQuantity: data.systemQuantity.present
+          ? data.systemQuantity.value
+          : this.systemQuantity,
+      countedQuantity: data.countedQuantity.present
+          ? data.countedQuantity.value
+          : this.countedQuantity,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StockCountLine(')
+          ..write('id: $id, ')
+          ..write('stockCountId: $stockCountId, ')
+          ..write('batchId: $batchId, ')
+          ..write('medicineId: $medicineId, ')
+          ..write('systemQuantity: $systemQuantity, ')
+          ..write('countedQuantity: $countedQuantity')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    stockCountId,
+    batchId,
+    medicineId,
+    systemQuantity,
+    countedQuantity,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StockCountLine &&
+          other.id == this.id &&
+          other.stockCountId == this.stockCountId &&
+          other.batchId == this.batchId &&
+          other.medicineId == this.medicineId &&
+          other.systemQuantity == this.systemQuantity &&
+          other.countedQuantity == this.countedQuantity);
+}
+
+class StockCountLinesCompanion extends UpdateCompanion<StockCountLine> {
+  final Value<String> id;
+  final Value<String> stockCountId;
+  final Value<String> batchId;
+  final Value<String> medicineId;
+  final Value<int> systemQuantity;
+  final Value<int?> countedQuantity;
+  final Value<int> rowid;
+  const StockCountLinesCompanion({
+    this.id = const Value.absent(),
+    this.stockCountId = const Value.absent(),
+    this.batchId = const Value.absent(),
+    this.medicineId = const Value.absent(),
+    this.systemQuantity = const Value.absent(),
+    this.countedQuantity = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  StockCountLinesCompanion.insert({
+    required String id,
+    required String stockCountId,
+    required String batchId,
+    required String medicineId,
+    required int systemQuantity,
+    this.countedQuantity = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       stockCountId = Value(stockCountId),
+       batchId = Value(batchId),
+       medicineId = Value(medicineId),
+       systemQuantity = Value(systemQuantity);
+  static Insertable<StockCountLine> custom({
+    Expression<String>? id,
+    Expression<String>? stockCountId,
+    Expression<String>? batchId,
+    Expression<String>? medicineId,
+    Expression<int>? systemQuantity,
+    Expression<int>? countedQuantity,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (stockCountId != null) 'stock_count_id': stockCountId,
+      if (batchId != null) 'batch_id': batchId,
+      if (medicineId != null) 'medicine_id': medicineId,
+      if (systemQuantity != null) 'system_quantity': systemQuantity,
+      if (countedQuantity != null) 'counted_quantity': countedQuantity,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  StockCountLinesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? stockCountId,
+    Value<String>? batchId,
+    Value<String>? medicineId,
+    Value<int>? systemQuantity,
+    Value<int?>? countedQuantity,
+    Value<int>? rowid,
+  }) {
+    return StockCountLinesCompanion(
+      id: id ?? this.id,
+      stockCountId: stockCountId ?? this.stockCountId,
+      batchId: batchId ?? this.batchId,
+      medicineId: medicineId ?? this.medicineId,
+      systemQuantity: systemQuantity ?? this.systemQuantity,
+      countedQuantity: countedQuantity ?? this.countedQuantity,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (stockCountId.present) {
+      map['stock_count_id'] = Variable<String>(stockCountId.value);
+    }
+    if (batchId.present) {
+      map['batch_id'] = Variable<String>(batchId.value);
+    }
+    if (medicineId.present) {
+      map['medicine_id'] = Variable<String>(medicineId.value);
+    }
+    if (systemQuantity.present) {
+      map['system_quantity'] = Variable<int>(systemQuantity.value);
+    }
+    if (countedQuantity.present) {
+      map['counted_quantity'] = Variable<int>(countedQuantity.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StockCountLinesCompanion(')
+          ..write('id: $id, ')
+          ..write('stockCountId: $stockCountId, ')
+          ..write('batchId: $batchId, ')
+          ..write('medicineId: $medicineId, ')
+          ..write('systemQuantity: $systemQuantity, ')
+          ..write('countedQuantity: $countedQuantity, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2687,6 +5206,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SaleItemsTable saleItems = $SaleItemsTable(this);
   late final $InventoryBatchTable inventoryBatch = $InventoryBatchTable(this);
   late final $StockAdjustmentsTable stockAdjustments = $StockAdjustmentsTable(
+    this,
+  );
+  late final $DocumentSequencesTable documentSequences =
+      $DocumentSequencesTable(this);
+  late final $StockMovementsTable stockMovements = $StockMovementsTable(this);
+  late final $StockCountsTable stockCounts = $StockCountsTable(this);
+  late final $StockCountLinesTable stockCountLines = $StockCountLinesTable(
     this,
   );
   @override
@@ -2700,6 +5226,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     saleItems,
     inventoryBatch,
     stockAdjustments,
+    documentSequences,
+    stockMovements,
+    stockCounts,
+    stockCountLines,
   ];
 }
 
@@ -2708,9 +5238,25 @@ typedef $$MedicinesTableCreateCompanionBuilder =
       required String id,
       required String name,
       Value<String?> sku,
-      required int priceCents,
+      Value<String?> brandName,
+      Value<String?> genericName,
+      Value<String?> manufacturer,
+      Value<String?> strength,
+      Value<String?> dosageForm,
+      Value<String?> packSize,
+      Value<String?> saleUnit,
+      Value<String?> hsnCode,
+      Value<int> gstRate,
+      Value<String?> barcode,
+      Value<bool> prescriptionRequired,
+      required int sellPriceCents,
+      Value<int?> purchasePriceCents,
+      Value<int?> mrpCents,
+      Value<int> minStockLevel,
+      Value<String?> rackLocation,
+      Value<String?> category,
+      Value<bool> isActive,
       required int stock,
-      Value<int> lowStockThreshold,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -2720,9 +5266,25 @@ typedef $$MedicinesTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> name,
       Value<String?> sku,
-      Value<int> priceCents,
+      Value<String?> brandName,
+      Value<String?> genericName,
+      Value<String?> manufacturer,
+      Value<String?> strength,
+      Value<String?> dosageForm,
+      Value<String?> packSize,
+      Value<String?> saleUnit,
+      Value<String?> hsnCode,
+      Value<int> gstRate,
+      Value<String?> barcode,
+      Value<bool> prescriptionRequired,
+      Value<int> sellPriceCents,
+      Value<int?> purchasePriceCents,
+      Value<int?> mrpCents,
+      Value<int> minStockLevel,
+      Value<String?> rackLocation,
+      Value<String?> category,
+      Value<bool> isActive,
       Value<int> stock,
-      Value<int> lowStockThreshold,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -2752,18 +5314,98 @@ class $$MedicinesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get priceCents => $composableBuilder(
-    column: $table.priceCents,
+  ColumnFilters<String> get brandName => $composableBuilder(
+    column: $table.brandName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get genericName => $composableBuilder(
+    column: $table.genericName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get manufacturer => $composableBuilder(
+    column: $table.manufacturer,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get strength => $composableBuilder(
+    column: $table.strength,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dosageForm => $composableBuilder(
+    column: $table.dosageForm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get packSize => $composableBuilder(
+    column: $table.packSize,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get saleUnit => $composableBuilder(
+    column: $table.saleUnit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hsnCode => $composableBuilder(
+    column: $table.hsnCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get gstRate => $composableBuilder(
+    column: $table.gstRate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get barcode => $composableBuilder(
+    column: $table.barcode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get prescriptionRequired => $composableBuilder(
+    column: $table.prescriptionRequired,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sellPriceCents => $composableBuilder(
+    column: $table.sellPriceCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get purchasePriceCents => $composableBuilder(
+    column: $table.purchasePriceCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get mrpCents => $composableBuilder(
+    column: $table.mrpCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get minStockLevel => $composableBuilder(
+    column: $table.minStockLevel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rackLocation => $composableBuilder(
+    column: $table.rackLocation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
     builder: (column) => ColumnFilters(column),
   );
 
   ColumnFilters<int> get stock => $composableBuilder(
     column: $table.stock,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get lowStockThreshold => $composableBuilder(
-    column: $table.lowStockThreshold,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2802,18 +5444,98 @@ class $$MedicinesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get priceCents => $composableBuilder(
-    column: $table.priceCents,
+  ColumnOrderings<String> get brandName => $composableBuilder(
+    column: $table.brandName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get genericName => $composableBuilder(
+    column: $table.genericName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get manufacturer => $composableBuilder(
+    column: $table.manufacturer,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get strength => $composableBuilder(
+    column: $table.strength,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dosageForm => $composableBuilder(
+    column: $table.dosageForm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get packSize => $composableBuilder(
+    column: $table.packSize,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get saleUnit => $composableBuilder(
+    column: $table.saleUnit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hsnCode => $composableBuilder(
+    column: $table.hsnCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get gstRate => $composableBuilder(
+    column: $table.gstRate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get barcode => $composableBuilder(
+    column: $table.barcode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get prescriptionRequired => $composableBuilder(
+    column: $table.prescriptionRequired,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sellPriceCents => $composableBuilder(
+    column: $table.sellPriceCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get purchasePriceCents => $composableBuilder(
+    column: $table.purchasePriceCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get mrpCents => $composableBuilder(
+    column: $table.mrpCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get minStockLevel => $composableBuilder(
+    column: $table.minStockLevel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rackLocation => $composableBuilder(
+    column: $table.rackLocation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
     builder: (column) => ColumnOrderings(column),
   );
 
   ColumnOrderings<int> get stock => $composableBuilder(
     column: $table.stock,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get lowStockThreshold => $composableBuilder(
-    column: $table.lowStockThreshold,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -2846,18 +5568,78 @@ class $$MedicinesTableAnnotationComposer
   GeneratedColumn<String> get sku =>
       $composableBuilder(column: $table.sku, builder: (column) => column);
 
-  GeneratedColumn<int> get priceCents => $composableBuilder(
-    column: $table.priceCents,
+  GeneratedColumn<String> get brandName =>
+      $composableBuilder(column: $table.brandName, builder: (column) => column);
+
+  GeneratedColumn<String> get genericName => $composableBuilder(
+    column: $table.genericName,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get manufacturer => $composableBuilder(
+    column: $table.manufacturer,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get strength =>
+      $composableBuilder(column: $table.strength, builder: (column) => column);
+
+  GeneratedColumn<String> get dosageForm => $composableBuilder(
+    column: $table.dosageForm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get packSize =>
+      $composableBuilder(column: $table.packSize, builder: (column) => column);
+
+  GeneratedColumn<String> get saleUnit =>
+      $composableBuilder(column: $table.saleUnit, builder: (column) => column);
+
+  GeneratedColumn<String> get hsnCode =>
+      $composableBuilder(column: $table.hsnCode, builder: (column) => column);
+
+  GeneratedColumn<int> get gstRate =>
+      $composableBuilder(column: $table.gstRate, builder: (column) => column);
+
+  GeneratedColumn<String> get barcode =>
+      $composableBuilder(column: $table.barcode, builder: (column) => column);
+
+  GeneratedColumn<bool> get prescriptionRequired => $composableBuilder(
+    column: $table.prescriptionRequired,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sellPriceCents => $composableBuilder(
+    column: $table.sellPriceCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get purchasePriceCents => $composableBuilder(
+    column: $table.purchasePriceCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get mrpCents =>
+      $composableBuilder(column: $table.mrpCents, builder: (column) => column);
+
+  GeneratedColumn<int> get minStockLevel => $composableBuilder(
+    column: $table.minStockLevel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get rackLocation => $composableBuilder(
+    column: $table.rackLocation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<bool> get isActive =>
+      $composableBuilder(column: $table.isActive, builder: (column) => column);
 
   GeneratedColumn<int> get stock =>
       $composableBuilder(column: $table.stock, builder: (column) => column);
-
-  GeneratedColumn<int> get lowStockThreshold => $composableBuilder(
-    column: $table.lowStockThreshold,
-    builder: (column) => column,
-  );
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -2897,9 +5679,25 @@ class $$MedicinesTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String?> sku = const Value.absent(),
-                Value<int> priceCents = const Value.absent(),
+                Value<String?> brandName = const Value.absent(),
+                Value<String?> genericName = const Value.absent(),
+                Value<String?> manufacturer = const Value.absent(),
+                Value<String?> strength = const Value.absent(),
+                Value<String?> dosageForm = const Value.absent(),
+                Value<String?> packSize = const Value.absent(),
+                Value<String?> saleUnit = const Value.absent(),
+                Value<String?> hsnCode = const Value.absent(),
+                Value<int> gstRate = const Value.absent(),
+                Value<String?> barcode = const Value.absent(),
+                Value<bool> prescriptionRequired = const Value.absent(),
+                Value<int> sellPriceCents = const Value.absent(),
+                Value<int?> purchasePriceCents = const Value.absent(),
+                Value<int?> mrpCents = const Value.absent(),
+                Value<int> minStockLevel = const Value.absent(),
+                Value<String?> rackLocation = const Value.absent(),
+                Value<String?> category = const Value.absent(),
+                Value<bool> isActive = const Value.absent(),
                 Value<int> stock = const Value.absent(),
-                Value<int> lowStockThreshold = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -2907,9 +5705,25 @@ class $$MedicinesTableTableManager
                 id: id,
                 name: name,
                 sku: sku,
-                priceCents: priceCents,
+                brandName: brandName,
+                genericName: genericName,
+                manufacturer: manufacturer,
+                strength: strength,
+                dosageForm: dosageForm,
+                packSize: packSize,
+                saleUnit: saleUnit,
+                hsnCode: hsnCode,
+                gstRate: gstRate,
+                barcode: barcode,
+                prescriptionRequired: prescriptionRequired,
+                sellPriceCents: sellPriceCents,
+                purchasePriceCents: purchasePriceCents,
+                mrpCents: mrpCents,
+                minStockLevel: minStockLevel,
+                rackLocation: rackLocation,
+                category: category,
+                isActive: isActive,
                 stock: stock,
-                lowStockThreshold: lowStockThreshold,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -2919,9 +5733,25 @@ class $$MedicinesTableTableManager
                 required String id,
                 required String name,
                 Value<String?> sku = const Value.absent(),
-                required int priceCents,
+                Value<String?> brandName = const Value.absent(),
+                Value<String?> genericName = const Value.absent(),
+                Value<String?> manufacturer = const Value.absent(),
+                Value<String?> strength = const Value.absent(),
+                Value<String?> dosageForm = const Value.absent(),
+                Value<String?> packSize = const Value.absent(),
+                Value<String?> saleUnit = const Value.absent(),
+                Value<String?> hsnCode = const Value.absent(),
+                Value<int> gstRate = const Value.absent(),
+                Value<String?> barcode = const Value.absent(),
+                Value<bool> prescriptionRequired = const Value.absent(),
+                required int sellPriceCents,
+                Value<int?> purchasePriceCents = const Value.absent(),
+                Value<int?> mrpCents = const Value.absent(),
+                Value<int> minStockLevel = const Value.absent(),
+                Value<String?> rackLocation = const Value.absent(),
+                Value<String?> category = const Value.absent(),
+                Value<bool> isActive = const Value.absent(),
                 required int stock,
-                Value<int> lowStockThreshold = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -2929,9 +5759,25 @@ class $$MedicinesTableTableManager
                 id: id,
                 name: name,
                 sku: sku,
-                priceCents: priceCents,
+                brandName: brandName,
+                genericName: genericName,
+                manufacturer: manufacturer,
+                strength: strength,
+                dosageForm: dosageForm,
+                packSize: packSize,
+                saleUnit: saleUnit,
+                hsnCode: hsnCode,
+                gstRate: gstRate,
+                barcode: barcode,
+                prescriptionRequired: prescriptionRequired,
+                sellPriceCents: sellPriceCents,
+                purchasePriceCents: purchasePriceCents,
+                mrpCents: mrpCents,
+                minStockLevel: minStockLevel,
+                rackLocation: rackLocation,
+                category: category,
+                isActive: isActive,
                 stock: stock,
-                lowStockThreshold: lowStockThreshold,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -3626,6 +6472,7 @@ typedef $$InventoryBatchTableCreateCompanionBuilder =
       Value<int?> purchasePriceCents,
       Value<int?> sellingPriceCents,
       Value<DateTime?> expiryDate,
+      Value<DateTime?> manufacturingDate,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -3639,6 +6486,7 @@ typedef $$InventoryBatchTableUpdateCompanionBuilder =
       Value<int?> purchasePriceCents,
       Value<int?> sellingPriceCents,
       Value<DateTime?> expiryDate,
+      Value<DateTime?> manufacturingDate,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -3685,6 +6533,11 @@ class $$InventoryBatchTableFilterComposer
 
   ColumnFilters<DateTime> get expiryDate => $composableBuilder(
     column: $table.expiryDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get manufacturingDate => $composableBuilder(
+    column: $table.manufacturingDate,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3743,6 +6596,11 @@ class $$InventoryBatchTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get manufacturingDate => $composableBuilder(
+    column: $table.manufacturingDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -3791,6 +6649,11 @@ class $$InventoryBatchTableAnnotationComposer
 
   GeneratedColumn<DateTime> get expiryDate => $composableBuilder(
     column: $table.expiryDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get manufacturingDate => $composableBuilder(
+    column: $table.manufacturingDate,
     builder: (column) => column,
   );
 
@@ -3845,6 +6708,7 @@ class $$InventoryBatchTableTableManager
                 Value<int?> purchasePriceCents = const Value.absent(),
                 Value<int?> sellingPriceCents = const Value.absent(),
                 Value<DateTime?> expiryDate = const Value.absent(),
+                Value<DateTime?> manufacturingDate = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -3856,6 +6720,7 @@ class $$InventoryBatchTableTableManager
                 purchasePriceCents: purchasePriceCents,
                 sellingPriceCents: sellingPriceCents,
                 expiryDate: expiryDate,
+                manufacturingDate: manufacturingDate,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -3869,6 +6734,7 @@ class $$InventoryBatchTableTableManager
                 Value<int?> purchasePriceCents = const Value.absent(),
                 Value<int?> sellingPriceCents = const Value.absent(),
                 Value<DateTime?> expiryDate = const Value.absent(),
+                Value<DateTime?> manufacturingDate = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -3880,6 +6746,7 @@ class $$InventoryBatchTableTableManager
                 purchasePriceCents: purchasePriceCents,
                 sellingPriceCents: sellingPriceCents,
                 expiryDate: expiryDate,
+                manufacturingDate: manufacturingDate,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -4152,6 +7019,936 @@ typedef $$StockAdjustmentsTableProcessedTableManager =
       StockAdjustment,
       PrefetchHooks Function()
     >;
+typedef $$DocumentSequencesTableCreateCompanionBuilder =
+    DocumentSequencesCompanion Function({
+      required String docType,
+      required String prefix,
+      required String financialYear,
+      Value<int> nextNumber,
+      Value<int> rowid,
+    });
+typedef $$DocumentSequencesTableUpdateCompanionBuilder =
+    DocumentSequencesCompanion Function({
+      Value<String> docType,
+      Value<String> prefix,
+      Value<String> financialYear,
+      Value<int> nextNumber,
+      Value<int> rowid,
+    });
+
+class $$DocumentSequencesTableFilterComposer
+    extends Composer<_$AppDatabase, $DocumentSequencesTable> {
+  $$DocumentSequencesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get docType => $composableBuilder(
+    column: $table.docType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get prefix => $composableBuilder(
+    column: $table.prefix,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get financialYear => $composableBuilder(
+    column: $table.financialYear,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get nextNumber => $composableBuilder(
+    column: $table.nextNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DocumentSequencesTableOrderingComposer
+    extends Composer<_$AppDatabase, $DocumentSequencesTable> {
+  $$DocumentSequencesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get docType => $composableBuilder(
+    column: $table.docType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get prefix => $composableBuilder(
+    column: $table.prefix,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get financialYear => $composableBuilder(
+    column: $table.financialYear,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get nextNumber => $composableBuilder(
+    column: $table.nextNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DocumentSequencesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DocumentSequencesTable> {
+  $$DocumentSequencesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get docType =>
+      $composableBuilder(column: $table.docType, builder: (column) => column);
+
+  GeneratedColumn<String> get prefix =>
+      $composableBuilder(column: $table.prefix, builder: (column) => column);
+
+  GeneratedColumn<String> get financialYear => $composableBuilder(
+    column: $table.financialYear,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get nextNumber => $composableBuilder(
+    column: $table.nextNumber,
+    builder: (column) => column,
+  );
+}
+
+class $$DocumentSequencesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DocumentSequencesTable,
+          DocumentSequence,
+          $$DocumentSequencesTableFilterComposer,
+          $$DocumentSequencesTableOrderingComposer,
+          $$DocumentSequencesTableAnnotationComposer,
+          $$DocumentSequencesTableCreateCompanionBuilder,
+          $$DocumentSequencesTableUpdateCompanionBuilder,
+          (
+            DocumentSequence,
+            BaseReferences<
+              _$AppDatabase,
+              $DocumentSequencesTable,
+              DocumentSequence
+            >,
+          ),
+          DocumentSequence,
+          PrefetchHooks Function()
+        > {
+  $$DocumentSequencesTableTableManager(
+    _$AppDatabase db,
+    $DocumentSequencesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DocumentSequencesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DocumentSequencesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DocumentSequencesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> docType = const Value.absent(),
+                Value<String> prefix = const Value.absent(),
+                Value<String> financialYear = const Value.absent(),
+                Value<int> nextNumber = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DocumentSequencesCompanion(
+                docType: docType,
+                prefix: prefix,
+                financialYear: financialYear,
+                nextNumber: nextNumber,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String docType,
+                required String prefix,
+                required String financialYear,
+                Value<int> nextNumber = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DocumentSequencesCompanion.insert(
+                docType: docType,
+                prefix: prefix,
+                financialYear: financialYear,
+                nextNumber: nextNumber,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DocumentSequencesTable, DocumentSequence>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $DocumentSequencesTable,
+                    DocumentSequence
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DocumentSequencesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DocumentSequencesTable,
+      DocumentSequence,
+      $$DocumentSequencesTableFilterComposer,
+      $$DocumentSequencesTableOrderingComposer,
+      $$DocumentSequencesTableAnnotationComposer,
+      $$DocumentSequencesTableCreateCompanionBuilder,
+      $$DocumentSequencesTableUpdateCompanionBuilder,
+      (
+        DocumentSequence,
+        BaseReferences<
+          _$AppDatabase,
+          $DocumentSequencesTable,
+          DocumentSequence
+        >,
+      ),
+      DocumentSequence,
+      PrefetchHooks Function()
+    >;
+typedef $$StockMovementsTableCreateCompanionBuilder =
+    StockMovementsCompanion Function({
+      required String id,
+      required String batchId,
+      required String medicineId,
+      required String type,
+      required int quantity,
+      Value<String?> referenceId,
+      Value<String?> note,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+typedef $$StockMovementsTableUpdateCompanionBuilder =
+    StockMovementsCompanion Function({
+      Value<String> id,
+      Value<String> batchId,
+      Value<String> medicineId,
+      Value<String> type,
+      Value<int> quantity,
+      Value<String?> referenceId,
+      Value<String?> note,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$StockMovementsTableFilterComposer
+    extends Composer<_$AppDatabase, $StockMovementsTable> {
+  $$StockMovementsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get batchId => $composableBuilder(
+    column: $table.batchId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get medicineId => $composableBuilder(
+    column: $table.medicineId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get referenceId => $composableBuilder(
+    column: $table.referenceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$StockMovementsTableOrderingComposer
+    extends Composer<_$AppDatabase, $StockMovementsTable> {
+  $$StockMovementsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get batchId => $composableBuilder(
+    column: $table.batchId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get medicineId => $composableBuilder(
+    column: $table.medicineId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get referenceId => $composableBuilder(
+    column: $table.referenceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$StockMovementsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $StockMovementsTable> {
+  $$StockMovementsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get batchId =>
+      $composableBuilder(column: $table.batchId, builder: (column) => column);
+
+  GeneratedColumn<String> get medicineId => $composableBuilder(
+    column: $table.medicineId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<int> get quantity =>
+      $composableBuilder(column: $table.quantity, builder: (column) => column);
+
+  GeneratedColumn<String> get referenceId => $composableBuilder(
+    column: $table.referenceId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$StockMovementsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $StockMovementsTable,
+          StockMovement,
+          $$StockMovementsTableFilterComposer,
+          $$StockMovementsTableOrderingComposer,
+          $$StockMovementsTableAnnotationComposer,
+          $$StockMovementsTableCreateCompanionBuilder,
+          $$StockMovementsTableUpdateCompanionBuilder,
+          (
+            StockMovement,
+            BaseReferences<_$AppDatabase, $StockMovementsTable, StockMovement>,
+          ),
+          StockMovement,
+          PrefetchHooks Function()
+        > {
+  $$StockMovementsTableTableManager(
+    _$AppDatabase db,
+    $StockMovementsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$StockMovementsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$StockMovementsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$StockMovementsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> batchId = const Value.absent(),
+                Value<String> medicineId = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<int> quantity = const Value.absent(),
+                Value<String?> referenceId = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StockMovementsCompanion(
+                id: id,
+                batchId: batchId,
+                medicineId: medicineId,
+                type: type,
+                quantity: quantity,
+                referenceId: referenceId,
+                note: note,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String batchId,
+                required String medicineId,
+                required String type,
+                required int quantity,
+                Value<String?> referenceId = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StockMovementsCompanion.insert(
+                id: id,
+                batchId: batchId,
+                medicineId: medicineId,
+                type: type,
+                quantity: quantity,
+                referenceId: referenceId,
+                note: note,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$StockMovementsTable, StockMovement>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $StockMovementsTable,
+                    StockMovement
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$StockMovementsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $StockMovementsTable,
+      StockMovement,
+      $$StockMovementsTableFilterComposer,
+      $$StockMovementsTableOrderingComposer,
+      $$StockMovementsTableAnnotationComposer,
+      $$StockMovementsTableCreateCompanionBuilder,
+      $$StockMovementsTableUpdateCompanionBuilder,
+      (
+        StockMovement,
+        BaseReferences<_$AppDatabase, $StockMovementsTable, StockMovement>,
+      ),
+      StockMovement,
+      PrefetchHooks Function()
+    >;
+typedef $$StockCountsTableCreateCompanionBuilder =
+    StockCountsCompanion Function({
+      required String id,
+      Value<String> status,
+      Value<String?> note,
+      Value<DateTime> createdAt,
+      Value<DateTime?> appliedAt,
+      Value<int> rowid,
+    });
+typedef $$StockCountsTableUpdateCompanionBuilder =
+    StockCountsCompanion Function({
+      Value<String> id,
+      Value<String> status,
+      Value<String?> note,
+      Value<DateTime> createdAt,
+      Value<DateTime?> appliedAt,
+      Value<int> rowid,
+    });
+
+class $$StockCountsTableFilterComposer
+    extends Composer<_$AppDatabase, $StockCountsTable> {
+  $$StockCountsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get appliedAt => $composableBuilder(
+    column: $table.appliedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$StockCountsTableOrderingComposer
+    extends Composer<_$AppDatabase, $StockCountsTable> {
+  $$StockCountsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get appliedAt => $composableBuilder(
+    column: $table.appliedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$StockCountsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $StockCountsTable> {
+  $$StockCountsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get appliedAt =>
+      $composableBuilder(column: $table.appliedAt, builder: (column) => column);
+}
+
+class $$StockCountsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $StockCountsTable,
+          StockCount,
+          $$StockCountsTableFilterComposer,
+          $$StockCountsTableOrderingComposer,
+          $$StockCountsTableAnnotationComposer,
+          $$StockCountsTableCreateCompanionBuilder,
+          $$StockCountsTableUpdateCompanionBuilder,
+          (
+            StockCount,
+            BaseReferences<_$AppDatabase, $StockCountsTable, StockCount>,
+          ),
+          StockCount,
+          PrefetchHooks Function()
+        > {
+  $$StockCountsTableTableManager(_$AppDatabase db, $StockCountsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$StockCountsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$StockCountsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$StockCountsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime?> appliedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StockCountsCompanion(
+                id: id,
+                status: status,
+                note: note,
+                createdAt: createdAt,
+                appliedAt: appliedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String> status = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime?> appliedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StockCountsCompanion.insert(
+                id: id,
+                status: status,
+                note: note,
+                createdAt: createdAt,
+                appliedAt: appliedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$StockCountsTable, StockCount>(table),
+                  BaseReferences<_$AppDatabase, $StockCountsTable, StockCount>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$StockCountsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $StockCountsTable,
+      StockCount,
+      $$StockCountsTableFilterComposer,
+      $$StockCountsTableOrderingComposer,
+      $$StockCountsTableAnnotationComposer,
+      $$StockCountsTableCreateCompanionBuilder,
+      $$StockCountsTableUpdateCompanionBuilder,
+      (
+        StockCount,
+        BaseReferences<_$AppDatabase, $StockCountsTable, StockCount>,
+      ),
+      StockCount,
+      PrefetchHooks Function()
+    >;
+typedef $$StockCountLinesTableCreateCompanionBuilder =
+    StockCountLinesCompanion Function({
+      required String id,
+      required String stockCountId,
+      required String batchId,
+      required String medicineId,
+      required int systemQuantity,
+      Value<int?> countedQuantity,
+      Value<int> rowid,
+    });
+typedef $$StockCountLinesTableUpdateCompanionBuilder =
+    StockCountLinesCompanion Function({
+      Value<String> id,
+      Value<String> stockCountId,
+      Value<String> batchId,
+      Value<String> medicineId,
+      Value<int> systemQuantity,
+      Value<int?> countedQuantity,
+      Value<int> rowid,
+    });
+
+class $$StockCountLinesTableFilterComposer
+    extends Composer<_$AppDatabase, $StockCountLinesTable> {
+  $$StockCountLinesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get stockCountId => $composableBuilder(
+    column: $table.stockCountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get batchId => $composableBuilder(
+    column: $table.batchId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get medicineId => $composableBuilder(
+    column: $table.medicineId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get systemQuantity => $composableBuilder(
+    column: $table.systemQuantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get countedQuantity => $composableBuilder(
+    column: $table.countedQuantity,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$StockCountLinesTableOrderingComposer
+    extends Composer<_$AppDatabase, $StockCountLinesTable> {
+  $$StockCountLinesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get stockCountId => $composableBuilder(
+    column: $table.stockCountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get batchId => $composableBuilder(
+    column: $table.batchId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get medicineId => $composableBuilder(
+    column: $table.medicineId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get systemQuantity => $composableBuilder(
+    column: $table.systemQuantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get countedQuantity => $composableBuilder(
+    column: $table.countedQuantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$StockCountLinesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $StockCountLinesTable> {
+  $$StockCountLinesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get stockCountId => $composableBuilder(
+    column: $table.stockCountId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get batchId =>
+      $composableBuilder(column: $table.batchId, builder: (column) => column);
+
+  GeneratedColumn<String> get medicineId => $composableBuilder(
+    column: $table.medicineId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get systemQuantity => $composableBuilder(
+    column: $table.systemQuantity,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get countedQuantity => $composableBuilder(
+    column: $table.countedQuantity,
+    builder: (column) => column,
+  );
+}
+
+class $$StockCountLinesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $StockCountLinesTable,
+          StockCountLine,
+          $$StockCountLinesTableFilterComposer,
+          $$StockCountLinesTableOrderingComposer,
+          $$StockCountLinesTableAnnotationComposer,
+          $$StockCountLinesTableCreateCompanionBuilder,
+          $$StockCountLinesTableUpdateCompanionBuilder,
+          (
+            StockCountLine,
+            BaseReferences<
+              _$AppDatabase,
+              $StockCountLinesTable,
+              StockCountLine
+            >,
+          ),
+          StockCountLine,
+          PrefetchHooks Function()
+        > {
+  $$StockCountLinesTableTableManager(
+    _$AppDatabase db,
+    $StockCountLinesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$StockCountLinesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$StockCountLinesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$StockCountLinesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> stockCountId = const Value.absent(),
+                Value<String> batchId = const Value.absent(),
+                Value<String> medicineId = const Value.absent(),
+                Value<int> systemQuantity = const Value.absent(),
+                Value<int?> countedQuantity = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StockCountLinesCompanion(
+                id: id,
+                stockCountId: stockCountId,
+                batchId: batchId,
+                medicineId: medicineId,
+                systemQuantity: systemQuantity,
+                countedQuantity: countedQuantity,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String stockCountId,
+                required String batchId,
+                required String medicineId,
+                required int systemQuantity,
+                Value<int?> countedQuantity = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => StockCountLinesCompanion.insert(
+                id: id,
+                stockCountId: stockCountId,
+                batchId: batchId,
+                medicineId: medicineId,
+                systemQuantity: systemQuantity,
+                countedQuantity: countedQuantity,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$StockCountLinesTable, StockCountLine>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $StockCountLinesTable,
+                    StockCountLine
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$StockCountLinesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $StockCountLinesTable,
+      StockCountLine,
+      $$StockCountLinesTableFilterComposer,
+      $$StockCountLinesTableOrderingComposer,
+      $$StockCountLinesTableAnnotationComposer,
+      $$StockCountLinesTableCreateCompanionBuilder,
+      $$StockCountLinesTableUpdateCompanionBuilder,
+      (
+        StockCountLine,
+        BaseReferences<_$AppDatabase, $StockCountLinesTable, StockCountLine>,
+      ),
+      StockCountLine,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4168,4 +7965,12 @@ class $AppDatabaseManager {
       $$InventoryBatchTableTableManager(_db, _db.inventoryBatch);
   $$StockAdjustmentsTableTableManager get stockAdjustments =>
       $$StockAdjustmentsTableTableManager(_db, _db.stockAdjustments);
+  $$DocumentSequencesTableTableManager get documentSequences =>
+      $$DocumentSequencesTableTableManager(_db, _db.documentSequences);
+  $$StockMovementsTableTableManager get stockMovements =>
+      $$StockMovementsTableTableManager(_db, _db.stockMovements);
+  $$StockCountsTableTableManager get stockCounts =>
+      $$StockCountsTableTableManager(_db, _db.stockCounts);
+  $$StockCountLinesTableTableManager get stockCountLines =>
+      $$StockCountLinesTableTableManager(_db, _db.stockCountLines);
 }

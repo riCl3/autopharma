@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:autopharma/core/utils/currency_utils.dart';
 import 'package:autopharma/core/widgets/app_scaffold.dart';
 import 'package:autopharma/core/widgets/empty_state.dart';
 import 'package:autopharma/features/sales/domain/sale_notifier.dart';
@@ -27,9 +28,12 @@ class SaleHistoryScreen extends ConsumerWidget {
                 itemBuilder: (_, i) {
                   final s = state.sales[i];
                   return ListTile(
-                    title: Text('Sale ${s.id.substring(0, 8)}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                    title: Text(
+                      'Sale ${s.id.substring(0, 8)}',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
                     subtitle: Text(
-                      '\$${(s.totalCents / 100).toStringAsFixed(2)}  •  ${saleDate(s.saleDate)}',
+                      '${CurrencyUtils.format(s.totalCents)}  •  ${saleDate(s.saleDate)}',
                     ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.push('/sales/detail/${s.id}'),
@@ -37,8 +41,14 @@ class SaleHistoryScreen extends ConsumerWidget {
                 },
               ),
       ),
-      loading: () => const AppScaffold(title: 'Sales History', body: Center(child: CircularProgressIndicator())),
-      error: (e, _) => AppScaffold(title: 'Sales History', body: Center(child: Text('Error: $e'))),
+      loading: () => const AppScaffold(
+        title: 'Sales History',
+        body: Center(child: CircularProgressIndicator()),
+      ),
+      error: (e, _) => AppScaffold(
+        title: 'Sales History',
+        body: Center(child: Text('Error: $e')),
+      ),
     );
   }
 

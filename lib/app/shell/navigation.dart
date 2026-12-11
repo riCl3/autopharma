@@ -6,47 +6,91 @@ class AppNavItem {
     required this.path,
     required this.label,
     required this.icon,
+    required this.group,
   });
 
   final String path;
   final String label;
   final IconData icon;
+
+  /// Sidebar section heading this item belongs to (plan F5 grouping).
+  final String group;
 }
 
-/// Navigation model for the shell. The sidebar (desktop) and bottom
-/// navigation (mobile) are both driven by this single list.
+/// Navigation model for the shell. The sidebar (desktop, grouped) and
+/// bottom navigation (mobile, flat scrollable) are both driven by this
+/// single list.
 const List<AppNavItem> appNavItems = [
-  AppNavItem(path: '/', label: 'Dashboard', icon: Icons.dashboard_outlined),
+  AppNavItem(
+    path: '/',
+    label: 'Dashboard',
+    icon: Icons.dashboard_outlined,
+    group: 'Overview',
+  ),
   AppNavItem(
     path: '/medicines',
     label: 'Medicines',
     icon: Icons.medication_outlined,
+    group: 'Operations',
   ),
   AppNavItem(
     path: '/inventory',
     label: 'Inventory',
     icon: Icons.inventory_2_outlined,
+    group: 'Operations',
+  ),
+  AppNavItem(
+    path: '/customers',
+    label: 'Customers',
+    icon: Icons.people_outline,
+    group: 'Operations',
+  ),
+  AppNavItem(
+    path: '/prescriptions',
+    label: 'Prescriptions',
+    icon: Icons.receipt_long_outlined,
+    group: 'Operations',
+  ),
+  AppNavItem(
+    path: '/expiry',
+    label: 'Expiry',
+    icon: Icons.event_busy_outlined,
+    group: 'Operations',
+  ),
+  AppNavItem(
+    path: '/pos',
+    label: 'POS Billing',
+    icon: Icons.point_of_sale,
+    group: 'Transactions',
+  ),
+  AppNavItem(
+    path: '/sales',
+    label: 'Sales History',
+    icon: Icons.receipt_long,
+    group: 'Transactions',
   ),
   AppNavItem(
     path: '/purchases',
     label: 'Purchases',
     icon: Icons.shopping_cart_outlined,
+    group: 'Transactions',
   ),
   AppNavItem(
     path: '/suppliers',
     label: 'Suppliers',
     icon: Icons.business_outlined,
+    group: 'Transactions',
   ),
-  AppNavItem(path: '/pos', label: 'POS Billing', icon: Icons.point_of_sale),
-  AppNavItem(path: '/sales', label: 'Sales History', icon: Icons.receipt_long),
   AppNavItem(
     path: '/reports',
     label: 'Analytics',
     icon: Icons.bar_chart_outlined,
+    group: 'Insights',
   ),
   AppNavItem(
     path: '/settings',
     label: 'Settings',
     icon: Icons.settings_outlined,
+    group: 'General',
   ),
 ];

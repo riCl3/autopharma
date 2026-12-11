@@ -255,7 +255,7 @@ ReportsData buildReportsData({
       inStock++;
     }
     usable += item.usableUnits;
-    stockValue += item.usableUnits * item.medicine.priceCents;
+    stockValue += item.usableUnits * item.medicine.sellPriceCents;
 
     for (final batch in item.batches) {
       if (isBatchExpired(batch.expiryDate)) {

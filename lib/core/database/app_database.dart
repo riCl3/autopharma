@@ -11,6 +11,9 @@ import 'tables/sales.dart';
 import 'tables/sale_items.dart';
 import 'tables/inventory_batch.dart';
 import 'tables/stock_adjustments.dart';
+import 'tables/document_sequences.dart';
+import 'tables/stock_movements.dart';
+import 'tables/stock_counts.dart';
 
 part 'app_database.g.dart';
 
@@ -23,6 +26,10 @@ part 'app_database.g.dart';
     SaleItems,
     InventoryBatch,
     StockAdjustments,
+    DocumentSequences,
+    StockMovements,
+    StockCounts,
+    StockCountLines,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -32,27 +39,153 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.custom(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (m) => m.createAll(),
+    onCreate: (m) async {
+      await m.createAll();
+      await _ensureMedicineIndexes();
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_batch_expiry '
+        'ON inventory_batch (expiry_date)',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_movements_batch '
+        'ON stock_movements (batch_id)',
+      );
+    },
     onUpgrade: (m, from, to) async {
-      if (from >= 2) return;
-      // Databases created before the batch tables existed (schema v1 had
-      // only medicines/customers/sales/sale_items) are missing them.
-      // Create whichever tables are absent instead of failing on insert.
-      final rows = await customSelect(
-        "SELECT name FROM sqlite_master WHERE type = 'table'",
-      ).get();
-      final existing = rows.map((r) => r.read<String>('name')).toSet();
-      for (final table in allTables) {
-        if (!existing.contains(table.actualTableName)) {
-          await m.createTable(table);
+      if (from < 2) {
+        // Databases created before the batch tables existed (schema v1 had
+        // only medicines/customers/sales/sale_items) are missing them.
+        // Create whichever tables are absent instead of failing on insert.
+        for (final table in allTables) {
+          await _createTableIfMissing(m, table);
         }
+      }
+      if (from < 3) {
+        await _addMissingMedicineColumns(m);
+        await _ensureMedicineIndexes();
+      }
+      if (from < 4) {
+        await _createTableIfMissing(m, documentSequences);
+      }
+      if (from < 5) {
+        await _renameLegacyMedicineColumns();
+      }
+      if (from < 6) {
+        // Batch manufacturing date, movement ledger, stock counts (P2).
+        await _addColumnIfMissing(
+          m,
+          inventoryBatch,
+          inventoryBatch.manufacturingDate,
+        );
+        await _createTableIfMissing(m, stockMovements);
+        await _createTableIfMissing(m, stockCounts);
+        await _createTableIfMissing(m, stockCountLines);
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_batch_expiry '
+          'ON inventory_batch (expiry_date)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_movements_batch '
+          'ON stock_movements (batch_id)',
+        );
       }
     },
   );
+
+  /// Renames the legacy snake_case medicine columns to the names the
+  /// current table definition expects (schema v5).
+  ///
+  /// Databases created at schema ≤ v2 stored `sellPriceCents` as
+  /// `price_cents` and `minStockLevel` as `low_stock_threshold` (drift's
+  /// default snake_case naming), while the v3 rename mapped them to
+  /// camelCase `priceCents`/`lowStockThreshold` via `.named()`. Reading a
+  /// pre-v3 database therefore returned null for both columns and crashed
+  /// with "Null check operator used on a null value". Renaming the columns
+  /// in place preserves all data; fresh installs already use the new names.
+  Future<void> _renameLegacyMedicineColumns() async {
+    final rows = await customSelect('PRAGMA table_info(medicines)').get();
+    final existing = rows.map((r) => r.read<String>('name')).toSet();
+    const renames = {
+      'price_cents': 'priceCents',
+      'low_stock_threshold': 'lowStockThreshold',
+    };
+    for (final entry in renames.entries) {
+      if (existing.contains(entry.key) && !existing.contains(entry.value)) {
+        await customStatement(
+          'ALTER TABLE medicines RENAME COLUMN ${entry.key} TO ${entry.value}',
+        );
+      }
+    }
+  }
+
+  /// Creates [table] only when it does not already exist (plan F1).
+  Future<void> _createTableIfMissing(Migrator m, TableInfo table) async {
+    final rows = await customSelect(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+      variables: [Variable.withString(table.actualTableName)],
+    ).get();
+    if (rows.isEmpty) {
+      await m.createTable(table);
+    }
+  }
+
+  /// Adds [column] to [table] only when the column is missing (plan F1).
+  Future<void> _addColumnIfMissing(
+    Migrator m,
+    TableInfo table,
+    GeneratedColumn column,
+  ) async {
+    final rows = await customSelect(
+      'PRAGMA table_info(${table.actualTableName})',
+    ).get();
+    final existing = rows.map((r) => r.read<String>('name')).toSet();
+    if (!existing.contains(column.name)) {
+      await m.addColumn(table, column);
+    }
+  }
+
+  /// Adds only the medicine columns a database is missing. Existing columns
+  /// (including the renamed `priceCents`/`lowStockThreshold`) are untouched so
+  /// no medicine data is lost during the upgrade.
+  Future<void> _addMissingMedicineColumns(Migrator m) async {
+    final columns = <GeneratedColumn<Object>>[
+      medicines.brandName,
+      medicines.genericName,
+      medicines.manufacturer,
+      medicines.strength,
+      medicines.dosageForm,
+      medicines.packSize,
+      medicines.saleUnit,
+      medicines.hsnCode,
+      medicines.gstRate,
+      medicines.barcode,
+      medicines.prescriptionRequired,
+      medicines.purchasePriceCents,
+      medicines.mrpCents,
+      medicines.rackLocation,
+      medicines.category,
+      medicines.isActive,
+    ];
+    for (final column in columns) {
+      await _addColumnIfMissing(m, medicines, column);
+    }
+  }
+
+  Future<void> _ensureMedicineIndexes() async {
+    // Partial unique index: barcodes are unique when present, while medicines
+    // without a barcode are allowed to coexist.
+    await customStatement(
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_medicines_barcode '
+      'ON medicines (barcode) WHERE barcode IS NOT NULL',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_medicines_name ON medicines (name)',
+    );
+  }
 }
 
 /// Opens (creating if needed) the database file in the app documents directory.

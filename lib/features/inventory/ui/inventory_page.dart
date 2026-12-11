@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:autopharma/core/database/app_database.dart';
 import 'package:autopharma/core/theme/app_tokens.dart';
@@ -12,6 +13,8 @@ import 'package:autopharma/core/widgets/status_pill.dart';
 import 'package:autopharma/features/inventory/domain/inventory_notifier.dart';
 import 'package:autopharma/features/inventory/domain/inventory_rules.dart';
 import 'package:autopharma/features/inventory/ui/adjust_stock_dialog.dart';
+import 'package:autopharma/features/inventory/ui/batch_detail_dialog.dart';
+import 'package:autopharma/features/inventory/ui/batch_form_dialog.dart';
 import 'package:autopharma/features/inventory/ui/inventory_charts.dart';
 
 /// Filters available on the batch inventory table.
@@ -80,6 +83,8 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
           const SizedBox(height: 16),
           _buildKpis(state),
           const SizedBox(height: 16),
+          _buildStockFlow(state),
+          const SizedBox(height: 16),
           if (state.expiredBatchCount > 0 ||
               state.nearExpiryBatchCount > 0) ...[
             _buildExpiryAlert(state),
@@ -126,25 +131,39 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
       ],
     );
 
-    final action = ElevatedButton.icon(
-      onPressed: () => showAdjustStockDialog(context),
-      icon: const Icon(Icons.tune_rounded, size: 17),
-      label: const Text('Adjust stock'),
+    final medicines = [for (final item in state.items) item.medicine];
+    final action = Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        OutlinedButton.icon(
+          onPressed: () => showBatchFormDialog(context, medicines: medicines),
+          icon: const Icon(Icons.add_rounded, size: 17),
+          label: const Text('Add batch'),
+        ),
+        OutlinedButton.icon(
+          onPressed: () => context.push('/inventory/count'),
+          icon: const Icon(Icons.fact_check_outlined, size: 17),
+          label: const Text('Physical count'),
+        ),
+        ElevatedButton.icon(
+          onPressed: () => showAdjustStockDialog(context),
+          icon: const Icon(Icons.tune_rounded, size: 17),
+          label: const Text('Adjust stock'),
+        ),
+      ],
     );
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth < 560) {
+        if (constraints.maxWidth < 760) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              title,
-              const SizedBox(height: 12),
-              SizedBox(width: double.infinity, child: action),
-            ],
+            children: [title, const SizedBox(height: 12), action],
           );
         }
         return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(child: title),
             const SizedBox(width: 16),
@@ -152,6 +171,56 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
           ],
         );
       },
+    );
+  }
+
+  /// Incoming/outgoing visibility (plan B5): outgoing counts sale
+  /// movements; incoming stays 0 until purchase orders land in P4.
+  Widget _buildStockFlow(InventoryState state) {
+    final tokens = context.tokens;
+    Widget stat(String label, String value) {
+      return Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label.toUpperCase(),
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                color: tokens.textMuted,
+                letterSpacing: 0.7,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              value,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: tokens.textPrimary,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: tokens.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: tokens.border),
+      ),
+      child: Row(
+        children: [
+          stat('Incoming', '0 on order — purchases arrive in P4'),
+          stat('Outgoing (30 days)', '${state.outgoingUnits30d} units sold'),
+        ],
+      ),
     );
   }
 
@@ -376,45 +445,53 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
           ],
         ),
         const SizedBox(height: 12),
-        Container(
-          decoration: BoxDecoration(
-            color: tokens.surface,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: tokens.border),
-            boxShadow: tokens.cardShadow,
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: SizedBox(
-              width: 1050,
-              child: Column(
-                children: [
-                  _buildTableHeader(),
-                  if (rows.isEmpty)
-                    SizedBox(
-                      height: 220,
-                      child: EmptyState(
-                        icon: Icons.filter_alt_off_outlined,
-                        title: 'No batches match these filters',
-                        subtitle: _filters.isEmpty
-                            ? 'Add batches to start tracking stock.'
-                            : 'Try clearing or changing the filters.',
-                        action: _filters.isEmpty
-                            ? null
-                            : TextButton(
-                                onPressed: _clearFilters,
-                                child: const Text('Clear filters'),
-                              ),
-                      ),
-                    )
-                  else
-                    for (var i = 0; i < rows.length; i++)
-                      _buildBatchRow(rows[i], i),
-                ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            // Fill wider viewports instead of leaving a blank strip (B8).
+            final tableWidth = constraints.maxWidth < 1050
+                ? 1050.0
+                : constraints.maxWidth;
+            return Container(
+              decoration: BoxDecoration(
+                color: tokens.surface,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: tokens.border),
+                boxShadow: tokens.cardShadow,
               ),
-            ),
-          ),
+              clipBehavior: Clip.antiAlias,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(
+                  width: tableWidth,
+                  child: Column(
+                    children: [
+                      _buildTableHeader(),
+                      if (rows.isEmpty)
+                        SizedBox(
+                          height: 220,
+                          child: EmptyState(
+                            icon: Icons.filter_alt_off_outlined,
+                            title: 'No batches match these filters',
+                            subtitle: _filters.isEmpty
+                                ? 'Add batches to start tracking stock.'
+                                : 'Try clearing or changing the filters.',
+                            action: _filters.isEmpty
+                                ? null
+                                : TextButton(
+                                    onPressed: _clearFilters,
+                                    child: const Text('Clear filters'),
+                                  ),
+                          ),
+                        )
+                      else
+                        for (var i = 0; i < rows.length; i++)
+                          _buildBatchRow(rows[i], i),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
         ),
       ],
     );
@@ -462,8 +539,9 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
 
   Widget _buildBatchRow(InventoryBatchRow row, int index) {
     final tokens = context.tokens;
-    final purchase = row.batch.purchasePriceCents ?? row.medicine.priceCents;
-    final selling = row.batch.sellingPriceCents ?? row.medicine.priceCents;
+    final purchase =
+        row.batch.purchasePriceCents ?? row.medicine.sellPriceCents;
+    final selling = row.batch.sellingPriceCents ?? row.medicine.sellPriceCents;
     final status = row.status;
     final statusColor = _statusColor(status, tokens);
 
@@ -477,150 +555,153 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
 
     final expiryNote = _expiryNote(row);
 
-    return Container(
-      color: tint,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 200,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  row.medicine.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: tokens.textPrimary,
-                  ),
-                ),
-                if (row.medicine.sku != null)
+    return InkWell(
+      onTap: () => showBatchDetailDialog(context, row: row),
+      child: Container(
+        color: tint,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 200,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    row.medicine.sku!,
+                    row.medicine.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontFamily: 'Inter',
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w500,
-                      color: tokens.textMuted,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: tokens.textPrimary,
                     ),
                   ),
-              ],
-            ),
-          ),
-          SizedBox(
-            width: 100,
-            child: Text(
-              row.batch.batchNumber,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: tokens.textSecondary,
-              ),
-            ),
-          ),
-          SizedBox(
-            width: 100,
-            child: Text(
-              '${row.batch.quantity}',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: row.isExpired ? tokens.textMuted : tokens.textPrimary,
-              ),
-            ),
-          ),
-          SizedBox(
-            width: 110,
-            child: Text(
-              CurrencyUtils.format(purchase),
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: tokens.textSecondary,
-              ),
-            ),
-          ),
-          SizedBox(
-            width: 110,
-            child: Text(
-              CurrencyUtils.format(selling),
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: tokens.textPrimary,
-              ),
-            ),
-          ),
-          SizedBox(
-            width: 130,
-            child: Text(
-              row.batch.expiryDate == null
-                  ? 'No expiry'
-                  : dates.DateUtils.display(row.batch.expiryDate!),
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: row.isExpired
-                    ? tokens.danger
-                    : row.isExpiringSoon
-                    ? tokens.warning
-                    : tokens.textSecondary,
-              ),
-            ),
-          ),
-          SizedBox(
-            width: 150,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                StatusPill(label: status, color: statusColor),
-                if (expiryNote != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 3),
-                    child: Text(
-                      expiryNote,
+                  if (row.medicine.sku != null)
+                    Text(
+                      row.medicine.sku!,
                       style: TextStyle(
                         fontFamily: 'Inter',
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: row.isExpired ? tokens.danger : tokens.warning,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w500,
+                        color: tokens.textMuted,
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
-          SizedBox(
-            width: 118,
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: () => showAdjustStockDialog(
-                  context,
-                  initialBatchId: row.batch.id,
-                ),
-                icon: const Icon(Icons.tune_rounded, size: 14),
-                label: const Text('Adjust'),
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            SizedBox(
+              width: 100,
+              child: Text(
+                row.batch.batchNumber,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: tokens.textSecondary,
                 ),
               ),
             ),
-          ),
-        ],
+            SizedBox(
+              width: 100,
+              child: Text(
+                '${row.batch.quantity}',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: row.isExpired ? tokens.textMuted : tokens.textPrimary,
+                ),
+              ),
+            ),
+            SizedBox(
+              width: 110,
+              child: Text(
+                CurrencyUtils.format(purchase),
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: tokens.textSecondary,
+                ),
+              ),
+            ),
+            SizedBox(
+              width: 110,
+              child: Text(
+                CurrencyUtils.format(selling),
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: tokens.textPrimary,
+                ),
+              ),
+            ),
+            SizedBox(
+              width: 130,
+              child: Text(
+                row.batch.expiryDate == null
+                    ? 'No expiry'
+                    : dates.DateUtils.display(row.batch.expiryDate!),
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: row.isExpired
+                      ? tokens.danger
+                      : row.isExpiringSoon
+                      ? tokens.warning
+                      : tokens.textSecondary,
+                ),
+              ),
+            ),
+            SizedBox(
+              width: 150,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  StatusPill(label: status, color: statusColor),
+                  if (expiryNote != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 3),
+                      child: Text(
+                        expiryNote,
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: row.isExpired ? tokens.danger : tokens.warning,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            SizedBox(
+              width: 118,
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () => showAdjustStockDialog(
+                    context,
+                    initialBatchId: row.batch.id,
+                  ),
+                  icon: const Icon(Icons.tune_rounded, size: 14),
+                  label: const Text('Adjust'),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

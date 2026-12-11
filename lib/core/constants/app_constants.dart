@@ -4,6 +4,9 @@ class AppConstants {
 
   // Routes
   static const String dashboard = '/';
+  static const String medicines = '/medicines';
+  static const String medicineForm = '/medicines/new';
+  static String medicineEdit(String id) => '/medicines/$id/edit';
   static const String inventory = '/inventory';
   static const String inventoryForm = '/inventory/form';
   static const String customers = '/customers';
@@ -20,5 +23,5 @@ class AppConstants {
   static const int defaultLowStockThreshold = 10;
 
   // Currency
-  static const String defaultCurrency = 'USD';
+  static const String defaultCurrency = 'INR';
 }

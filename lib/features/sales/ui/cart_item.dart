@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:autopharma/core/utils/currency_utils.dart';
 import 'package:autopharma/features/sales/domain/sale_notifier.dart';
 
 /// A single cart line with quantity controls. Presentation only.
@@ -19,8 +20,11 @@ class CartItemWidget extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 6),
       child: ListTile(
-        title: Text(item.medicineName, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text('\$${(item.unitPriceCents / 100).toStringAsFixed(2)} each'),
+        title: Text(
+          item.medicineName,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        subtitle: Text('${CurrencyUtils.format(item.unitPriceCents)} each'),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -30,14 +34,19 @@ class CartItemWidget extends StatelessWidget {
                   ? () => onQuantityChanged(item.quantity - 1)
                   : null,
             ),
-            Text('${item.quantity}',
-                style: const TextStyle(fontWeight: FontWeight.w600)),
+            Text(
+              '${item.quantity}',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
             IconButton(
               icon: const Icon(Icons.add, size: 20),
               onPressed: () => onQuantityChanged(item.quantity + 1),
             ),
             const SizedBox(width: 8),
-            IconButton(icon: const Icon(Icons.delete_outline, size: 20), onPressed: onRemove),
+            IconButton(
+              icon: const Icon(Icons.delete_outline, size: 20),
+              onPressed: onRemove,
+            ),
           ],
         ),
       ),

@@ -13,6 +13,10 @@
 migrate_working_dir/
 .agents/
 skills-lock.json
+
+# Local planning / product docs (kept out of version control)
+Nextgen_Pharmacy_Essential_Features.md
+NEXTGEN_IMPLEMENTATION_PLAN.md
 # IntelliJ related
 *.iml
 *.ipr

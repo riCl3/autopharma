@@ -68,9 +68,7 @@ Future<void> seedDemoSalesIfEmpty(AppDatabase db) async {
     'med-zyrtec': 5,
     'med-insulin': 3,
   };
-  final medWeights = [
-    for (final m in medicines) popularity[m.id] ?? 10,
-  ];
+  final medWeights = [for (final m in medicines) popularity[m.id] ?? 10];
 
   T pickWeighted<T>(List<T> values, List<int> weights) {
     var roll = rng.nextInt(weights.fold<int>(0, (s, w) => s + w));
@@ -96,9 +94,8 @@ Future<void> seedDemoSalesIfEmpty(AppDatabase db) async {
         : weekday == DateTime.saturday
         ? 0.9
         : 1.15;
-    var orders =
-        (3.2 * growth * weekdayFactor * (0.6 + rng.nextDouble() * 0.9))
-            .round();
+    var orders = (3.2 * growth * weekdayFactor * (0.6 + rng.nextDouble() * 0.9))
+        .round();
     if (daysAgo == 0) orders = min(orders, 3);
     orders = orders.clamp(0, 9);
 
@@ -115,7 +112,10 @@ Future<void> seedDemoSalesIfEmpty(AppDatabase db) async {
           ? pickWeighted(customers, customerWeights).id
           : null;
 
-      final itemCount = 1 + (rng.nextDouble() < 0.3 ? 1 : 0) + (rng.nextDouble() < 0.1 ? 1 : 0);
+      final itemCount =
+          1 +
+          (rng.nextDouble() < 0.3 ? 1 : 0) +
+          (rng.nextDouble() < 0.1 ? 1 : 0);
       final chosen = <Medicine>{};
       var total = 0;
       for (var k = 0; k < itemCount; k++) {
@@ -125,15 +125,17 @@ Future<void> seedDemoSalesIfEmpty(AppDatabase db) async {
           medicine = pickWeighted(medicines, medWeights);
         }
         chosen.add(medicine);
-        final qty = rng.nextDouble() < 0.25 ? 2 : (rng.nextDouble() < 0.06 ? 3 : 1);
-        final subtotal = qty * medicine.priceCents;
+        final qty = rng.nextDouble() < 0.25
+            ? 2
+            : (rng.nextDouble() < 0.06 ? 3 : 1);
+        final subtotal = qty * medicine.sellPriceCents;
         total += subtotal;
         items.add(
           SaleItemsCompanion(
             saleId: Value(saleId),
             medicineId: Value(medicine.id),
             quantity: Value(qty),
-            unitPriceCents: Value(medicine.priceCents),
+            unitPriceCents: Value(medicine.sellPriceCents),
             subtotalCents: Value(subtotal),
           ),
         );

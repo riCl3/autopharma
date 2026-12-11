@@ -1,27 +1,33 @@
 import 'package:autopharma/core/database/app_database.dart';
 import 'package:autopharma/core/utils/date_utils.dart';
+import 'package:autopharma/features/inventory/data/inventory_repository.dart';
 import 'package:autopharma/features/inventory/data/medicine_repository.dart';
+import 'package:autopharma/features/inventory/domain/low_stock_service.dart';
 import 'package:autopharma/features/sales/data/sale_repository.dart';
 
 /// Aggregated snapshot for the dashboard. Reads across repositories.
 class DashboardRepository {
   final MedicineRepository _medRepo;
   final SaleRepository _saleRepo;
-  DashboardRepository(this._medRepo, this._saleRepo);
+  final InventoryRepository _inventoryRepo;
+  DashboardRepository(this._medRepo, this._saleRepo, this._inventoryRepo);
 
   Future<DashboardStats> getStats() async {
     final meds = await _medRepo.getAll();
     final sales = await _saleRepo.getAll();
-    final lowStock = await _medRepo.getLowStock();
+    // Shared low-stock implementation (plan B7): usable stock vs minimum.
+    final items = await _inventoryRepo.getInventoryItems();
+    final lowStock = LowStockService.alertsForItems(
+      items,
+    ).map((a) => a.medicine).toList();
     final today = DateTime.now();
-    final todaySales = sales.where((s) => DateUtils.isSameDay(s.saleDate, today));
+    final todaySales = sales.where(
+      (s) => DateUtils.isSameDay(s.saleDate, today),
+    );
     final totalRevenue = sales.fold(0, (sum, s) => sum + s.totalCents);
     final todayRevenue = todaySales.fold(0, (sum, s) => sum + s.totalCents);
-    // Most urgent first: emptiest stock, then name for stable ordering.
-    final lowStockSorted = [...lowStock]..sort((a, b) {
-      final byStock = a.stock.compareTo(b.stock);
-      return byStock != 0 ? byStock : a.name.compareTo(b.name);
-    });
+    // Alerts come back most-urgent-first (emptiest usable stock, then name).
+    final lowStockSorted = lowStock;
     return DashboardStats(
       totalMedicines: meds.length,
       lowStockCount: lowStock.length,
@@ -49,7 +55,10 @@ class DashboardRepository {
         map[key] = (map[key] ?? 0) + s.totalCents;
       }
     }
-    return map.entries.map((e) => DailySale(date: DateTime.parse(e.key), cents: e.value)).toList()..sort((a, b) => a.date.compareTo(b.date));
+    return map.entries
+        .map((e) => DailySale(date: DateTime.parse(e.key), cents: e.value))
+        .toList()
+      ..sort((a, b) => a.date.compareTo(b.date));
   }
 }
 

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:autopharma/app/theme/app_theme.dart';
 import 'package:autopharma/core/database/app_database.dart';
+import 'package:autopharma/core/utils/currency_utils.dart';
 import 'package:autopharma/features/dashboard/data/dashboard_repository.dart';
 import 'package:autopharma/features/dashboard/domain/dashboard_notifier.dart';
 import 'package:autopharma/features/dashboard/ui/dashboard_page.dart';
@@ -22,9 +23,12 @@ DashboardViewState _sampleView() {
   Medicine med(String id, String name, int stock) => Medicine(
     id: id,
     name: name,
-    priceCents: 500,
+    sellPriceCents: 500,
     stock: stock,
-    lowStockThreshold: 10,
+    minStockLevel: 10,
+    gstRate: 12,
+    prescriptionRequired: false,
+    isActive: true,
     createdAt: now,
     updatedAt: now,
   );
@@ -90,7 +94,7 @@ void main() {
 
     expect(find.text('Overview'), findsOneWidget);
     expect(find.text('TODAY’S REVENUE'), findsOneWidget);
-    expect(find.text('\$42.00'), findsWidgets);
+    expect(find.text(CurrencyUtils.format(4200)), findsWidgets);
     expect(find.text('Needs attention'), findsOneWidget);
     expect(find.text('Paracetamol'), findsOneWidget);
     expect(find.text('Out'), findsOneWidget);

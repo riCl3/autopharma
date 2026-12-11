@@ -36,9 +36,8 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     return ref
         .watch(dashboardNotifierProvider)
         .when(
-          loading: () => const _DashboardPlaceholder(
-            message: 'Loading today’s numbers…',
-          ),
+          loading: () =>
+              const _DashboardPlaceholder(message: 'Loading today’s numbers…'),
           error: (error, _) => _DashboardPlaceholder(
             message: 'Could not load the dashboard.',
             detail: error.toString(),
@@ -148,11 +147,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         if (constraints.maxWidth < 560) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              title,
-              const SizedBox(height: 12),
-              actions,
-            ],
+            children: [title, const SizedBox(height: 12), actions],
           );
         }
         return Row(
@@ -174,7 +169,9 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     final tokens = context.tokens;
     final stats = view.stats;
     final today = view.daily.isEmpty ? 0 : view.daily.last.cents;
-    final yesterday = view.daily.length < 2 ? 0 : view.daily[view.daily.length - 2].cents;
+    final yesterday = view.daily.length < 2
+        ? 0
+        : view.daily[view.daily.length - 2].cents;
 
     final String revenueCaption;
     if (yesterday > 0) {
@@ -197,9 +194,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         value: CurrencyUtils.format(stats.todayRevenueCents),
         caption: revenueCaption,
         emphasize: true,
-        sparklineValues: [
-          for (final d in view.daily) d.cents / 100,
-        ],
+        sparklineValues: [for (final d in view.daily) d.cents / 100],
       ),
       _KpiCell(
         label: 'Orders today',
@@ -230,8 +225,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
               child: Row(
                 children: [
                   for (var i = 0; i < cells.length; i++) ...[
-                    if (i > 0)
-                      VerticalDivider(width: 1, color: tokens.border),
+                    if (i > 0) VerticalDivider(width: 1, color: tokens.border),
                     Expanded(child: cells[i]),
                   ],
                 ],
@@ -638,7 +632,7 @@ class _AttentionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final stock = medicine.stock;
-    final threshold = medicine.lowStockThreshold;
+    final threshold = medicine.minStockLevel;
     final out = stock <= 0;
 
     return InkWell(

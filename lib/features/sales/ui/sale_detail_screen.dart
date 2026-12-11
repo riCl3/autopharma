@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:autopharma/core/database/app_database.dart';
+import 'package:autopharma/core/utils/currency_utils.dart';
 import 'package:autopharma/core/widgets/app_scaffold.dart';
 import 'package:autopharma/core/widgets/app_card.dart';
 import 'package:autopharma/features/inventory/domain/medicine_notifier.dart';
@@ -42,7 +43,10 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
     final saleRepo = ref.read(saleRepositoryProvider);
     _items = await saleRepo.getItems(widget.saleId);
     final medsAsync = ref.read(medicineNotifierProvider);
-    final meds = medsAsync.maybeWhen(data: (m) => m, orElse: () => <Medicine>[]);
+    final meds = medsAsync.maybeWhen(
+      data: (m) => m,
+      orElse: () => <Medicine>[],
+    );
     _medMap = {for (final m in meds) m.id: m};
     if (mounted) setState(() => _loading = false);
   }
@@ -50,10 +54,16 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const AppScaffold(title: 'Sale Detail', body: Center(child: CircularProgressIndicator()));
+      return const AppScaffold(
+        title: 'Sale Detail',
+        body: Center(child: CircularProgressIndicator()),
+      );
     }
     if (_sale == null) {
-      return AppScaffold(title: 'Sale Detail', body: const Center(child: Text('Sale not found')));
+      return AppScaffold(
+        title: 'Sale Detail',
+        body: const Center(child: Text('Sale not found')),
+      );
     }
 
     return AppScaffold(
@@ -67,9 +77,15 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
               children: [
                 Row(
                   children: [
-                    Text('Sale ${_sale!.id.substring(0, 8)}', style: Theme.of(context).textTheme.headlineSmall),
+                    Text(
+                      'Sale ${_sale!.id.substring(0, 8)}',
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
                     const Spacer(),
-                    Text(saleDate(_sale!.saleDate), style: const TextStyle(color: Colors.grey)),
+                    Text(
+                      saleDate(_sale!.saleDate),
+                      style: const TextStyle(color: Colors.grey),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -79,8 +95,17 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Total', style: TextStyle(fontWeight: FontWeight.bold)),
-                    Text('\$${(_sale!.totalCents / 100).toStringAsFixed(2)}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    const Text(
+                      'Total',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    Text(
+                      CurrencyUtils.format(_sale!.totalCents),
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -97,14 +122,25 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
               return Card(
                 margin: const EdgeInsets.only(bottom: 8),
                 child: ListTile(
-                  title: Text(med?.name ?? 'Unknown medicine', style: const TextStyle(fontWeight: FontWeight.w600)),
-                  subtitle: Text('SKU: ${med?.sku ?? '-'}  •  \$${(item.unitPriceCents / 100).toStringAsFixed(2)} each'),
+                  title: Text(
+                    med?.name ?? 'Unknown medicine',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    'SKU: ${med?.sku ?? '-'}  •  ${CurrencyUtils.format(item.unitPriceCents)} each',
+                  ),
                   trailing: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Text('${item.quantity}x', style: const TextStyle(fontWeight: FontWeight.w600)),
-                      Text('\$${(item.subtotalCents / 100).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                      Text(
+                        '${item.quantity}x',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      Text(
+                        CurrencyUtils.format(item.subtotalCents),
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
                     ],
                   ),
                 ),

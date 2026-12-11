@@ -10,6 +10,7 @@ class InventoryBatch extends Table {
   IntColumn get purchasePriceCents => integer().nullable()();
   IntColumn get sellingPriceCents => integer().nullable()();
   DateTimeColumn get expiryDate => dateTime().nullable()();
+  DateTimeColumn get manufacturingDate => dateTime().nullable()();
   DateTimeColumn get createdAt =>
       dateTime().clientDefault(() => DateTime.now())();
   DateTimeColumn get updatedAt =>

@@ -66,7 +66,7 @@ class InventoryItem {
       batches.fold<int>(0, (sum, b) => sum + usableQuantity(b));
 
   bool get isLowStock =>
-      usableUnits > 0 && usableUnits <= medicine.lowStockThreshold;
+      usableUnits > 0 && usableUnits <= medicine.minStockLevel;
 
   bool get isOutOfStock => usableUnits == 0;
 

@@ -58,7 +58,11 @@ class SalesChart extends StatelessWidget {
                 final idx = value.toInt();
                 if (idx < 0 || idx >= daily.length) return const Text('');
                 // On dense ranges only label every few bars to avoid clutter.
-                final step = daily.length > 14 ? 5 : daily.length > 7 ? 2 : 1;
+                final step = daily.length > 14
+                    ? 5
+                    : daily.length > 7
+                    ? 2
+                    : 1;
                 if (idx % step != 0 && idx != lastIndex) return const Text('');
                 return Padding(
                   padding: const EdgeInsets.only(top: 6),
@@ -71,10 +75,8 @@ class SalesChart extends StatelessWidget {
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 44,
-              getTitlesWidget: (value, _) => Text(
-                '\$${value.toInt()}',
-                style: mutedStyle,
-              ),
+              getTitlesWidget: (value, _) =>
+                  Text('\$${value.toInt()}', style: mutedStyle),
             ),
           ),
           topTitles: const AxisTitles(

@@ -1,0 +1,97 @@
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:autopharma/app/app.dart';
+import 'package:autopharma/app/routes.dart';
+import 'package:autopharma/core/core_providers.dart';
+import 'package:autopharma/core/data/demo_data_service.dart';
+import 'package:autopharma/core/database/app_database.dart';
+
+void main() {
+  late AppDatabase db;
+
+  setUp(() async {
+    db = AppDatabase.custom(NativeDatabase.memory());
+    await DemoDataService(db).seedIfEmpty();
+  });
+
+  tearDown(() async {
+    appRouter.go('/');
+    await db.close();
+  });
+
+  Future<void> pumpApp(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1600, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+        child: const AutopharmaApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('sidebar shows grouped navigation sections', (tester) async {
+    await pumpApp(tester);
+    expect(find.text('OVERVIEW'), findsOneWidget);
+    expect(find.text('OPERATIONS'), findsOneWidget);
+    expect(find.text('TRANSACTIONS'), findsOneWidget);
+    expect(find.text('INSIGHTS'), findsOneWidget);
+    expect(find.text('GENERAL'), findsOneWidget);
+  });
+
+  testWidgets('/pos reaches the real POS screen (not a placeholder)', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    appRouter.go('/pos');
+    await tester.pumpAndSettle();
+    expect(find.text('Point of Sale'), findsWidgets);
+    expect(find.textContaining('coming in a later milestone'), findsNothing);
+  });
+
+  testWidgets('/sales and /sales/history reach sales history', (tester) async {
+    await pumpApp(tester);
+    appRouter.go('/sales');
+    await tester.pumpAndSettle();
+    expect(find.text('Sales History'), findsWidgets);
+
+    appRouter.go('/sales/history');
+    await tester.pumpAndSettle();
+    expect(find.text('Sales History'), findsWidgets);
+  });
+
+  testWidgets('/inventory/count reaches the stock count screen', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    appRouter.go('/inventory/count');
+    await tester.pumpAndSettle();
+    expect(find.text('Physical stock count'), findsWidgets);
+    expect(find.textContaining('Apply stock count'), findsWidgets);
+  });
+
+  testWidgets('/customers reaches the customer list', (tester) async {
+    await pumpApp(tester);
+    appRouter.go('/customers');
+    await tester.pumpAndSettle();
+    expect(find.text('Customers'), findsWidgets);
+  });
+
+  testWidgets('future modules have route stubs (prescriptions, expiry)', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    appRouter.go('/prescriptions');
+    await tester.pumpAndSettle();
+    expect(find.text('Prescriptions'), findsWidgets);
+
+    appRouter.go('/expiry');
+    await tester.pumpAndSettle();
+    expect(find.text('Expiry Management'), findsWidgets);
+  });
+}

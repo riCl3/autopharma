@@ -76,7 +76,7 @@ class SaleNotifier extends AsyncNotifier<SaleState> {
       final newCart = [...base.cart, CartItem(
         medicineId: medicine.id,
         medicineName: medicine.name,
-        unitPriceCents: medicine.priceCents,
+        unitPriceCents: medicine.sellPriceCents,
       )];
       state = AsyncValue.data(base.copyWith(cart: newCart));
     }
