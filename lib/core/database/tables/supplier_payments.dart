@@ -10,8 +10,7 @@ class SupplierPayments extends Table {
   /// cash | upi | card | bank | cheque
   TextColumn get mode => text().withDefault(const Constant('cash'))();
 
-  DateTimeColumn get date =>
-      dateTime().clientDefault(() => DateTime.now())();
+  DateTimeColumn get date => dateTime().clientDefault(() => DateTime.now())();
   TextColumn get reference => text().nullable()();
   TextColumn get note => text().nullable()();
 

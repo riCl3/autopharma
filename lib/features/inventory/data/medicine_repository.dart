@@ -10,6 +10,7 @@ import 'package:autopharma/features/inventory/domain/barcode_utils.dart';
 abstract class MedicineRepository {
   Future<List<Medicine>> getAll({bool includeInactive = true});
   Future<Medicine?> getById(String id);
+  Future<Medicine?> getByBarcode(String barcode);
   Future<bool> barcodeExists(String barcode, {String? excludeId});
   Future<void> insert(Medicine medicine);
   Future<void> update(Medicine medicine);
@@ -40,6 +41,18 @@ class MedicineRepositoryImpl implements MedicineRepository {
   Future<Medicine?> getById(String id) => (_db.select(
     _db.medicines,
   )..where((m) => m.id.equals(id))).getSingleOrNull();
+
+  /// Barcode lookup for QR/barcode scanning (exact match after trim).
+  /// Returns inactive medicines too — callers decide how to handle them.
+  @override
+  Future<Medicine?> getByBarcode(String barcode) async {
+    final normalized = BarcodeUtils.normalize(barcode);
+    if (normalized == null) return null;
+    final rows = await (_db.select(
+      _db.medicines,
+    )..where((m) => m.barcode.equals(normalized))).get();
+    return rows.firstOrNull;
+  }
 
   @override
   Future<bool> barcodeExists(String barcode, {String? excludeId}) async {

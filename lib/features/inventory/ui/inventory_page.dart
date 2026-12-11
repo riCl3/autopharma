@@ -12,6 +12,8 @@ import 'package:autopharma/core/widgets/section_header.dart';
 import 'package:autopharma/core/widgets/status_pill.dart';
 import 'package:autopharma/features/inventory/domain/inventory_notifier.dart';
 import 'package:autopharma/features/inventory/domain/inventory_rules.dart';
+import 'package:autopharma/core/widgets/qr_scanner_screen.dart';
+import 'package:autopharma/features/inventory/domain/medicine_notifier.dart';
 import 'package:autopharma/features/inventory/ui/adjust_stock_dialog.dart';
 import 'package:autopharma/features/inventory/ui/batch_detail_dialog.dart';
 import 'package:autopharma/features/inventory/ui/batch_form_dialog.dart';
@@ -55,6 +57,32 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
   }
 
   void _clearFilters() => setState(_filters.clear);
+
+  /// QR/barcode scan → medicine by barcode → add-batch form preselected.
+  Future<void> _scanMedicine(List<Medicine> medicines) async {
+    final code = await scanBarcodeCode(context, title: 'Scan medicine');
+    if (!mounted || code == null) return;
+    final medicine = await ref
+        .read(medicineRepositoryProvider)
+        .getByBarcode(code);
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    if (medicine == null) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            'No medicine with code $code — add it from Medicines first.',
+          ),
+        ),
+      );
+      return;
+    }
+    await showBatchFormDialog(
+      context,
+      medicines: medicines,
+      initialMedicineId: medicine.id,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -136,6 +164,11 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
       spacing: 8,
       runSpacing: 8,
       children: [
+        OutlinedButton.icon(
+          onPressed: () => _scanMedicine(medicines),
+          icon: const Icon(Icons.qr_code_scanner, size: 17),
+          label: const Text('Scan QR'),
+        ),
         OutlinedButton.icon(
           onPressed: () => showBatchFormDialog(context, medicines: medicines),
           icon: const Icon(Icons.add_rounded, size: 17),

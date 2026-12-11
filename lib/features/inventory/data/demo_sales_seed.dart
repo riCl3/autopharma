@@ -146,6 +146,8 @@ Future<void> seedDemoSalesIfEmpty(AppDatabase db) async {
           id: saleId,
           customerId: customerId,
           totalCents: total,
+          subtotalCents: total,
+          discountCents: 0,
           saleDate: soldAt,
           createdAt: soldAt,
         ),

@@ -8,12 +8,14 @@ abstract final class DocTypes {
   static const String purchase = 'purchase';
   static const String saleReturn = 'saleReturn';
   static const String purchaseReturn = 'purchaseReturn';
+  static const String purchaseOrder = 'purchaseOrder';
 
   static const Map<String, String> defaultPrefixes = {
     sale: 'INV',
     purchase: 'PUR',
     saleReturn: 'SR',
     purchaseReturn: 'PR',
+    purchaseOrder: 'PO',
   };
 }
 

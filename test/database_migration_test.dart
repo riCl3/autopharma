@@ -316,4 +316,65 @@ void main() {
     expect(medicine.name, 'P3 Med');
     expect(medicine.sellPriceCents, 100);
   });
+
+  test('v7 database gains purchase tables and sale discount columns', () async {
+    final dir = await Directory.systemTemp.createTemp('autopharma_mig_v8_');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/v7.db');
+    final now = DateTime(2026, 1, 5);
+
+    var db = AppDatabase.custom(NativeDatabase(file));
+    await db
+        .into(db.sales)
+        .insert(
+          Sale(
+            id: 'legacy-sale',
+            totalCents: 999,
+            subtotalCents: 999,
+            discountCents: 0,
+            saleDate: now,
+            createdAt: now,
+          ),
+        );
+    // Simulate the v7 schema (no purchase tables / discount columns).
+    for (final table in [
+      'purchase_return_items',
+      'purchase_returns',
+      'purchase_order_items',
+      'purchase_orders',
+      'purchase_items',
+      'purchases',
+    ]) {
+      await db.customStatement('DROP TABLE IF EXISTS $table');
+    }
+    await db.customStatement('ALTER TABLE sales DROP COLUMN subtotal_cents');
+    await db.customStatement('ALTER TABLE sales DROP COLUMN discount_cents');
+    await db.customStatement('PRAGMA user_version = 7');
+    await db.close();
+
+    db = AppDatabase.custom(NativeDatabase(file));
+    addTearDown(db.close);
+
+    final tables = await db
+        .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .get()
+        .then((rows) => rows.map((r) => r.read<String>('name')).toSet());
+    expect(
+      tables,
+      containsAll(<String>[
+        'purchases',
+        'purchase_items',
+        'purchase_orders',
+        'purchase_order_items',
+        'purchase_returns',
+        'purchase_return_items',
+      ]),
+    );
+
+    // Legacy sale backfilled: subtotal = total, discount 0.
+    final sale = await db.select(db.sales).getSingle();
+    expect(sale.totalCents, 999);
+    expect(sale.subtotalCents, 999);
+    expect(sale.discountCents, 0);
+  });
 }

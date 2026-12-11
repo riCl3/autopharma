@@ -1764,6 +1764,30 @@ class $SalesTable extends Sales with TableInfo<$SalesTable, Sale> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _subtotalCentsMeta = const VerificationMeta(
+    'subtotalCents',
+  );
+  @override
+  late final GeneratedColumn<int> subtotalCents = GeneratedColumn<int>(
+    'subtotal_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _discountCentsMeta = const VerificationMeta(
+    'discountCents',
+  );
+  @override
+  late final GeneratedColumn<int> discountCents = GeneratedColumn<int>(
+    'discount_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _saleDateMeta = const VerificationMeta(
     'saleDate',
   );
@@ -1793,6 +1817,8 @@ class $SalesTable extends Sales with TableInfo<$SalesTable, Sale> {
     id,
     customerId,
     totalCents,
+    subtotalCents,
+    discountCents,
     saleDate,
     createdAt,
   ];
@@ -1827,6 +1853,24 @@ class $SalesTable extends Sales with TableInfo<$SalesTable, Sale> {
     } else if (isInserting) {
       context.missing(_totalCentsMeta);
     }
+    if (data.containsKey('subtotal_cents')) {
+      context.handle(
+        _subtotalCentsMeta,
+        subtotalCents.isAcceptableOrUnknown(
+          data['subtotal_cents']!,
+          _subtotalCentsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('discount_cents')) {
+      context.handle(
+        _discountCentsMeta,
+        discountCents.isAcceptableOrUnknown(
+          data['discount_cents']!,
+          _discountCentsMeta,
+        ),
+      );
+    }
     if (data.containsKey('sale_date')) {
       context.handle(
         _saleDateMeta,
@@ -1860,6 +1904,14 @@ class $SalesTable extends Sales with TableInfo<$SalesTable, Sale> {
         DriftSqlType.int,
         data['${effectivePrefix}total_cents'],
       )!,
+      subtotalCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}subtotal_cents'],
+      )!,
+      discountCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}discount_cents'],
+      )!,
       saleDate: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}sale_date'],
@@ -1881,12 +1933,16 @@ class Sale extends DataClass implements Insertable<Sale> {
   final String id;
   final String? customerId;
   final int totalCents;
+  final int subtotalCents;
+  final int discountCents;
   final DateTime saleDate;
   final DateTime createdAt;
   const Sale({
     required this.id,
     this.customerId,
     required this.totalCents,
+    required this.subtotalCents,
+    required this.discountCents,
     required this.saleDate,
     required this.createdAt,
   });
@@ -1898,6 +1954,8 @@ class Sale extends DataClass implements Insertable<Sale> {
       map['customer_id'] = Variable<String>(customerId);
     }
     map['total_cents'] = Variable<int>(totalCents);
+    map['subtotal_cents'] = Variable<int>(subtotalCents);
+    map['discount_cents'] = Variable<int>(discountCents);
     map['sale_date'] = Variable<DateTime>(saleDate);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
@@ -1910,6 +1968,8 @@ class Sale extends DataClass implements Insertable<Sale> {
           ? const Value.absent()
           : Value(customerId),
       totalCents: Value(totalCents),
+      subtotalCents: Value(subtotalCents),
+      discountCents: Value(discountCents),
       saleDate: Value(saleDate),
       createdAt: Value(createdAt),
     );
@@ -1924,6 +1984,8 @@ class Sale extends DataClass implements Insertable<Sale> {
       id: serializer.fromJson<String>(json['id']),
       customerId: serializer.fromJson<String?>(json['customerId']),
       totalCents: serializer.fromJson<int>(json['totalCents']),
+      subtotalCents: serializer.fromJson<int>(json['subtotalCents']),
+      discountCents: serializer.fromJson<int>(json['discountCents']),
       saleDate: serializer.fromJson<DateTime>(json['saleDate']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
@@ -1935,6 +1997,8 @@ class Sale extends DataClass implements Insertable<Sale> {
       'id': serializer.toJson<String>(id),
       'customerId': serializer.toJson<String?>(customerId),
       'totalCents': serializer.toJson<int>(totalCents),
+      'subtotalCents': serializer.toJson<int>(subtotalCents),
+      'discountCents': serializer.toJson<int>(discountCents),
       'saleDate': serializer.toJson<DateTime>(saleDate),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
@@ -1944,12 +2008,16 @@ class Sale extends DataClass implements Insertable<Sale> {
     String? id,
     Value<String?> customerId = const Value.absent(),
     int? totalCents,
+    int? subtotalCents,
+    int? discountCents,
     DateTime? saleDate,
     DateTime? createdAt,
   }) => Sale(
     id: id ?? this.id,
     customerId: customerId.present ? customerId.value : this.customerId,
     totalCents: totalCents ?? this.totalCents,
+    subtotalCents: subtotalCents ?? this.subtotalCents,
+    discountCents: discountCents ?? this.discountCents,
     saleDate: saleDate ?? this.saleDate,
     createdAt: createdAt ?? this.createdAt,
   );
@@ -1962,6 +2030,12 @@ class Sale extends DataClass implements Insertable<Sale> {
       totalCents: data.totalCents.present
           ? data.totalCents.value
           : this.totalCents,
+      subtotalCents: data.subtotalCents.present
+          ? data.subtotalCents.value
+          : this.subtotalCents,
+      discountCents: data.discountCents.present
+          ? data.discountCents.value
+          : this.discountCents,
       saleDate: data.saleDate.present ? data.saleDate.value : this.saleDate,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
@@ -1973,6 +2047,8 @@ class Sale extends DataClass implements Insertable<Sale> {
           ..write('id: $id, ')
           ..write('customerId: $customerId, ')
           ..write('totalCents: $totalCents, ')
+          ..write('subtotalCents: $subtotalCents, ')
+          ..write('discountCents: $discountCents, ')
           ..write('saleDate: $saleDate, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -1980,8 +2056,15 @@ class Sale extends DataClass implements Insertable<Sale> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, customerId, totalCents, saleDate, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    customerId,
+    totalCents,
+    subtotalCents,
+    discountCents,
+    saleDate,
+    createdAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1989,6 +2072,8 @@ class Sale extends DataClass implements Insertable<Sale> {
           other.id == this.id &&
           other.customerId == this.customerId &&
           other.totalCents == this.totalCents &&
+          other.subtotalCents == this.subtotalCents &&
+          other.discountCents == this.discountCents &&
           other.saleDate == this.saleDate &&
           other.createdAt == this.createdAt);
 }
@@ -1997,6 +2082,8 @@ class SalesCompanion extends UpdateCompanion<Sale> {
   final Value<String> id;
   final Value<String?> customerId;
   final Value<int> totalCents;
+  final Value<int> subtotalCents;
+  final Value<int> discountCents;
   final Value<DateTime> saleDate;
   final Value<DateTime> createdAt;
   final Value<int> rowid;
@@ -2004,6 +2091,8 @@ class SalesCompanion extends UpdateCompanion<Sale> {
     this.id = const Value.absent(),
     this.customerId = const Value.absent(),
     this.totalCents = const Value.absent(),
+    this.subtotalCents = const Value.absent(),
+    this.discountCents = const Value.absent(),
     this.saleDate = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -2012,6 +2101,8 @@ class SalesCompanion extends UpdateCompanion<Sale> {
     required String id,
     this.customerId = const Value.absent(),
     required int totalCents,
+    this.subtotalCents = const Value.absent(),
+    this.discountCents = const Value.absent(),
     this.saleDate = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -2021,6 +2112,8 @@ class SalesCompanion extends UpdateCompanion<Sale> {
     Expression<String>? id,
     Expression<String>? customerId,
     Expression<int>? totalCents,
+    Expression<int>? subtotalCents,
+    Expression<int>? discountCents,
     Expression<DateTime>? saleDate,
     Expression<DateTime>? createdAt,
     Expression<int>? rowid,
@@ -2029,6 +2122,8 @@ class SalesCompanion extends UpdateCompanion<Sale> {
       if (id != null) 'id': id,
       if (customerId != null) 'customer_id': customerId,
       if (totalCents != null) 'total_cents': totalCents,
+      if (subtotalCents != null) 'subtotal_cents': subtotalCents,
+      if (discountCents != null) 'discount_cents': discountCents,
       if (saleDate != null) 'sale_date': saleDate,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
@@ -2039,6 +2134,8 @@ class SalesCompanion extends UpdateCompanion<Sale> {
     Value<String>? id,
     Value<String?>? customerId,
     Value<int>? totalCents,
+    Value<int>? subtotalCents,
+    Value<int>? discountCents,
     Value<DateTime>? saleDate,
     Value<DateTime>? createdAt,
     Value<int>? rowid,
@@ -2047,6 +2144,8 @@ class SalesCompanion extends UpdateCompanion<Sale> {
       id: id ?? this.id,
       customerId: customerId ?? this.customerId,
       totalCents: totalCents ?? this.totalCents,
+      subtotalCents: subtotalCents ?? this.subtotalCents,
+      discountCents: discountCents ?? this.discountCents,
       saleDate: saleDate ?? this.saleDate,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
@@ -2064,6 +2163,12 @@ class SalesCompanion extends UpdateCompanion<Sale> {
     }
     if (totalCents.present) {
       map['total_cents'] = Variable<int>(totalCents.value);
+    }
+    if (subtotalCents.present) {
+      map['subtotal_cents'] = Variable<int>(subtotalCents.value);
+    }
+    if (discountCents.present) {
+      map['discount_cents'] = Variable<int>(discountCents.value);
     }
     if (saleDate.present) {
       map['sale_date'] = Variable<DateTime>(saleDate.value);
@@ -2083,6 +2188,8 @@ class SalesCompanion extends UpdateCompanion<Sale> {
           ..write('id: $id, ')
           ..write('customerId: $customerId, ')
           ..write('totalCents: $totalCents, ')
+          ..write('subtotalCents: $subtotalCents, ')
+          ..write('discountCents: $discountCents, ')
           ..write('saleDate: $saleDate, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
@@ -6483,6 +6590,3944 @@ class SupplierPaymentsCompanion extends UpdateCompanion<SupplierPayment> {
   }
 }
 
+class $PurchasesTable extends Purchases
+    with TableInfo<$PurchasesTable, Purchase> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PurchasesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _docNumberMeta = const VerificationMeta(
+    'docNumber',
+  );
+  @override
+  late final GeneratedColumn<String> docNumber = GeneratedColumn<String>(
+    'doc_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _supplierIdMeta = const VerificationMeta(
+    'supplierId',
+  );
+  @override
+  late final GeneratedColumn<String> supplierId = GeneratedColumn<String>(
+    'supplier_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _purchaseOrderIdMeta = const VerificationMeta(
+    'purchaseOrderId',
+  );
+  @override
+  late final GeneratedColumn<String> purchaseOrderId = GeneratedColumn<String>(
+    'purchase_order_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _invoiceNoMeta = const VerificationMeta(
+    'invoiceNo',
+  );
+  @override
+  late final GeneratedColumn<String> invoiceNo = GeneratedColumn<String>(
+    'invoice_no',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _invoiceDateMeta = const VerificationMeta(
+    'invoiceDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> invoiceDate = GeneratedColumn<DateTime>(
+    'invoice_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now(),
+  );
+  static const VerificationMeta _dueDateMeta = const VerificationMeta(
+    'dueDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dueDate = GeneratedColumn<DateTime>(
+    'due_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _subtotalCentsMeta = const VerificationMeta(
+    'subtotalCents',
+  );
+  @override
+  late final GeneratedColumn<int> subtotalCents = GeneratedColumn<int>(
+    'subtotal_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _discountCentsMeta = const VerificationMeta(
+    'discountCents',
+  );
+  @override
+  late final GeneratedColumn<int> discountCents = GeneratedColumn<int>(
+    'discount_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _taxCentsMeta = const VerificationMeta(
+    'taxCents',
+  );
+  @override
+  late final GeneratedColumn<int> taxCents = GeneratedColumn<int>(
+    'tax_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _roundOffCentsMeta = const VerificationMeta(
+    'roundOffCents',
+  );
+  @override
+  late final GeneratedColumn<int> roundOffCents = GeneratedColumn<int>(
+    'round_off_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _totalCentsMeta = const VerificationMeta(
+    'totalCents',
+  );
+  @override
+  late final GeneratedColumn<int> totalCents = GeneratedColumn<int>(
+    'total_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _paidCentsMeta = const VerificationMeta(
+    'paidCents',
+  );
+  @override
+  late final GeneratedColumn<int> paidCents = GeneratedColumn<int>(
+    'paid_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _attachmentPathMeta = const VerificationMeta(
+    'attachmentPath',
+  );
+  @override
+  late final GeneratedColumn<String> attachmentPath = GeneratedColumn<String>(
+    'attachment_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now(),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now(),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    docNumber,
+    supplierId,
+    purchaseOrderId,
+    invoiceNo,
+    invoiceDate,
+    dueDate,
+    subtotalCents,
+    discountCents,
+    taxCents,
+    roundOffCents,
+    totalCents,
+    paidCents,
+    attachmentPath,
+    notes,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'purchases';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Purchase> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('doc_number')) {
+      context.handle(
+        _docNumberMeta,
+        docNumber.isAcceptableOrUnknown(data['doc_number']!, _docNumberMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_docNumberMeta);
+    }
+    if (data.containsKey('supplier_id')) {
+      context.handle(
+        _supplierIdMeta,
+        supplierId.isAcceptableOrUnknown(data['supplier_id']!, _supplierIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_supplierIdMeta);
+    }
+    if (data.containsKey('purchase_order_id')) {
+      context.handle(
+        _purchaseOrderIdMeta,
+        purchaseOrderId.isAcceptableOrUnknown(
+          data['purchase_order_id']!,
+          _purchaseOrderIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('invoice_no')) {
+      context.handle(
+        _invoiceNoMeta,
+        invoiceNo.isAcceptableOrUnknown(data['invoice_no']!, _invoiceNoMeta),
+      );
+    }
+    if (data.containsKey('invoice_date')) {
+      context.handle(
+        _invoiceDateMeta,
+        invoiceDate.isAcceptableOrUnknown(
+          data['invoice_date']!,
+          _invoiceDateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('due_date')) {
+      context.handle(
+        _dueDateMeta,
+        dueDate.isAcceptableOrUnknown(data['due_date']!, _dueDateMeta),
+      );
+    }
+    if (data.containsKey('subtotal_cents')) {
+      context.handle(
+        _subtotalCentsMeta,
+        subtotalCents.isAcceptableOrUnknown(
+          data['subtotal_cents']!,
+          _subtotalCentsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('discount_cents')) {
+      context.handle(
+        _discountCentsMeta,
+        discountCents.isAcceptableOrUnknown(
+          data['discount_cents']!,
+          _discountCentsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('tax_cents')) {
+      context.handle(
+        _taxCentsMeta,
+        taxCents.isAcceptableOrUnknown(data['tax_cents']!, _taxCentsMeta),
+      );
+    }
+    if (data.containsKey('round_off_cents')) {
+      context.handle(
+        _roundOffCentsMeta,
+        roundOffCents.isAcceptableOrUnknown(
+          data['round_off_cents']!,
+          _roundOffCentsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('total_cents')) {
+      context.handle(
+        _totalCentsMeta,
+        totalCents.isAcceptableOrUnknown(data['total_cents']!, _totalCentsMeta),
+      );
+    }
+    if (data.containsKey('paid_cents')) {
+      context.handle(
+        _paidCentsMeta,
+        paidCents.isAcceptableOrUnknown(data['paid_cents']!, _paidCentsMeta),
+      );
+    }
+    if (data.containsKey('attachment_path')) {
+      context.handle(
+        _attachmentPathMeta,
+        attachmentPath.isAcceptableOrUnknown(
+          data['attachment_path']!,
+          _attachmentPathMeta,
+        ),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Purchase map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Purchase(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      docNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}doc_number'],
+      )!,
+      supplierId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}supplier_id'],
+      )!,
+      purchaseOrderId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}purchase_order_id'],
+      ),
+      invoiceNo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}invoice_no'],
+      ),
+      invoiceDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}invoice_date'],
+      )!,
+      dueDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}due_date'],
+      ),
+      subtotalCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}subtotal_cents'],
+      )!,
+      discountCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}discount_cents'],
+      )!,
+      taxCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}tax_cents'],
+      )!,
+      roundOffCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}round_off_cents'],
+      )!,
+      totalCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_cents'],
+      )!,
+      paidCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}paid_cents'],
+      )!,
+      attachmentPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}attachment_path'],
+      ),
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PurchasesTable createAlias(String alias) {
+    return $PurchasesTable(attachedDatabase, alias);
+  }
+}
+
+class Purchase extends DataClass implements Insertable<Purchase> {
+  final String id;
+  final String docNumber;
+  final String supplierId;
+  final String? purchaseOrderId;
+
+  /// Supplier's own invoice number (free text, optional).
+  final String? invoiceNo;
+  final DateTime invoiceDate;
+  final DateTime? dueDate;
+  final int subtotalCents;
+  final int discountCents;
+  final int taxCents;
+  final int roundOffCents;
+  final int totalCents;
+
+  /// Amount already paid against this purchase (mirrors the sum of
+  /// supplier payments recorded against it; see pending payments, P4-P8).
+  final int paidCents;
+  final String? attachmentPath;
+  final String? notes;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const Purchase({
+    required this.id,
+    required this.docNumber,
+    required this.supplierId,
+    this.purchaseOrderId,
+    this.invoiceNo,
+    required this.invoiceDate,
+    this.dueDate,
+    required this.subtotalCents,
+    required this.discountCents,
+    required this.taxCents,
+    required this.roundOffCents,
+    required this.totalCents,
+    required this.paidCents,
+    this.attachmentPath,
+    this.notes,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['doc_number'] = Variable<String>(docNumber);
+    map['supplier_id'] = Variable<String>(supplierId);
+    if (!nullToAbsent || purchaseOrderId != null) {
+      map['purchase_order_id'] = Variable<String>(purchaseOrderId);
+    }
+    if (!nullToAbsent || invoiceNo != null) {
+      map['invoice_no'] = Variable<String>(invoiceNo);
+    }
+    map['invoice_date'] = Variable<DateTime>(invoiceDate);
+    if (!nullToAbsent || dueDate != null) {
+      map['due_date'] = Variable<DateTime>(dueDate);
+    }
+    map['subtotal_cents'] = Variable<int>(subtotalCents);
+    map['discount_cents'] = Variable<int>(discountCents);
+    map['tax_cents'] = Variable<int>(taxCents);
+    map['round_off_cents'] = Variable<int>(roundOffCents);
+    map['total_cents'] = Variable<int>(totalCents);
+    map['paid_cents'] = Variable<int>(paidCents);
+    if (!nullToAbsent || attachmentPath != null) {
+      map['attachment_path'] = Variable<String>(attachmentPath);
+    }
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  PurchasesCompanion toCompanion(bool nullToAbsent) {
+    return PurchasesCompanion(
+      id: Value(id),
+      docNumber: Value(docNumber),
+      supplierId: Value(supplierId),
+      purchaseOrderId: purchaseOrderId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(purchaseOrderId),
+      invoiceNo: invoiceNo == null && nullToAbsent
+          ? const Value.absent()
+          : Value(invoiceNo),
+      invoiceDate: Value(invoiceDate),
+      dueDate: dueDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dueDate),
+      subtotalCents: Value(subtotalCents),
+      discountCents: Value(discountCents),
+      taxCents: Value(taxCents),
+      roundOffCents: Value(roundOffCents),
+      totalCents: Value(totalCents),
+      paidCents: Value(paidCents),
+      attachmentPath: attachmentPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(attachmentPath),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory Purchase.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Purchase(
+      id: serializer.fromJson<String>(json['id']),
+      docNumber: serializer.fromJson<String>(json['docNumber']),
+      supplierId: serializer.fromJson<String>(json['supplierId']),
+      purchaseOrderId: serializer.fromJson<String?>(json['purchaseOrderId']),
+      invoiceNo: serializer.fromJson<String?>(json['invoiceNo']),
+      invoiceDate: serializer.fromJson<DateTime>(json['invoiceDate']),
+      dueDate: serializer.fromJson<DateTime?>(json['dueDate']),
+      subtotalCents: serializer.fromJson<int>(json['subtotalCents']),
+      discountCents: serializer.fromJson<int>(json['discountCents']),
+      taxCents: serializer.fromJson<int>(json['taxCents']),
+      roundOffCents: serializer.fromJson<int>(json['roundOffCents']),
+      totalCents: serializer.fromJson<int>(json['totalCents']),
+      paidCents: serializer.fromJson<int>(json['paidCents']),
+      attachmentPath: serializer.fromJson<String?>(json['attachmentPath']),
+      notes: serializer.fromJson<String?>(json['notes']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'docNumber': serializer.toJson<String>(docNumber),
+      'supplierId': serializer.toJson<String>(supplierId),
+      'purchaseOrderId': serializer.toJson<String?>(purchaseOrderId),
+      'invoiceNo': serializer.toJson<String?>(invoiceNo),
+      'invoiceDate': serializer.toJson<DateTime>(invoiceDate),
+      'dueDate': serializer.toJson<DateTime?>(dueDate),
+      'subtotalCents': serializer.toJson<int>(subtotalCents),
+      'discountCents': serializer.toJson<int>(discountCents),
+      'taxCents': serializer.toJson<int>(taxCents),
+      'roundOffCents': serializer.toJson<int>(roundOffCents),
+      'totalCents': serializer.toJson<int>(totalCents),
+      'paidCents': serializer.toJson<int>(paidCents),
+      'attachmentPath': serializer.toJson<String?>(attachmentPath),
+      'notes': serializer.toJson<String?>(notes),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  Purchase copyWith({
+    String? id,
+    String? docNumber,
+    String? supplierId,
+    Value<String?> purchaseOrderId = const Value.absent(),
+    Value<String?> invoiceNo = const Value.absent(),
+    DateTime? invoiceDate,
+    Value<DateTime?> dueDate = const Value.absent(),
+    int? subtotalCents,
+    int? discountCents,
+    int? taxCents,
+    int? roundOffCents,
+    int? totalCents,
+    int? paidCents,
+    Value<String?> attachmentPath = const Value.absent(),
+    Value<String?> notes = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => Purchase(
+    id: id ?? this.id,
+    docNumber: docNumber ?? this.docNumber,
+    supplierId: supplierId ?? this.supplierId,
+    purchaseOrderId: purchaseOrderId.present
+        ? purchaseOrderId.value
+        : this.purchaseOrderId,
+    invoiceNo: invoiceNo.present ? invoiceNo.value : this.invoiceNo,
+    invoiceDate: invoiceDate ?? this.invoiceDate,
+    dueDate: dueDate.present ? dueDate.value : this.dueDate,
+    subtotalCents: subtotalCents ?? this.subtotalCents,
+    discountCents: discountCents ?? this.discountCents,
+    taxCents: taxCents ?? this.taxCents,
+    roundOffCents: roundOffCents ?? this.roundOffCents,
+    totalCents: totalCents ?? this.totalCents,
+    paidCents: paidCents ?? this.paidCents,
+    attachmentPath: attachmentPath.present
+        ? attachmentPath.value
+        : this.attachmentPath,
+    notes: notes.present ? notes.value : this.notes,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  Purchase copyWithCompanion(PurchasesCompanion data) {
+    return Purchase(
+      id: data.id.present ? data.id.value : this.id,
+      docNumber: data.docNumber.present ? data.docNumber.value : this.docNumber,
+      supplierId: data.supplierId.present
+          ? data.supplierId.value
+          : this.supplierId,
+      purchaseOrderId: data.purchaseOrderId.present
+          ? data.purchaseOrderId.value
+          : this.purchaseOrderId,
+      invoiceNo: data.invoiceNo.present ? data.invoiceNo.value : this.invoiceNo,
+      invoiceDate: data.invoiceDate.present
+          ? data.invoiceDate.value
+          : this.invoiceDate,
+      dueDate: data.dueDate.present ? data.dueDate.value : this.dueDate,
+      subtotalCents: data.subtotalCents.present
+          ? data.subtotalCents.value
+          : this.subtotalCents,
+      discountCents: data.discountCents.present
+          ? data.discountCents.value
+          : this.discountCents,
+      taxCents: data.taxCents.present ? data.taxCents.value : this.taxCents,
+      roundOffCents: data.roundOffCents.present
+          ? data.roundOffCents.value
+          : this.roundOffCents,
+      totalCents: data.totalCents.present
+          ? data.totalCents.value
+          : this.totalCents,
+      paidCents: data.paidCents.present ? data.paidCents.value : this.paidCents,
+      attachmentPath: data.attachmentPath.present
+          ? data.attachmentPath.value
+          : this.attachmentPath,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Purchase(')
+          ..write('id: $id, ')
+          ..write('docNumber: $docNumber, ')
+          ..write('supplierId: $supplierId, ')
+          ..write('purchaseOrderId: $purchaseOrderId, ')
+          ..write('invoiceNo: $invoiceNo, ')
+          ..write('invoiceDate: $invoiceDate, ')
+          ..write('dueDate: $dueDate, ')
+          ..write('subtotalCents: $subtotalCents, ')
+          ..write('discountCents: $discountCents, ')
+          ..write('taxCents: $taxCents, ')
+          ..write('roundOffCents: $roundOffCents, ')
+          ..write('totalCents: $totalCents, ')
+          ..write('paidCents: $paidCents, ')
+          ..write('attachmentPath: $attachmentPath, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    docNumber,
+    supplierId,
+    purchaseOrderId,
+    invoiceNo,
+    invoiceDate,
+    dueDate,
+    subtotalCents,
+    discountCents,
+    taxCents,
+    roundOffCents,
+    totalCents,
+    paidCents,
+    attachmentPath,
+    notes,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Purchase &&
+          other.id == this.id &&
+          other.docNumber == this.docNumber &&
+          other.supplierId == this.supplierId &&
+          other.purchaseOrderId == this.purchaseOrderId &&
+          other.invoiceNo == this.invoiceNo &&
+          other.invoiceDate == this.invoiceDate &&
+          other.dueDate == this.dueDate &&
+          other.subtotalCents == this.subtotalCents &&
+          other.discountCents == this.discountCents &&
+          other.taxCents == this.taxCents &&
+          other.roundOffCents == this.roundOffCents &&
+          other.totalCents == this.totalCents &&
+          other.paidCents == this.paidCents &&
+          other.attachmentPath == this.attachmentPath &&
+          other.notes == this.notes &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class PurchasesCompanion extends UpdateCompanion<Purchase> {
+  final Value<String> id;
+  final Value<String> docNumber;
+  final Value<String> supplierId;
+  final Value<String?> purchaseOrderId;
+  final Value<String?> invoiceNo;
+  final Value<DateTime> invoiceDate;
+  final Value<DateTime?> dueDate;
+  final Value<int> subtotalCents;
+  final Value<int> discountCents;
+  final Value<int> taxCents;
+  final Value<int> roundOffCents;
+  final Value<int> totalCents;
+  final Value<int> paidCents;
+  final Value<String?> attachmentPath;
+  final Value<String?> notes;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const PurchasesCompanion({
+    this.id = const Value.absent(),
+    this.docNumber = const Value.absent(),
+    this.supplierId = const Value.absent(),
+    this.purchaseOrderId = const Value.absent(),
+    this.invoiceNo = const Value.absent(),
+    this.invoiceDate = const Value.absent(),
+    this.dueDate = const Value.absent(),
+    this.subtotalCents = const Value.absent(),
+    this.discountCents = const Value.absent(),
+    this.taxCents = const Value.absent(),
+    this.roundOffCents = const Value.absent(),
+    this.totalCents = const Value.absent(),
+    this.paidCents = const Value.absent(),
+    this.attachmentPath = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PurchasesCompanion.insert({
+    required String id,
+    required String docNumber,
+    required String supplierId,
+    this.purchaseOrderId = const Value.absent(),
+    this.invoiceNo = const Value.absent(),
+    this.invoiceDate = const Value.absent(),
+    this.dueDate = const Value.absent(),
+    this.subtotalCents = const Value.absent(),
+    this.discountCents = const Value.absent(),
+    this.taxCents = const Value.absent(),
+    this.roundOffCents = const Value.absent(),
+    this.totalCents = const Value.absent(),
+    this.paidCents = const Value.absent(),
+    this.attachmentPath = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       docNumber = Value(docNumber),
+       supplierId = Value(supplierId);
+  static Insertable<Purchase> custom({
+    Expression<String>? id,
+    Expression<String>? docNumber,
+    Expression<String>? supplierId,
+    Expression<String>? purchaseOrderId,
+    Expression<String>? invoiceNo,
+    Expression<DateTime>? invoiceDate,
+    Expression<DateTime>? dueDate,
+    Expression<int>? subtotalCents,
+    Expression<int>? discountCents,
+    Expression<int>? taxCents,
+    Expression<int>? roundOffCents,
+    Expression<int>? totalCents,
+    Expression<int>? paidCents,
+    Expression<String>? attachmentPath,
+    Expression<String>? notes,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (docNumber != null) 'doc_number': docNumber,
+      if (supplierId != null) 'supplier_id': supplierId,
+      if (purchaseOrderId != null) 'purchase_order_id': purchaseOrderId,
+      if (invoiceNo != null) 'invoice_no': invoiceNo,
+      if (invoiceDate != null) 'invoice_date': invoiceDate,
+      if (dueDate != null) 'due_date': dueDate,
+      if (subtotalCents != null) 'subtotal_cents': subtotalCents,
+      if (discountCents != null) 'discount_cents': discountCents,
+      if (taxCents != null) 'tax_cents': taxCents,
+      if (roundOffCents != null) 'round_off_cents': roundOffCents,
+      if (totalCents != null) 'total_cents': totalCents,
+      if (paidCents != null) 'paid_cents': paidCents,
+      if (attachmentPath != null) 'attachment_path': attachmentPath,
+      if (notes != null) 'notes': notes,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PurchasesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? docNumber,
+    Value<String>? supplierId,
+    Value<String?>? purchaseOrderId,
+    Value<String?>? invoiceNo,
+    Value<DateTime>? invoiceDate,
+    Value<DateTime?>? dueDate,
+    Value<int>? subtotalCents,
+    Value<int>? discountCents,
+    Value<int>? taxCents,
+    Value<int>? roundOffCents,
+    Value<int>? totalCents,
+    Value<int>? paidCents,
+    Value<String?>? attachmentPath,
+    Value<String?>? notes,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return PurchasesCompanion(
+      id: id ?? this.id,
+      docNumber: docNumber ?? this.docNumber,
+      supplierId: supplierId ?? this.supplierId,
+      purchaseOrderId: purchaseOrderId ?? this.purchaseOrderId,
+      invoiceNo: invoiceNo ?? this.invoiceNo,
+      invoiceDate: invoiceDate ?? this.invoiceDate,
+      dueDate: dueDate ?? this.dueDate,
+      subtotalCents: subtotalCents ?? this.subtotalCents,
+      discountCents: discountCents ?? this.discountCents,
+      taxCents: taxCents ?? this.taxCents,
+      roundOffCents: roundOffCents ?? this.roundOffCents,
+      totalCents: totalCents ?? this.totalCents,
+      paidCents: paidCents ?? this.paidCents,
+      attachmentPath: attachmentPath ?? this.attachmentPath,
+      notes: notes ?? this.notes,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (docNumber.present) {
+      map['doc_number'] = Variable<String>(docNumber.value);
+    }
+    if (supplierId.present) {
+      map['supplier_id'] = Variable<String>(supplierId.value);
+    }
+    if (purchaseOrderId.present) {
+      map['purchase_order_id'] = Variable<String>(purchaseOrderId.value);
+    }
+    if (invoiceNo.present) {
+      map['invoice_no'] = Variable<String>(invoiceNo.value);
+    }
+    if (invoiceDate.present) {
+      map['invoice_date'] = Variable<DateTime>(invoiceDate.value);
+    }
+    if (dueDate.present) {
+      map['due_date'] = Variable<DateTime>(dueDate.value);
+    }
+    if (subtotalCents.present) {
+      map['subtotal_cents'] = Variable<int>(subtotalCents.value);
+    }
+    if (discountCents.present) {
+      map['discount_cents'] = Variable<int>(discountCents.value);
+    }
+    if (taxCents.present) {
+      map['tax_cents'] = Variable<int>(taxCents.value);
+    }
+    if (roundOffCents.present) {
+      map['round_off_cents'] = Variable<int>(roundOffCents.value);
+    }
+    if (totalCents.present) {
+      map['total_cents'] = Variable<int>(totalCents.value);
+    }
+    if (paidCents.present) {
+      map['paid_cents'] = Variable<int>(paidCents.value);
+    }
+    if (attachmentPath.present) {
+      map['attachment_path'] = Variable<String>(attachmentPath.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PurchasesCompanion(')
+          ..write('id: $id, ')
+          ..write('docNumber: $docNumber, ')
+          ..write('supplierId: $supplierId, ')
+          ..write('purchaseOrderId: $purchaseOrderId, ')
+          ..write('invoiceNo: $invoiceNo, ')
+          ..write('invoiceDate: $invoiceDate, ')
+          ..write('dueDate: $dueDate, ')
+          ..write('subtotalCents: $subtotalCents, ')
+          ..write('discountCents: $discountCents, ')
+          ..write('taxCents: $taxCents, ')
+          ..write('roundOffCents: $roundOffCents, ')
+          ..write('totalCents: $totalCents, ')
+          ..write('paidCents: $paidCents, ')
+          ..write('attachmentPath: $attachmentPath, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PurchaseItemsTable extends PurchaseItems
+    with TableInfo<$PurchaseItemsTable, PurchaseItem> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PurchaseItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _purchaseIdMeta = const VerificationMeta(
+    'purchaseId',
+  );
+  @override
+  late final GeneratedColumn<String> purchaseId = GeneratedColumn<String>(
+    'purchase_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _medicineIdMeta = const VerificationMeta(
+    'medicineId',
+  );
+  @override
+  late final GeneratedColumn<String> medicineId = GeneratedColumn<String>(
+    'medicine_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _batchIdMeta = const VerificationMeta(
+    'batchId',
+  );
+  @override
+  late final GeneratedColumn<String> batchId = GeneratedColumn<String>(
+    'batch_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _batchNumberMeta = const VerificationMeta(
+    'batchNumber',
+  );
+  @override
+  late final GeneratedColumn<String> batchNumber = GeneratedColumn<String>(
+    'batch_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _manufacturingDateMeta = const VerificationMeta(
+    'manufacturingDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> manufacturingDate =
+      GeneratedColumn<DateTime>(
+        'manufacturing_date',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _expiryDateMeta = const VerificationMeta(
+    'expiryDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> expiryDate = GeneratedColumn<DateTime>(
+    'expiry_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _quantityMeta = const VerificationMeta(
+    'quantity',
+  );
+  @override
+  late final GeneratedColumn<int> quantity = GeneratedColumn<int>(
+    'quantity',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _freeQuantityMeta = const VerificationMeta(
+    'freeQuantity',
+  );
+  @override
+  late final GeneratedColumn<int> freeQuantity = GeneratedColumn<int>(
+    'free_quantity',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _rateCentsMeta = const VerificationMeta(
+    'rateCents',
+  );
+  @override
+  late final GeneratedColumn<int> rateCents = GeneratedColumn<int>(
+    'rate_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _discountCentsMeta = const VerificationMeta(
+    'discountCents',
+  );
+  @override
+  late final GeneratedColumn<int> discountCents = GeneratedColumn<int>(
+    'discount_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _gstRateMeta = const VerificationMeta(
+    'gstRate',
+  );
+  @override
+  late final GeneratedColumn<int> gstRate = GeneratedColumn<int>(
+    'gst_rate',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _taxCentsMeta = const VerificationMeta(
+    'taxCents',
+  );
+  @override
+  late final GeneratedColumn<int> taxCents = GeneratedColumn<int>(
+    'tax_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lineTotalCentsMeta = const VerificationMeta(
+    'lineTotalCents',
+  );
+  @override
+  late final GeneratedColumn<int> lineTotalCents = GeneratedColumn<int>(
+    'line_total_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    purchaseId,
+    medicineId,
+    batchId,
+    batchNumber,
+    manufacturingDate,
+    expiryDate,
+    quantity,
+    freeQuantity,
+    rateCents,
+    discountCents,
+    gstRate,
+    taxCents,
+    lineTotalCents,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'purchase_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PurchaseItem> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('purchase_id')) {
+      context.handle(
+        _purchaseIdMeta,
+        purchaseId.isAcceptableOrUnknown(data['purchase_id']!, _purchaseIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_purchaseIdMeta);
+    }
+    if (data.containsKey('medicine_id')) {
+      context.handle(
+        _medicineIdMeta,
+        medicineId.isAcceptableOrUnknown(data['medicine_id']!, _medicineIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_medicineIdMeta);
+    }
+    if (data.containsKey('batch_id')) {
+      context.handle(
+        _batchIdMeta,
+        batchId.isAcceptableOrUnknown(data['batch_id']!, _batchIdMeta),
+      );
+    }
+    if (data.containsKey('batch_number')) {
+      context.handle(
+        _batchNumberMeta,
+        batchNumber.isAcceptableOrUnknown(
+          data['batch_number']!,
+          _batchNumberMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_batchNumberMeta);
+    }
+    if (data.containsKey('manufacturing_date')) {
+      context.handle(
+        _manufacturingDateMeta,
+        manufacturingDate.isAcceptableOrUnknown(
+          data['manufacturing_date']!,
+          _manufacturingDateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('expiry_date')) {
+      context.handle(
+        _expiryDateMeta,
+        expiryDate.isAcceptableOrUnknown(data['expiry_date']!, _expiryDateMeta),
+      );
+    }
+    if (data.containsKey('quantity')) {
+      context.handle(
+        _quantityMeta,
+        quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_quantityMeta);
+    }
+    if (data.containsKey('free_quantity')) {
+      context.handle(
+        _freeQuantityMeta,
+        freeQuantity.isAcceptableOrUnknown(
+          data['free_quantity']!,
+          _freeQuantityMeta,
+        ),
+      );
+    }
+    if (data.containsKey('rate_cents')) {
+      context.handle(
+        _rateCentsMeta,
+        rateCents.isAcceptableOrUnknown(data['rate_cents']!, _rateCentsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_rateCentsMeta);
+    }
+    if (data.containsKey('discount_cents')) {
+      context.handle(
+        _discountCentsMeta,
+        discountCents.isAcceptableOrUnknown(
+          data['discount_cents']!,
+          _discountCentsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('gst_rate')) {
+      context.handle(
+        _gstRateMeta,
+        gstRate.isAcceptableOrUnknown(data['gst_rate']!, _gstRateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_gstRateMeta);
+    }
+    if (data.containsKey('tax_cents')) {
+      context.handle(
+        _taxCentsMeta,
+        taxCents.isAcceptableOrUnknown(data['tax_cents']!, _taxCentsMeta),
+      );
+    }
+    if (data.containsKey('line_total_cents')) {
+      context.handle(
+        _lineTotalCentsMeta,
+        lineTotalCents.isAcceptableOrUnknown(
+          data['line_total_cents']!,
+          _lineTotalCentsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_lineTotalCentsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PurchaseItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PurchaseItem(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      purchaseId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}purchase_id'],
+      )!,
+      medicineId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}medicine_id'],
+      )!,
+      batchId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}batch_id'],
+      ),
+      batchNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}batch_number'],
+      )!,
+      manufacturingDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}manufacturing_date'],
+      ),
+      expiryDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}expiry_date'],
+      ),
+      quantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}quantity'],
+      )!,
+      freeQuantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}free_quantity'],
+      )!,
+      rateCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rate_cents'],
+      )!,
+      discountCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}discount_cents'],
+      )!,
+      gstRate: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}gst_rate'],
+      )!,
+      taxCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}tax_cents'],
+      )!,
+      lineTotalCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}line_total_cents'],
+      )!,
+    );
+  }
+
+  @override
+  $PurchaseItemsTable createAlias(String alias) {
+    return $PurchaseItemsTable(attachedDatabase, alias);
+  }
+}
+
+class PurchaseItem extends DataClass implements Insertable<PurchaseItem> {
+  final String id;
+  final String purchaseId;
+  final String medicineId;
+
+  /// Resolved inventory batch (created or merged at purchase time).
+  final String? batchId;
+  final String batchNumber;
+  final DateTime? manufacturingDate;
+  final DateTime? expiryDate;
+  final int quantity;
+  final int freeQuantity;
+
+  /// GST-exclusive unit rate in paise.
+  final int rateCents;
+  final int discountCents;
+  final int gstRate;
+  final int taxCents;
+
+  /// Gross line total including tax, in paise.
+  final int lineTotalCents;
+  const PurchaseItem({
+    required this.id,
+    required this.purchaseId,
+    required this.medicineId,
+    this.batchId,
+    required this.batchNumber,
+    this.manufacturingDate,
+    this.expiryDate,
+    required this.quantity,
+    required this.freeQuantity,
+    required this.rateCents,
+    required this.discountCents,
+    required this.gstRate,
+    required this.taxCents,
+    required this.lineTotalCents,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['purchase_id'] = Variable<String>(purchaseId);
+    map['medicine_id'] = Variable<String>(medicineId);
+    if (!nullToAbsent || batchId != null) {
+      map['batch_id'] = Variable<String>(batchId);
+    }
+    map['batch_number'] = Variable<String>(batchNumber);
+    if (!nullToAbsent || manufacturingDate != null) {
+      map['manufacturing_date'] = Variable<DateTime>(manufacturingDate);
+    }
+    if (!nullToAbsent || expiryDate != null) {
+      map['expiry_date'] = Variable<DateTime>(expiryDate);
+    }
+    map['quantity'] = Variable<int>(quantity);
+    map['free_quantity'] = Variable<int>(freeQuantity);
+    map['rate_cents'] = Variable<int>(rateCents);
+    map['discount_cents'] = Variable<int>(discountCents);
+    map['gst_rate'] = Variable<int>(gstRate);
+    map['tax_cents'] = Variable<int>(taxCents);
+    map['line_total_cents'] = Variable<int>(lineTotalCents);
+    return map;
+  }
+
+  PurchaseItemsCompanion toCompanion(bool nullToAbsent) {
+    return PurchaseItemsCompanion(
+      id: Value(id),
+      purchaseId: Value(purchaseId),
+      medicineId: Value(medicineId),
+      batchId: batchId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(batchId),
+      batchNumber: Value(batchNumber),
+      manufacturingDate: manufacturingDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(manufacturingDate),
+      expiryDate: expiryDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(expiryDate),
+      quantity: Value(quantity),
+      freeQuantity: Value(freeQuantity),
+      rateCents: Value(rateCents),
+      discountCents: Value(discountCents),
+      gstRate: Value(gstRate),
+      taxCents: Value(taxCents),
+      lineTotalCents: Value(lineTotalCents),
+    );
+  }
+
+  factory PurchaseItem.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PurchaseItem(
+      id: serializer.fromJson<String>(json['id']),
+      purchaseId: serializer.fromJson<String>(json['purchaseId']),
+      medicineId: serializer.fromJson<String>(json['medicineId']),
+      batchId: serializer.fromJson<String?>(json['batchId']),
+      batchNumber: serializer.fromJson<String>(json['batchNumber']),
+      manufacturingDate: serializer.fromJson<DateTime?>(
+        json['manufacturingDate'],
+      ),
+      expiryDate: serializer.fromJson<DateTime?>(json['expiryDate']),
+      quantity: serializer.fromJson<int>(json['quantity']),
+      freeQuantity: serializer.fromJson<int>(json['freeQuantity']),
+      rateCents: serializer.fromJson<int>(json['rateCents']),
+      discountCents: serializer.fromJson<int>(json['discountCents']),
+      gstRate: serializer.fromJson<int>(json['gstRate']),
+      taxCents: serializer.fromJson<int>(json['taxCents']),
+      lineTotalCents: serializer.fromJson<int>(json['lineTotalCents']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'purchaseId': serializer.toJson<String>(purchaseId),
+      'medicineId': serializer.toJson<String>(medicineId),
+      'batchId': serializer.toJson<String?>(batchId),
+      'batchNumber': serializer.toJson<String>(batchNumber),
+      'manufacturingDate': serializer.toJson<DateTime?>(manufacturingDate),
+      'expiryDate': serializer.toJson<DateTime?>(expiryDate),
+      'quantity': serializer.toJson<int>(quantity),
+      'freeQuantity': serializer.toJson<int>(freeQuantity),
+      'rateCents': serializer.toJson<int>(rateCents),
+      'discountCents': serializer.toJson<int>(discountCents),
+      'gstRate': serializer.toJson<int>(gstRate),
+      'taxCents': serializer.toJson<int>(taxCents),
+      'lineTotalCents': serializer.toJson<int>(lineTotalCents),
+    };
+  }
+
+  PurchaseItem copyWith({
+    String? id,
+    String? purchaseId,
+    String? medicineId,
+    Value<String?> batchId = const Value.absent(),
+    String? batchNumber,
+    Value<DateTime?> manufacturingDate = const Value.absent(),
+    Value<DateTime?> expiryDate = const Value.absent(),
+    int? quantity,
+    int? freeQuantity,
+    int? rateCents,
+    int? discountCents,
+    int? gstRate,
+    int? taxCents,
+    int? lineTotalCents,
+  }) => PurchaseItem(
+    id: id ?? this.id,
+    purchaseId: purchaseId ?? this.purchaseId,
+    medicineId: medicineId ?? this.medicineId,
+    batchId: batchId.present ? batchId.value : this.batchId,
+    batchNumber: batchNumber ?? this.batchNumber,
+    manufacturingDate: manufacturingDate.present
+        ? manufacturingDate.value
+        : this.manufacturingDate,
+    expiryDate: expiryDate.present ? expiryDate.value : this.expiryDate,
+    quantity: quantity ?? this.quantity,
+    freeQuantity: freeQuantity ?? this.freeQuantity,
+    rateCents: rateCents ?? this.rateCents,
+    discountCents: discountCents ?? this.discountCents,
+    gstRate: gstRate ?? this.gstRate,
+    taxCents: taxCents ?? this.taxCents,
+    lineTotalCents: lineTotalCents ?? this.lineTotalCents,
+  );
+  PurchaseItem copyWithCompanion(PurchaseItemsCompanion data) {
+    return PurchaseItem(
+      id: data.id.present ? data.id.value : this.id,
+      purchaseId: data.purchaseId.present
+          ? data.purchaseId.value
+          : this.purchaseId,
+      medicineId: data.medicineId.present
+          ? data.medicineId.value
+          : this.medicineId,
+      batchId: data.batchId.present ? data.batchId.value : this.batchId,
+      batchNumber: data.batchNumber.present
+          ? data.batchNumber.value
+          : this.batchNumber,
+      manufacturingDate: data.manufacturingDate.present
+          ? data.manufacturingDate.value
+          : this.manufacturingDate,
+      expiryDate: data.expiryDate.present
+          ? data.expiryDate.value
+          : this.expiryDate,
+      quantity: data.quantity.present ? data.quantity.value : this.quantity,
+      freeQuantity: data.freeQuantity.present
+          ? data.freeQuantity.value
+          : this.freeQuantity,
+      rateCents: data.rateCents.present ? data.rateCents.value : this.rateCents,
+      discountCents: data.discountCents.present
+          ? data.discountCents.value
+          : this.discountCents,
+      gstRate: data.gstRate.present ? data.gstRate.value : this.gstRate,
+      taxCents: data.taxCents.present ? data.taxCents.value : this.taxCents,
+      lineTotalCents: data.lineTotalCents.present
+          ? data.lineTotalCents.value
+          : this.lineTotalCents,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PurchaseItem(')
+          ..write('id: $id, ')
+          ..write('purchaseId: $purchaseId, ')
+          ..write('medicineId: $medicineId, ')
+          ..write('batchId: $batchId, ')
+          ..write('batchNumber: $batchNumber, ')
+          ..write('manufacturingDate: $manufacturingDate, ')
+          ..write('expiryDate: $expiryDate, ')
+          ..write('quantity: $quantity, ')
+          ..write('freeQuantity: $freeQuantity, ')
+          ..write('rateCents: $rateCents, ')
+          ..write('discountCents: $discountCents, ')
+          ..write('gstRate: $gstRate, ')
+          ..write('taxCents: $taxCents, ')
+          ..write('lineTotalCents: $lineTotalCents')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    purchaseId,
+    medicineId,
+    batchId,
+    batchNumber,
+    manufacturingDate,
+    expiryDate,
+    quantity,
+    freeQuantity,
+    rateCents,
+    discountCents,
+    gstRate,
+    taxCents,
+    lineTotalCents,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PurchaseItem &&
+          other.id == this.id &&
+          other.purchaseId == this.purchaseId &&
+          other.medicineId == this.medicineId &&
+          other.batchId == this.batchId &&
+          other.batchNumber == this.batchNumber &&
+          other.manufacturingDate == this.manufacturingDate &&
+          other.expiryDate == this.expiryDate &&
+          other.quantity == this.quantity &&
+          other.freeQuantity == this.freeQuantity &&
+          other.rateCents == this.rateCents &&
+          other.discountCents == this.discountCents &&
+          other.gstRate == this.gstRate &&
+          other.taxCents == this.taxCents &&
+          other.lineTotalCents == this.lineTotalCents);
+}
+
+class PurchaseItemsCompanion extends UpdateCompanion<PurchaseItem> {
+  final Value<String> id;
+  final Value<String> purchaseId;
+  final Value<String> medicineId;
+  final Value<String?> batchId;
+  final Value<String> batchNumber;
+  final Value<DateTime?> manufacturingDate;
+  final Value<DateTime?> expiryDate;
+  final Value<int> quantity;
+  final Value<int> freeQuantity;
+  final Value<int> rateCents;
+  final Value<int> discountCents;
+  final Value<int> gstRate;
+  final Value<int> taxCents;
+  final Value<int> lineTotalCents;
+  final Value<int> rowid;
+  const PurchaseItemsCompanion({
+    this.id = const Value.absent(),
+    this.purchaseId = const Value.absent(),
+    this.medicineId = const Value.absent(),
+    this.batchId = const Value.absent(),
+    this.batchNumber = const Value.absent(),
+    this.manufacturingDate = const Value.absent(),
+    this.expiryDate = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.freeQuantity = const Value.absent(),
+    this.rateCents = const Value.absent(),
+    this.discountCents = const Value.absent(),
+    this.gstRate = const Value.absent(),
+    this.taxCents = const Value.absent(),
+    this.lineTotalCents = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PurchaseItemsCompanion.insert({
+    required String id,
+    required String purchaseId,
+    required String medicineId,
+    this.batchId = const Value.absent(),
+    required String batchNumber,
+    this.manufacturingDate = const Value.absent(),
+    this.expiryDate = const Value.absent(),
+    required int quantity,
+    this.freeQuantity = const Value.absent(),
+    required int rateCents,
+    this.discountCents = const Value.absent(),
+    required int gstRate,
+    this.taxCents = const Value.absent(),
+    required int lineTotalCents,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       purchaseId = Value(purchaseId),
+       medicineId = Value(medicineId),
+       batchNumber = Value(batchNumber),
+       quantity = Value(quantity),
+       rateCents = Value(rateCents),
+       gstRate = Value(gstRate),
+       lineTotalCents = Value(lineTotalCents);
+  static Insertable<PurchaseItem> custom({
+    Expression<String>? id,
+    Expression<String>? purchaseId,
+    Expression<String>? medicineId,
+    Expression<String>? batchId,
+    Expression<String>? batchNumber,
+    Expression<DateTime>? manufacturingDate,
+    Expression<DateTime>? expiryDate,
+    Expression<int>? quantity,
+    Expression<int>? freeQuantity,
+    Expression<int>? rateCents,
+    Expression<int>? discountCents,
+    Expression<int>? gstRate,
+    Expression<int>? taxCents,
+    Expression<int>? lineTotalCents,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (purchaseId != null) 'purchase_id': purchaseId,
+      if (medicineId != null) 'medicine_id': medicineId,
+      if (batchId != null) 'batch_id': batchId,
+      if (batchNumber != null) 'batch_number': batchNumber,
+      if (manufacturingDate != null) 'manufacturing_date': manufacturingDate,
+      if (expiryDate != null) 'expiry_date': expiryDate,
+      if (quantity != null) 'quantity': quantity,
+      if (freeQuantity != null) 'free_quantity': freeQuantity,
+      if (rateCents != null) 'rate_cents': rateCents,
+      if (discountCents != null) 'discount_cents': discountCents,
+      if (gstRate != null) 'gst_rate': gstRate,
+      if (taxCents != null) 'tax_cents': taxCents,
+      if (lineTotalCents != null) 'line_total_cents': lineTotalCents,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PurchaseItemsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? purchaseId,
+    Value<String>? medicineId,
+    Value<String?>? batchId,
+    Value<String>? batchNumber,
+    Value<DateTime?>? manufacturingDate,
+    Value<DateTime?>? expiryDate,
+    Value<int>? quantity,
+    Value<int>? freeQuantity,
+    Value<int>? rateCents,
+    Value<int>? discountCents,
+    Value<int>? gstRate,
+    Value<int>? taxCents,
+    Value<int>? lineTotalCents,
+    Value<int>? rowid,
+  }) {
+    return PurchaseItemsCompanion(
+      id: id ?? this.id,
+      purchaseId: purchaseId ?? this.purchaseId,
+      medicineId: medicineId ?? this.medicineId,
+      batchId: batchId ?? this.batchId,
+      batchNumber: batchNumber ?? this.batchNumber,
+      manufacturingDate: manufacturingDate ?? this.manufacturingDate,
+      expiryDate: expiryDate ?? this.expiryDate,
+      quantity: quantity ?? this.quantity,
+      freeQuantity: freeQuantity ?? this.freeQuantity,
+      rateCents: rateCents ?? this.rateCents,
+      discountCents: discountCents ?? this.discountCents,
+      gstRate: gstRate ?? this.gstRate,
+      taxCents: taxCents ?? this.taxCents,
+      lineTotalCents: lineTotalCents ?? this.lineTotalCents,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (purchaseId.present) {
+      map['purchase_id'] = Variable<String>(purchaseId.value);
+    }
+    if (medicineId.present) {
+      map['medicine_id'] = Variable<String>(medicineId.value);
+    }
+    if (batchId.present) {
+      map['batch_id'] = Variable<String>(batchId.value);
+    }
+    if (batchNumber.present) {
+      map['batch_number'] = Variable<String>(batchNumber.value);
+    }
+    if (manufacturingDate.present) {
+      map['manufacturing_date'] = Variable<DateTime>(manufacturingDate.value);
+    }
+    if (expiryDate.present) {
+      map['expiry_date'] = Variable<DateTime>(expiryDate.value);
+    }
+    if (quantity.present) {
+      map['quantity'] = Variable<int>(quantity.value);
+    }
+    if (freeQuantity.present) {
+      map['free_quantity'] = Variable<int>(freeQuantity.value);
+    }
+    if (rateCents.present) {
+      map['rate_cents'] = Variable<int>(rateCents.value);
+    }
+    if (discountCents.present) {
+      map['discount_cents'] = Variable<int>(discountCents.value);
+    }
+    if (gstRate.present) {
+      map['gst_rate'] = Variable<int>(gstRate.value);
+    }
+    if (taxCents.present) {
+      map['tax_cents'] = Variable<int>(taxCents.value);
+    }
+    if (lineTotalCents.present) {
+      map['line_total_cents'] = Variable<int>(lineTotalCents.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PurchaseItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('purchaseId: $purchaseId, ')
+          ..write('medicineId: $medicineId, ')
+          ..write('batchId: $batchId, ')
+          ..write('batchNumber: $batchNumber, ')
+          ..write('manufacturingDate: $manufacturingDate, ')
+          ..write('expiryDate: $expiryDate, ')
+          ..write('quantity: $quantity, ')
+          ..write('freeQuantity: $freeQuantity, ')
+          ..write('rateCents: $rateCents, ')
+          ..write('discountCents: $discountCents, ')
+          ..write('gstRate: $gstRate, ')
+          ..write('taxCents: $taxCents, ')
+          ..write('lineTotalCents: $lineTotalCents, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PurchaseOrdersTable extends PurchaseOrders
+    with TableInfo<$PurchaseOrdersTable, PurchaseOrder> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PurchaseOrdersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _docNumberMeta = const VerificationMeta(
+    'docNumber',
+  );
+  @override
+  late final GeneratedColumn<String> docNumber = GeneratedColumn<String>(
+    'doc_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _supplierIdMeta = const VerificationMeta(
+    'supplierId',
+  );
+  @override
+  late final GeneratedColumn<String> supplierId = GeneratedColumn<String>(
+    'supplier_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _orderDateMeta = const VerificationMeta(
+    'orderDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> orderDate = GeneratedColumn<DateTime>(
+    'order_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now(),
+  );
+  static const VerificationMeta _expectedDateMeta = const VerificationMeta(
+    'expectedDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> expectedDate = GeneratedColumn<DateTime>(
+    'expected_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('open'),
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now(),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now(),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    docNumber,
+    supplierId,
+    orderDate,
+    expectedDate,
+    status,
+    notes,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'purchase_orders';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PurchaseOrder> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('doc_number')) {
+      context.handle(
+        _docNumberMeta,
+        docNumber.isAcceptableOrUnknown(data['doc_number']!, _docNumberMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_docNumberMeta);
+    }
+    if (data.containsKey('supplier_id')) {
+      context.handle(
+        _supplierIdMeta,
+        supplierId.isAcceptableOrUnknown(data['supplier_id']!, _supplierIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_supplierIdMeta);
+    }
+    if (data.containsKey('order_date')) {
+      context.handle(
+        _orderDateMeta,
+        orderDate.isAcceptableOrUnknown(data['order_date']!, _orderDateMeta),
+      );
+    }
+    if (data.containsKey('expected_date')) {
+      context.handle(
+        _expectedDateMeta,
+        expectedDate.isAcceptableOrUnknown(
+          data['expected_date']!,
+          _expectedDateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PurchaseOrder map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PurchaseOrder(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      docNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}doc_number'],
+      )!,
+      supplierId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}supplier_id'],
+      )!,
+      orderDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}order_date'],
+      )!,
+      expectedDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}expected_date'],
+      ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PurchaseOrdersTable createAlias(String alias) {
+    return $PurchaseOrdersTable(attachedDatabase, alias);
+  }
+}
+
+class PurchaseOrder extends DataClass implements Insertable<PurchaseOrder> {
+  final String id;
+  final String docNumber;
+  final String supplierId;
+  final DateTime orderDate;
+  final DateTime? expectedDate;
+  final String status;
+  final String? notes;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const PurchaseOrder({
+    required this.id,
+    required this.docNumber,
+    required this.supplierId,
+    required this.orderDate,
+    this.expectedDate,
+    required this.status,
+    this.notes,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['doc_number'] = Variable<String>(docNumber);
+    map['supplier_id'] = Variable<String>(supplierId);
+    map['order_date'] = Variable<DateTime>(orderDate);
+    if (!nullToAbsent || expectedDate != null) {
+      map['expected_date'] = Variable<DateTime>(expectedDate);
+    }
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  PurchaseOrdersCompanion toCompanion(bool nullToAbsent) {
+    return PurchaseOrdersCompanion(
+      id: Value(id),
+      docNumber: Value(docNumber),
+      supplierId: Value(supplierId),
+      orderDate: Value(orderDate),
+      expectedDate: expectedDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(expectedDate),
+      status: Value(status),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory PurchaseOrder.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PurchaseOrder(
+      id: serializer.fromJson<String>(json['id']),
+      docNumber: serializer.fromJson<String>(json['docNumber']),
+      supplierId: serializer.fromJson<String>(json['supplierId']),
+      orderDate: serializer.fromJson<DateTime>(json['orderDate']),
+      expectedDate: serializer.fromJson<DateTime?>(json['expectedDate']),
+      status: serializer.fromJson<String>(json['status']),
+      notes: serializer.fromJson<String?>(json['notes']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'docNumber': serializer.toJson<String>(docNumber),
+      'supplierId': serializer.toJson<String>(supplierId),
+      'orderDate': serializer.toJson<DateTime>(orderDate),
+      'expectedDate': serializer.toJson<DateTime?>(expectedDate),
+      'status': serializer.toJson<String>(status),
+      'notes': serializer.toJson<String?>(notes),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  PurchaseOrder copyWith({
+    String? id,
+    String? docNumber,
+    String? supplierId,
+    DateTime? orderDate,
+    Value<DateTime?> expectedDate = const Value.absent(),
+    String? status,
+    Value<String?> notes = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => PurchaseOrder(
+    id: id ?? this.id,
+    docNumber: docNumber ?? this.docNumber,
+    supplierId: supplierId ?? this.supplierId,
+    orderDate: orderDate ?? this.orderDate,
+    expectedDate: expectedDate.present ? expectedDate.value : this.expectedDate,
+    status: status ?? this.status,
+    notes: notes.present ? notes.value : this.notes,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  PurchaseOrder copyWithCompanion(PurchaseOrdersCompanion data) {
+    return PurchaseOrder(
+      id: data.id.present ? data.id.value : this.id,
+      docNumber: data.docNumber.present ? data.docNumber.value : this.docNumber,
+      supplierId: data.supplierId.present
+          ? data.supplierId.value
+          : this.supplierId,
+      orderDate: data.orderDate.present ? data.orderDate.value : this.orderDate,
+      expectedDate: data.expectedDate.present
+          ? data.expectedDate.value
+          : this.expectedDate,
+      status: data.status.present ? data.status.value : this.status,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PurchaseOrder(')
+          ..write('id: $id, ')
+          ..write('docNumber: $docNumber, ')
+          ..write('supplierId: $supplierId, ')
+          ..write('orderDate: $orderDate, ')
+          ..write('expectedDate: $expectedDate, ')
+          ..write('status: $status, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    docNumber,
+    supplierId,
+    orderDate,
+    expectedDate,
+    status,
+    notes,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PurchaseOrder &&
+          other.id == this.id &&
+          other.docNumber == this.docNumber &&
+          other.supplierId == this.supplierId &&
+          other.orderDate == this.orderDate &&
+          other.expectedDate == this.expectedDate &&
+          other.status == this.status &&
+          other.notes == this.notes &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class PurchaseOrdersCompanion extends UpdateCompanion<PurchaseOrder> {
+  final Value<String> id;
+  final Value<String> docNumber;
+  final Value<String> supplierId;
+  final Value<DateTime> orderDate;
+  final Value<DateTime?> expectedDate;
+  final Value<String> status;
+  final Value<String?> notes;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const PurchaseOrdersCompanion({
+    this.id = const Value.absent(),
+    this.docNumber = const Value.absent(),
+    this.supplierId = const Value.absent(),
+    this.orderDate = const Value.absent(),
+    this.expectedDate = const Value.absent(),
+    this.status = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PurchaseOrdersCompanion.insert({
+    required String id,
+    required String docNumber,
+    required String supplierId,
+    this.orderDate = const Value.absent(),
+    this.expectedDate = const Value.absent(),
+    this.status = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       docNumber = Value(docNumber),
+       supplierId = Value(supplierId);
+  static Insertable<PurchaseOrder> custom({
+    Expression<String>? id,
+    Expression<String>? docNumber,
+    Expression<String>? supplierId,
+    Expression<DateTime>? orderDate,
+    Expression<DateTime>? expectedDate,
+    Expression<String>? status,
+    Expression<String>? notes,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (docNumber != null) 'doc_number': docNumber,
+      if (supplierId != null) 'supplier_id': supplierId,
+      if (orderDate != null) 'order_date': orderDate,
+      if (expectedDate != null) 'expected_date': expectedDate,
+      if (status != null) 'status': status,
+      if (notes != null) 'notes': notes,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PurchaseOrdersCompanion copyWith({
+    Value<String>? id,
+    Value<String>? docNumber,
+    Value<String>? supplierId,
+    Value<DateTime>? orderDate,
+    Value<DateTime?>? expectedDate,
+    Value<String>? status,
+    Value<String?>? notes,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return PurchaseOrdersCompanion(
+      id: id ?? this.id,
+      docNumber: docNumber ?? this.docNumber,
+      supplierId: supplierId ?? this.supplierId,
+      orderDate: orderDate ?? this.orderDate,
+      expectedDate: expectedDate ?? this.expectedDate,
+      status: status ?? this.status,
+      notes: notes ?? this.notes,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (docNumber.present) {
+      map['doc_number'] = Variable<String>(docNumber.value);
+    }
+    if (supplierId.present) {
+      map['supplier_id'] = Variable<String>(supplierId.value);
+    }
+    if (orderDate.present) {
+      map['order_date'] = Variable<DateTime>(orderDate.value);
+    }
+    if (expectedDate.present) {
+      map['expected_date'] = Variable<DateTime>(expectedDate.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PurchaseOrdersCompanion(')
+          ..write('id: $id, ')
+          ..write('docNumber: $docNumber, ')
+          ..write('supplierId: $supplierId, ')
+          ..write('orderDate: $orderDate, ')
+          ..write('expectedDate: $expectedDate, ')
+          ..write('status: $status, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PurchaseOrderItemsTable extends PurchaseOrderItems
+    with TableInfo<$PurchaseOrderItemsTable, PurchaseOrderItem> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PurchaseOrderItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _purchaseOrderIdMeta = const VerificationMeta(
+    'purchaseOrderId',
+  );
+  @override
+  late final GeneratedColumn<String> purchaseOrderId = GeneratedColumn<String>(
+    'purchase_order_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _medicineIdMeta = const VerificationMeta(
+    'medicineId',
+  );
+  @override
+  late final GeneratedColumn<String> medicineId = GeneratedColumn<String>(
+    'medicine_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _quantityMeta = const VerificationMeta(
+    'quantity',
+  );
+  @override
+  late final GeneratedColumn<int> quantity = GeneratedColumn<int>(
+    'quantity',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _receivedQuantityMeta = const VerificationMeta(
+    'receivedQuantity',
+  );
+  @override
+  late final GeneratedColumn<int> receivedQuantity = GeneratedColumn<int>(
+    'received_quantity',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _rateCentsMeta = const VerificationMeta(
+    'rateCents',
+  );
+  @override
+  late final GeneratedColumn<int> rateCents = GeneratedColumn<int>(
+    'rate_cents',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _gstRateMeta = const VerificationMeta(
+    'gstRate',
+  );
+  @override
+  late final GeneratedColumn<int> gstRate = GeneratedColumn<int>(
+    'gst_rate',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    purchaseOrderId,
+    medicineId,
+    quantity,
+    receivedQuantity,
+    rateCents,
+    gstRate,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'purchase_order_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PurchaseOrderItem> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('purchase_order_id')) {
+      context.handle(
+        _purchaseOrderIdMeta,
+        purchaseOrderId.isAcceptableOrUnknown(
+          data['purchase_order_id']!,
+          _purchaseOrderIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_purchaseOrderIdMeta);
+    }
+    if (data.containsKey('medicine_id')) {
+      context.handle(
+        _medicineIdMeta,
+        medicineId.isAcceptableOrUnknown(data['medicine_id']!, _medicineIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_medicineIdMeta);
+    }
+    if (data.containsKey('quantity')) {
+      context.handle(
+        _quantityMeta,
+        quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_quantityMeta);
+    }
+    if (data.containsKey('received_quantity')) {
+      context.handle(
+        _receivedQuantityMeta,
+        receivedQuantity.isAcceptableOrUnknown(
+          data['received_quantity']!,
+          _receivedQuantityMeta,
+        ),
+      );
+    }
+    if (data.containsKey('rate_cents')) {
+      context.handle(
+        _rateCentsMeta,
+        rateCents.isAcceptableOrUnknown(data['rate_cents']!, _rateCentsMeta),
+      );
+    }
+    if (data.containsKey('gst_rate')) {
+      context.handle(
+        _gstRateMeta,
+        gstRate.isAcceptableOrUnknown(data['gst_rate']!, _gstRateMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PurchaseOrderItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PurchaseOrderItem(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      purchaseOrderId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}purchase_order_id'],
+      )!,
+      medicineId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}medicine_id'],
+      )!,
+      quantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}quantity'],
+      )!,
+      receivedQuantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}received_quantity'],
+      )!,
+      rateCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rate_cents'],
+      ),
+      gstRate: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}gst_rate'],
+      ),
+    );
+  }
+
+  @override
+  $PurchaseOrderItemsTable createAlias(String alias) {
+    return $PurchaseOrderItemsTable(attachedDatabase, alias);
+  }
+}
+
+class PurchaseOrderItem extends DataClass
+    implements Insertable<PurchaseOrderItem> {
+  final String id;
+  final String purchaseOrderId;
+  final String medicineId;
+  final int quantity;
+  final int receivedQuantity;
+  final int? rateCents;
+  final int? gstRate;
+  const PurchaseOrderItem({
+    required this.id,
+    required this.purchaseOrderId,
+    required this.medicineId,
+    required this.quantity,
+    required this.receivedQuantity,
+    this.rateCents,
+    this.gstRate,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['purchase_order_id'] = Variable<String>(purchaseOrderId);
+    map['medicine_id'] = Variable<String>(medicineId);
+    map['quantity'] = Variable<int>(quantity);
+    map['received_quantity'] = Variable<int>(receivedQuantity);
+    if (!nullToAbsent || rateCents != null) {
+      map['rate_cents'] = Variable<int>(rateCents);
+    }
+    if (!nullToAbsent || gstRate != null) {
+      map['gst_rate'] = Variable<int>(gstRate);
+    }
+    return map;
+  }
+
+  PurchaseOrderItemsCompanion toCompanion(bool nullToAbsent) {
+    return PurchaseOrderItemsCompanion(
+      id: Value(id),
+      purchaseOrderId: Value(purchaseOrderId),
+      medicineId: Value(medicineId),
+      quantity: Value(quantity),
+      receivedQuantity: Value(receivedQuantity),
+      rateCents: rateCents == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rateCents),
+      gstRate: gstRate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(gstRate),
+    );
+  }
+
+  factory PurchaseOrderItem.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PurchaseOrderItem(
+      id: serializer.fromJson<String>(json['id']),
+      purchaseOrderId: serializer.fromJson<String>(json['purchaseOrderId']),
+      medicineId: serializer.fromJson<String>(json['medicineId']),
+      quantity: serializer.fromJson<int>(json['quantity']),
+      receivedQuantity: serializer.fromJson<int>(json['receivedQuantity']),
+      rateCents: serializer.fromJson<int?>(json['rateCents']),
+      gstRate: serializer.fromJson<int?>(json['gstRate']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'purchaseOrderId': serializer.toJson<String>(purchaseOrderId),
+      'medicineId': serializer.toJson<String>(medicineId),
+      'quantity': serializer.toJson<int>(quantity),
+      'receivedQuantity': serializer.toJson<int>(receivedQuantity),
+      'rateCents': serializer.toJson<int?>(rateCents),
+      'gstRate': serializer.toJson<int?>(gstRate),
+    };
+  }
+
+  PurchaseOrderItem copyWith({
+    String? id,
+    String? purchaseOrderId,
+    String? medicineId,
+    int? quantity,
+    int? receivedQuantity,
+    Value<int?> rateCents = const Value.absent(),
+    Value<int?> gstRate = const Value.absent(),
+  }) => PurchaseOrderItem(
+    id: id ?? this.id,
+    purchaseOrderId: purchaseOrderId ?? this.purchaseOrderId,
+    medicineId: medicineId ?? this.medicineId,
+    quantity: quantity ?? this.quantity,
+    receivedQuantity: receivedQuantity ?? this.receivedQuantity,
+    rateCents: rateCents.present ? rateCents.value : this.rateCents,
+    gstRate: gstRate.present ? gstRate.value : this.gstRate,
+  );
+  PurchaseOrderItem copyWithCompanion(PurchaseOrderItemsCompanion data) {
+    return PurchaseOrderItem(
+      id: data.id.present ? data.id.value : this.id,
+      purchaseOrderId: data.purchaseOrderId.present
+          ? data.purchaseOrderId.value
+          : this.purchaseOrderId,
+      medicineId: data.medicineId.present
+          ? data.medicineId.value
+          : this.medicineId,
+      quantity: data.quantity.present ? data.quantity.value : this.quantity,
+      receivedQuantity: data.receivedQuantity.present
+          ? data.receivedQuantity.value
+          : this.receivedQuantity,
+      rateCents: data.rateCents.present ? data.rateCents.value : this.rateCents,
+      gstRate: data.gstRate.present ? data.gstRate.value : this.gstRate,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PurchaseOrderItem(')
+          ..write('id: $id, ')
+          ..write('purchaseOrderId: $purchaseOrderId, ')
+          ..write('medicineId: $medicineId, ')
+          ..write('quantity: $quantity, ')
+          ..write('receivedQuantity: $receivedQuantity, ')
+          ..write('rateCents: $rateCents, ')
+          ..write('gstRate: $gstRate')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    purchaseOrderId,
+    medicineId,
+    quantity,
+    receivedQuantity,
+    rateCents,
+    gstRate,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PurchaseOrderItem &&
+          other.id == this.id &&
+          other.purchaseOrderId == this.purchaseOrderId &&
+          other.medicineId == this.medicineId &&
+          other.quantity == this.quantity &&
+          other.receivedQuantity == this.receivedQuantity &&
+          other.rateCents == this.rateCents &&
+          other.gstRate == this.gstRate);
+}
+
+class PurchaseOrderItemsCompanion extends UpdateCompanion<PurchaseOrderItem> {
+  final Value<String> id;
+  final Value<String> purchaseOrderId;
+  final Value<String> medicineId;
+  final Value<int> quantity;
+  final Value<int> receivedQuantity;
+  final Value<int?> rateCents;
+  final Value<int?> gstRate;
+  final Value<int> rowid;
+  const PurchaseOrderItemsCompanion({
+    this.id = const Value.absent(),
+    this.purchaseOrderId = const Value.absent(),
+    this.medicineId = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.receivedQuantity = const Value.absent(),
+    this.rateCents = const Value.absent(),
+    this.gstRate = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PurchaseOrderItemsCompanion.insert({
+    required String id,
+    required String purchaseOrderId,
+    required String medicineId,
+    required int quantity,
+    this.receivedQuantity = const Value.absent(),
+    this.rateCents = const Value.absent(),
+    this.gstRate = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       purchaseOrderId = Value(purchaseOrderId),
+       medicineId = Value(medicineId),
+       quantity = Value(quantity);
+  static Insertable<PurchaseOrderItem> custom({
+    Expression<String>? id,
+    Expression<String>? purchaseOrderId,
+    Expression<String>? medicineId,
+    Expression<int>? quantity,
+    Expression<int>? receivedQuantity,
+    Expression<int>? rateCents,
+    Expression<int>? gstRate,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (purchaseOrderId != null) 'purchase_order_id': purchaseOrderId,
+      if (medicineId != null) 'medicine_id': medicineId,
+      if (quantity != null) 'quantity': quantity,
+      if (receivedQuantity != null) 'received_quantity': receivedQuantity,
+      if (rateCents != null) 'rate_cents': rateCents,
+      if (gstRate != null) 'gst_rate': gstRate,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PurchaseOrderItemsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? purchaseOrderId,
+    Value<String>? medicineId,
+    Value<int>? quantity,
+    Value<int>? receivedQuantity,
+    Value<int?>? rateCents,
+    Value<int?>? gstRate,
+    Value<int>? rowid,
+  }) {
+    return PurchaseOrderItemsCompanion(
+      id: id ?? this.id,
+      purchaseOrderId: purchaseOrderId ?? this.purchaseOrderId,
+      medicineId: medicineId ?? this.medicineId,
+      quantity: quantity ?? this.quantity,
+      receivedQuantity: receivedQuantity ?? this.receivedQuantity,
+      rateCents: rateCents ?? this.rateCents,
+      gstRate: gstRate ?? this.gstRate,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (purchaseOrderId.present) {
+      map['purchase_order_id'] = Variable<String>(purchaseOrderId.value);
+    }
+    if (medicineId.present) {
+      map['medicine_id'] = Variable<String>(medicineId.value);
+    }
+    if (quantity.present) {
+      map['quantity'] = Variable<int>(quantity.value);
+    }
+    if (receivedQuantity.present) {
+      map['received_quantity'] = Variable<int>(receivedQuantity.value);
+    }
+    if (rateCents.present) {
+      map['rate_cents'] = Variable<int>(rateCents.value);
+    }
+    if (gstRate.present) {
+      map['gst_rate'] = Variable<int>(gstRate.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PurchaseOrderItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('purchaseOrderId: $purchaseOrderId, ')
+          ..write('medicineId: $medicineId, ')
+          ..write('quantity: $quantity, ')
+          ..write('receivedQuantity: $receivedQuantity, ')
+          ..write('rateCents: $rateCents, ')
+          ..write('gstRate: $gstRate, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PurchaseReturnsTable extends PurchaseReturns
+    with TableInfo<$PurchaseReturnsTable, PurchaseReturn> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PurchaseReturnsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _docNumberMeta = const VerificationMeta(
+    'docNumber',
+  );
+  @override
+  late final GeneratedColumn<String> docNumber = GeneratedColumn<String>(
+    'doc_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _purchaseIdMeta = const VerificationMeta(
+    'purchaseId',
+  );
+  @override
+  late final GeneratedColumn<String> purchaseId = GeneratedColumn<String>(
+    'purchase_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _supplierIdMeta = const VerificationMeta(
+    'supplierId',
+  );
+  @override
+  late final GeneratedColumn<String> supplierId = GeneratedColumn<String>(
+    'supplier_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _returnDateMeta = const VerificationMeta(
+    'returnDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> returnDate = GeneratedColumn<DateTime>(
+    'return_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now(),
+  );
+  static const VerificationMeta _reasonMeta = const VerificationMeta('reason');
+  @override
+  late final GeneratedColumn<String> reason = GeneratedColumn<String>(
+    'reason',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _totalCentsMeta = const VerificationMeta(
+    'totalCents',
+  );
+  @override
+  late final GeneratedColumn<int> totalCents = GeneratedColumn<int>(
+    'total_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    clientDefault: () => DateTime.now(),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    docNumber,
+    purchaseId,
+    supplierId,
+    returnDate,
+    reason,
+    totalCents,
+    notes,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'purchase_returns';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PurchaseReturn> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('doc_number')) {
+      context.handle(
+        _docNumberMeta,
+        docNumber.isAcceptableOrUnknown(data['doc_number']!, _docNumberMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_docNumberMeta);
+    }
+    if (data.containsKey('purchase_id')) {
+      context.handle(
+        _purchaseIdMeta,
+        purchaseId.isAcceptableOrUnknown(data['purchase_id']!, _purchaseIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_purchaseIdMeta);
+    }
+    if (data.containsKey('supplier_id')) {
+      context.handle(
+        _supplierIdMeta,
+        supplierId.isAcceptableOrUnknown(data['supplier_id']!, _supplierIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_supplierIdMeta);
+    }
+    if (data.containsKey('return_date')) {
+      context.handle(
+        _returnDateMeta,
+        returnDate.isAcceptableOrUnknown(data['return_date']!, _returnDateMeta),
+      );
+    }
+    if (data.containsKey('reason')) {
+      context.handle(
+        _reasonMeta,
+        reason.isAcceptableOrUnknown(data['reason']!, _reasonMeta),
+      );
+    }
+    if (data.containsKey('total_cents')) {
+      context.handle(
+        _totalCentsMeta,
+        totalCents.isAcceptableOrUnknown(data['total_cents']!, _totalCentsMeta),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PurchaseReturn map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PurchaseReturn(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      docNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}doc_number'],
+      )!,
+      purchaseId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}purchase_id'],
+      )!,
+      supplierId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}supplier_id'],
+      )!,
+      returnDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}return_date'],
+      )!,
+      reason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reason'],
+      ),
+      totalCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_cents'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PurchaseReturnsTable createAlias(String alias) {
+    return $PurchaseReturnsTable(attachedDatabase, alias);
+  }
+}
+
+class PurchaseReturn extends DataClass implements Insertable<PurchaseReturn> {
+  final String id;
+  final String docNumber;
+  final String purchaseId;
+  final String supplierId;
+  final DateTime returnDate;
+  final String? reason;
+
+  /// Total credit due from the supplier, in paise.
+  final int totalCents;
+  final String? notes;
+  final DateTime createdAt;
+  const PurchaseReturn({
+    required this.id,
+    required this.docNumber,
+    required this.purchaseId,
+    required this.supplierId,
+    required this.returnDate,
+    this.reason,
+    required this.totalCents,
+    this.notes,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['doc_number'] = Variable<String>(docNumber);
+    map['purchase_id'] = Variable<String>(purchaseId);
+    map['supplier_id'] = Variable<String>(supplierId);
+    map['return_date'] = Variable<DateTime>(returnDate);
+    if (!nullToAbsent || reason != null) {
+      map['reason'] = Variable<String>(reason);
+    }
+    map['total_cents'] = Variable<int>(totalCents);
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  PurchaseReturnsCompanion toCompanion(bool nullToAbsent) {
+    return PurchaseReturnsCompanion(
+      id: Value(id),
+      docNumber: Value(docNumber),
+      purchaseId: Value(purchaseId),
+      supplierId: Value(supplierId),
+      returnDate: Value(returnDate),
+      reason: reason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reason),
+      totalCents: Value(totalCents),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory PurchaseReturn.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PurchaseReturn(
+      id: serializer.fromJson<String>(json['id']),
+      docNumber: serializer.fromJson<String>(json['docNumber']),
+      purchaseId: serializer.fromJson<String>(json['purchaseId']),
+      supplierId: serializer.fromJson<String>(json['supplierId']),
+      returnDate: serializer.fromJson<DateTime>(json['returnDate']),
+      reason: serializer.fromJson<String?>(json['reason']),
+      totalCents: serializer.fromJson<int>(json['totalCents']),
+      notes: serializer.fromJson<String?>(json['notes']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'docNumber': serializer.toJson<String>(docNumber),
+      'purchaseId': serializer.toJson<String>(purchaseId),
+      'supplierId': serializer.toJson<String>(supplierId),
+      'returnDate': serializer.toJson<DateTime>(returnDate),
+      'reason': serializer.toJson<String?>(reason),
+      'totalCents': serializer.toJson<int>(totalCents),
+      'notes': serializer.toJson<String?>(notes),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  PurchaseReturn copyWith({
+    String? id,
+    String? docNumber,
+    String? purchaseId,
+    String? supplierId,
+    DateTime? returnDate,
+    Value<String?> reason = const Value.absent(),
+    int? totalCents,
+    Value<String?> notes = const Value.absent(),
+    DateTime? createdAt,
+  }) => PurchaseReturn(
+    id: id ?? this.id,
+    docNumber: docNumber ?? this.docNumber,
+    purchaseId: purchaseId ?? this.purchaseId,
+    supplierId: supplierId ?? this.supplierId,
+    returnDate: returnDate ?? this.returnDate,
+    reason: reason.present ? reason.value : this.reason,
+    totalCents: totalCents ?? this.totalCents,
+    notes: notes.present ? notes.value : this.notes,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  PurchaseReturn copyWithCompanion(PurchaseReturnsCompanion data) {
+    return PurchaseReturn(
+      id: data.id.present ? data.id.value : this.id,
+      docNumber: data.docNumber.present ? data.docNumber.value : this.docNumber,
+      purchaseId: data.purchaseId.present
+          ? data.purchaseId.value
+          : this.purchaseId,
+      supplierId: data.supplierId.present
+          ? data.supplierId.value
+          : this.supplierId,
+      returnDate: data.returnDate.present
+          ? data.returnDate.value
+          : this.returnDate,
+      reason: data.reason.present ? data.reason.value : this.reason,
+      totalCents: data.totalCents.present
+          ? data.totalCents.value
+          : this.totalCents,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PurchaseReturn(')
+          ..write('id: $id, ')
+          ..write('docNumber: $docNumber, ')
+          ..write('purchaseId: $purchaseId, ')
+          ..write('supplierId: $supplierId, ')
+          ..write('returnDate: $returnDate, ')
+          ..write('reason: $reason, ')
+          ..write('totalCents: $totalCents, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    docNumber,
+    purchaseId,
+    supplierId,
+    returnDate,
+    reason,
+    totalCents,
+    notes,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PurchaseReturn &&
+          other.id == this.id &&
+          other.docNumber == this.docNumber &&
+          other.purchaseId == this.purchaseId &&
+          other.supplierId == this.supplierId &&
+          other.returnDate == this.returnDate &&
+          other.reason == this.reason &&
+          other.totalCents == this.totalCents &&
+          other.notes == this.notes &&
+          other.createdAt == this.createdAt);
+}
+
+class PurchaseReturnsCompanion extends UpdateCompanion<PurchaseReturn> {
+  final Value<String> id;
+  final Value<String> docNumber;
+  final Value<String> purchaseId;
+  final Value<String> supplierId;
+  final Value<DateTime> returnDate;
+  final Value<String?> reason;
+  final Value<int> totalCents;
+  final Value<String?> notes;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const PurchaseReturnsCompanion({
+    this.id = const Value.absent(),
+    this.docNumber = const Value.absent(),
+    this.purchaseId = const Value.absent(),
+    this.supplierId = const Value.absent(),
+    this.returnDate = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.totalCents = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PurchaseReturnsCompanion.insert({
+    required String id,
+    required String docNumber,
+    required String purchaseId,
+    required String supplierId,
+    this.returnDate = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.totalCents = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       docNumber = Value(docNumber),
+       purchaseId = Value(purchaseId),
+       supplierId = Value(supplierId);
+  static Insertable<PurchaseReturn> custom({
+    Expression<String>? id,
+    Expression<String>? docNumber,
+    Expression<String>? purchaseId,
+    Expression<String>? supplierId,
+    Expression<DateTime>? returnDate,
+    Expression<String>? reason,
+    Expression<int>? totalCents,
+    Expression<String>? notes,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (docNumber != null) 'doc_number': docNumber,
+      if (purchaseId != null) 'purchase_id': purchaseId,
+      if (supplierId != null) 'supplier_id': supplierId,
+      if (returnDate != null) 'return_date': returnDate,
+      if (reason != null) 'reason': reason,
+      if (totalCents != null) 'total_cents': totalCents,
+      if (notes != null) 'notes': notes,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PurchaseReturnsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? docNumber,
+    Value<String>? purchaseId,
+    Value<String>? supplierId,
+    Value<DateTime>? returnDate,
+    Value<String?>? reason,
+    Value<int>? totalCents,
+    Value<String?>? notes,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return PurchaseReturnsCompanion(
+      id: id ?? this.id,
+      docNumber: docNumber ?? this.docNumber,
+      purchaseId: purchaseId ?? this.purchaseId,
+      supplierId: supplierId ?? this.supplierId,
+      returnDate: returnDate ?? this.returnDate,
+      reason: reason ?? this.reason,
+      totalCents: totalCents ?? this.totalCents,
+      notes: notes ?? this.notes,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (docNumber.present) {
+      map['doc_number'] = Variable<String>(docNumber.value);
+    }
+    if (purchaseId.present) {
+      map['purchase_id'] = Variable<String>(purchaseId.value);
+    }
+    if (supplierId.present) {
+      map['supplier_id'] = Variable<String>(supplierId.value);
+    }
+    if (returnDate.present) {
+      map['return_date'] = Variable<DateTime>(returnDate.value);
+    }
+    if (reason.present) {
+      map['reason'] = Variable<String>(reason.value);
+    }
+    if (totalCents.present) {
+      map['total_cents'] = Variable<int>(totalCents.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PurchaseReturnsCompanion(')
+          ..write('id: $id, ')
+          ..write('docNumber: $docNumber, ')
+          ..write('purchaseId: $purchaseId, ')
+          ..write('supplierId: $supplierId, ')
+          ..write('returnDate: $returnDate, ')
+          ..write('reason: $reason, ')
+          ..write('totalCents: $totalCents, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PurchaseReturnItemsTable extends PurchaseReturnItems
+    with TableInfo<$PurchaseReturnItemsTable, PurchaseReturnItem> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PurchaseReturnItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _purchaseReturnIdMeta = const VerificationMeta(
+    'purchaseReturnId',
+  );
+  @override
+  late final GeneratedColumn<String> purchaseReturnId = GeneratedColumn<String>(
+    'purchase_return_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _purchaseItemIdMeta = const VerificationMeta(
+    'purchaseItemId',
+  );
+  @override
+  late final GeneratedColumn<String> purchaseItemId = GeneratedColumn<String>(
+    'purchase_item_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _medicineIdMeta = const VerificationMeta(
+    'medicineId',
+  );
+  @override
+  late final GeneratedColumn<String> medicineId = GeneratedColumn<String>(
+    'medicine_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _batchIdMeta = const VerificationMeta(
+    'batchId',
+  );
+  @override
+  late final GeneratedColumn<String> batchId = GeneratedColumn<String>(
+    'batch_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _quantityMeta = const VerificationMeta(
+    'quantity',
+  );
+  @override
+  late final GeneratedColumn<int> quantity = GeneratedColumn<int>(
+    'quantity',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _rateCentsMeta = const VerificationMeta(
+    'rateCents',
+  );
+  @override
+  late final GeneratedColumn<int> rateCents = GeneratedColumn<int>(
+    'rate_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lineTotalCentsMeta = const VerificationMeta(
+    'lineTotalCents',
+  );
+  @override
+  late final GeneratedColumn<int> lineTotalCents = GeneratedColumn<int>(
+    'line_total_cents',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    purchaseReturnId,
+    purchaseItemId,
+    medicineId,
+    batchId,
+    quantity,
+    rateCents,
+    lineTotalCents,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'purchase_return_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PurchaseReturnItem> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('purchase_return_id')) {
+      context.handle(
+        _purchaseReturnIdMeta,
+        purchaseReturnId.isAcceptableOrUnknown(
+          data['purchase_return_id']!,
+          _purchaseReturnIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_purchaseReturnIdMeta);
+    }
+    if (data.containsKey('purchase_item_id')) {
+      context.handle(
+        _purchaseItemIdMeta,
+        purchaseItemId.isAcceptableOrUnknown(
+          data['purchase_item_id']!,
+          _purchaseItemIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_purchaseItemIdMeta);
+    }
+    if (data.containsKey('medicine_id')) {
+      context.handle(
+        _medicineIdMeta,
+        medicineId.isAcceptableOrUnknown(data['medicine_id']!, _medicineIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_medicineIdMeta);
+    }
+    if (data.containsKey('batch_id')) {
+      context.handle(
+        _batchIdMeta,
+        batchId.isAcceptableOrUnknown(data['batch_id']!, _batchIdMeta),
+      );
+    }
+    if (data.containsKey('quantity')) {
+      context.handle(
+        _quantityMeta,
+        quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_quantityMeta);
+    }
+    if (data.containsKey('rate_cents')) {
+      context.handle(
+        _rateCentsMeta,
+        rateCents.isAcceptableOrUnknown(data['rate_cents']!, _rateCentsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_rateCentsMeta);
+    }
+    if (data.containsKey('line_total_cents')) {
+      context.handle(
+        _lineTotalCentsMeta,
+        lineTotalCents.isAcceptableOrUnknown(
+          data['line_total_cents']!,
+          _lineTotalCentsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_lineTotalCentsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PurchaseReturnItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PurchaseReturnItem(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      purchaseReturnId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}purchase_return_id'],
+      )!,
+      purchaseItemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}purchase_item_id'],
+      )!,
+      medicineId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}medicine_id'],
+      )!,
+      batchId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}batch_id'],
+      ),
+      quantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}quantity'],
+      )!,
+      rateCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rate_cents'],
+      )!,
+      lineTotalCents: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}line_total_cents'],
+      )!,
+    );
+  }
+
+  @override
+  $PurchaseReturnItemsTable createAlias(String alias) {
+    return $PurchaseReturnItemsTable(attachedDatabase, alias);
+  }
+}
+
+class PurchaseReturnItem extends DataClass
+    implements Insertable<PurchaseReturnItem> {
+  final String id;
+  final String purchaseReturnId;
+  final String purchaseItemId;
+  final String medicineId;
+  final String? batchId;
+  final int quantity;
+  final int rateCents;
+  final int lineTotalCents;
+  const PurchaseReturnItem({
+    required this.id,
+    required this.purchaseReturnId,
+    required this.purchaseItemId,
+    required this.medicineId,
+    this.batchId,
+    required this.quantity,
+    required this.rateCents,
+    required this.lineTotalCents,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['purchase_return_id'] = Variable<String>(purchaseReturnId);
+    map['purchase_item_id'] = Variable<String>(purchaseItemId);
+    map['medicine_id'] = Variable<String>(medicineId);
+    if (!nullToAbsent || batchId != null) {
+      map['batch_id'] = Variable<String>(batchId);
+    }
+    map['quantity'] = Variable<int>(quantity);
+    map['rate_cents'] = Variable<int>(rateCents);
+    map['line_total_cents'] = Variable<int>(lineTotalCents);
+    return map;
+  }
+
+  PurchaseReturnItemsCompanion toCompanion(bool nullToAbsent) {
+    return PurchaseReturnItemsCompanion(
+      id: Value(id),
+      purchaseReturnId: Value(purchaseReturnId),
+      purchaseItemId: Value(purchaseItemId),
+      medicineId: Value(medicineId),
+      batchId: batchId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(batchId),
+      quantity: Value(quantity),
+      rateCents: Value(rateCents),
+      lineTotalCents: Value(lineTotalCents),
+    );
+  }
+
+  factory PurchaseReturnItem.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PurchaseReturnItem(
+      id: serializer.fromJson<String>(json['id']),
+      purchaseReturnId: serializer.fromJson<String>(json['purchaseReturnId']),
+      purchaseItemId: serializer.fromJson<String>(json['purchaseItemId']),
+      medicineId: serializer.fromJson<String>(json['medicineId']),
+      batchId: serializer.fromJson<String?>(json['batchId']),
+      quantity: serializer.fromJson<int>(json['quantity']),
+      rateCents: serializer.fromJson<int>(json['rateCents']),
+      lineTotalCents: serializer.fromJson<int>(json['lineTotalCents']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'purchaseReturnId': serializer.toJson<String>(purchaseReturnId),
+      'purchaseItemId': serializer.toJson<String>(purchaseItemId),
+      'medicineId': serializer.toJson<String>(medicineId),
+      'batchId': serializer.toJson<String?>(batchId),
+      'quantity': serializer.toJson<int>(quantity),
+      'rateCents': serializer.toJson<int>(rateCents),
+      'lineTotalCents': serializer.toJson<int>(lineTotalCents),
+    };
+  }
+
+  PurchaseReturnItem copyWith({
+    String? id,
+    String? purchaseReturnId,
+    String? purchaseItemId,
+    String? medicineId,
+    Value<String?> batchId = const Value.absent(),
+    int? quantity,
+    int? rateCents,
+    int? lineTotalCents,
+  }) => PurchaseReturnItem(
+    id: id ?? this.id,
+    purchaseReturnId: purchaseReturnId ?? this.purchaseReturnId,
+    purchaseItemId: purchaseItemId ?? this.purchaseItemId,
+    medicineId: medicineId ?? this.medicineId,
+    batchId: batchId.present ? batchId.value : this.batchId,
+    quantity: quantity ?? this.quantity,
+    rateCents: rateCents ?? this.rateCents,
+    lineTotalCents: lineTotalCents ?? this.lineTotalCents,
+  );
+  PurchaseReturnItem copyWithCompanion(PurchaseReturnItemsCompanion data) {
+    return PurchaseReturnItem(
+      id: data.id.present ? data.id.value : this.id,
+      purchaseReturnId: data.purchaseReturnId.present
+          ? data.purchaseReturnId.value
+          : this.purchaseReturnId,
+      purchaseItemId: data.purchaseItemId.present
+          ? data.purchaseItemId.value
+          : this.purchaseItemId,
+      medicineId: data.medicineId.present
+          ? data.medicineId.value
+          : this.medicineId,
+      batchId: data.batchId.present ? data.batchId.value : this.batchId,
+      quantity: data.quantity.present ? data.quantity.value : this.quantity,
+      rateCents: data.rateCents.present ? data.rateCents.value : this.rateCents,
+      lineTotalCents: data.lineTotalCents.present
+          ? data.lineTotalCents.value
+          : this.lineTotalCents,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PurchaseReturnItem(')
+          ..write('id: $id, ')
+          ..write('purchaseReturnId: $purchaseReturnId, ')
+          ..write('purchaseItemId: $purchaseItemId, ')
+          ..write('medicineId: $medicineId, ')
+          ..write('batchId: $batchId, ')
+          ..write('quantity: $quantity, ')
+          ..write('rateCents: $rateCents, ')
+          ..write('lineTotalCents: $lineTotalCents')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    purchaseReturnId,
+    purchaseItemId,
+    medicineId,
+    batchId,
+    quantity,
+    rateCents,
+    lineTotalCents,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PurchaseReturnItem &&
+          other.id == this.id &&
+          other.purchaseReturnId == this.purchaseReturnId &&
+          other.purchaseItemId == this.purchaseItemId &&
+          other.medicineId == this.medicineId &&
+          other.batchId == this.batchId &&
+          other.quantity == this.quantity &&
+          other.rateCents == this.rateCents &&
+          other.lineTotalCents == this.lineTotalCents);
+}
+
+class PurchaseReturnItemsCompanion extends UpdateCompanion<PurchaseReturnItem> {
+  final Value<String> id;
+  final Value<String> purchaseReturnId;
+  final Value<String> purchaseItemId;
+  final Value<String> medicineId;
+  final Value<String?> batchId;
+  final Value<int> quantity;
+  final Value<int> rateCents;
+  final Value<int> lineTotalCents;
+  final Value<int> rowid;
+  const PurchaseReturnItemsCompanion({
+    this.id = const Value.absent(),
+    this.purchaseReturnId = const Value.absent(),
+    this.purchaseItemId = const Value.absent(),
+    this.medicineId = const Value.absent(),
+    this.batchId = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.rateCents = const Value.absent(),
+    this.lineTotalCents = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PurchaseReturnItemsCompanion.insert({
+    required String id,
+    required String purchaseReturnId,
+    required String purchaseItemId,
+    required String medicineId,
+    this.batchId = const Value.absent(),
+    required int quantity,
+    required int rateCents,
+    required int lineTotalCents,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       purchaseReturnId = Value(purchaseReturnId),
+       purchaseItemId = Value(purchaseItemId),
+       medicineId = Value(medicineId),
+       quantity = Value(quantity),
+       rateCents = Value(rateCents),
+       lineTotalCents = Value(lineTotalCents);
+  static Insertable<PurchaseReturnItem> custom({
+    Expression<String>? id,
+    Expression<String>? purchaseReturnId,
+    Expression<String>? purchaseItemId,
+    Expression<String>? medicineId,
+    Expression<String>? batchId,
+    Expression<int>? quantity,
+    Expression<int>? rateCents,
+    Expression<int>? lineTotalCents,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (purchaseReturnId != null) 'purchase_return_id': purchaseReturnId,
+      if (purchaseItemId != null) 'purchase_item_id': purchaseItemId,
+      if (medicineId != null) 'medicine_id': medicineId,
+      if (batchId != null) 'batch_id': batchId,
+      if (quantity != null) 'quantity': quantity,
+      if (rateCents != null) 'rate_cents': rateCents,
+      if (lineTotalCents != null) 'line_total_cents': lineTotalCents,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PurchaseReturnItemsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? purchaseReturnId,
+    Value<String>? purchaseItemId,
+    Value<String>? medicineId,
+    Value<String?>? batchId,
+    Value<int>? quantity,
+    Value<int>? rateCents,
+    Value<int>? lineTotalCents,
+    Value<int>? rowid,
+  }) {
+    return PurchaseReturnItemsCompanion(
+      id: id ?? this.id,
+      purchaseReturnId: purchaseReturnId ?? this.purchaseReturnId,
+      purchaseItemId: purchaseItemId ?? this.purchaseItemId,
+      medicineId: medicineId ?? this.medicineId,
+      batchId: batchId ?? this.batchId,
+      quantity: quantity ?? this.quantity,
+      rateCents: rateCents ?? this.rateCents,
+      lineTotalCents: lineTotalCents ?? this.lineTotalCents,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (purchaseReturnId.present) {
+      map['purchase_return_id'] = Variable<String>(purchaseReturnId.value);
+    }
+    if (purchaseItemId.present) {
+      map['purchase_item_id'] = Variable<String>(purchaseItemId.value);
+    }
+    if (medicineId.present) {
+      map['medicine_id'] = Variable<String>(medicineId.value);
+    }
+    if (batchId.present) {
+      map['batch_id'] = Variable<String>(batchId.value);
+    }
+    if (quantity.present) {
+      map['quantity'] = Variable<int>(quantity.value);
+    }
+    if (rateCents.present) {
+      map['rate_cents'] = Variable<int>(rateCents.value);
+    }
+    if (lineTotalCents.present) {
+      map['line_total_cents'] = Variable<int>(lineTotalCents.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PurchaseReturnItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('purchaseReturnId: $purchaseReturnId, ')
+          ..write('purchaseItemId: $purchaseItemId, ')
+          ..write('medicineId: $medicineId, ')
+          ..write('batchId: $batchId, ')
+          ..write('quantity: $quantity, ')
+          ..write('rateCents: $rateCents, ')
+          ..write('lineTotalCents: $lineTotalCents, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -6505,6 +10550,16 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SupplierPaymentsTable supplierPayments = $SupplierPaymentsTable(
     this,
   );
+  late final $PurchasesTable purchases = $PurchasesTable(this);
+  late final $PurchaseItemsTable purchaseItems = $PurchaseItemsTable(this);
+  late final $PurchaseOrdersTable purchaseOrders = $PurchaseOrdersTable(this);
+  late final $PurchaseOrderItemsTable purchaseOrderItems =
+      $PurchaseOrderItemsTable(this);
+  late final $PurchaseReturnsTable purchaseReturns = $PurchaseReturnsTable(
+    this,
+  );
+  late final $PurchaseReturnItemsTable purchaseReturnItems =
+      $PurchaseReturnItemsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -6522,6 +10577,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     stockCountLines,
     suppliers,
     supplierPayments,
+    purchases,
+    purchaseItems,
+    purchaseOrders,
+    purchaseOrderItems,
+    purchaseReturns,
+    purchaseReturnItems,
   ];
 }
 
@@ -7332,6 +11393,8 @@ typedef $$SalesTableCreateCompanionBuilder =
       required String id,
       Value<String?> customerId,
       required int totalCents,
+      Value<int> subtotalCents,
+      Value<int> discountCents,
       Value<DateTime> saleDate,
       Value<DateTime> createdAt,
       Value<int> rowid,
@@ -7341,6 +11404,8 @@ typedef $$SalesTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String?> customerId,
       Value<int> totalCents,
+      Value<int> subtotalCents,
+      Value<int> discountCents,
       Value<DateTime> saleDate,
       Value<DateTime> createdAt,
       Value<int> rowid,
@@ -7366,6 +11431,16 @@ class $$SalesTableFilterComposer extends Composer<_$AppDatabase, $SalesTable> {
 
   ColumnFilters<int> get totalCents => $composableBuilder(
     column: $table.totalCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get subtotalCents => $composableBuilder(
+    column: $table.subtotalCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get discountCents => $composableBuilder(
+    column: $table.discountCents,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7404,6 +11479,16 @@ class $$SalesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get subtotalCents => $composableBuilder(
+    column: $table.subtotalCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get discountCents => $composableBuilder(
+    column: $table.discountCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get saleDate => $composableBuilder(
     column: $table.saleDate,
     builder: (column) => ColumnOrderings(column),
@@ -7434,6 +11519,16 @@ class $$SalesTableAnnotationComposer
 
   GeneratedColumn<int> get totalCents => $composableBuilder(
     column: $table.totalCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get subtotalCents => $composableBuilder(
+    column: $table.subtotalCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get discountCents => $composableBuilder(
+    column: $table.discountCents,
     builder: (column) => column,
   );
 
@@ -7475,6 +11570,8 @@ class $$SalesTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String?> customerId = const Value.absent(),
                 Value<int> totalCents = const Value.absent(),
+                Value<int> subtotalCents = const Value.absent(),
+                Value<int> discountCents = const Value.absent(),
                 Value<DateTime> saleDate = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -7482,6 +11579,8 @@ class $$SalesTableTableManager
                 id: id,
                 customerId: customerId,
                 totalCents: totalCents,
+                subtotalCents: subtotalCents,
+                discountCents: discountCents,
                 saleDate: saleDate,
                 createdAt: createdAt,
                 rowid: rowid,
@@ -7491,6 +11590,8 @@ class $$SalesTableTableManager
                 required String id,
                 Value<String?> customerId = const Value.absent(),
                 required int totalCents,
+                Value<int> subtotalCents = const Value.absent(),
+                Value<int> discountCents = const Value.absent(),
                 Value<DateTime> saleDate = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -7498,6 +11599,8 @@ class $$SalesTableTableManager
                 id: id,
                 customerId: customerId,
                 totalCents: totalCents,
+                subtotalCents: subtotalCents,
+                discountCents: discountCents,
                 saleDate: saleDate,
                 createdAt: createdAt,
                 rowid: rowid,
@@ -9880,6 +13983,1999 @@ typedef $$SupplierPaymentsTableProcessedTableManager =
       SupplierPayment,
       PrefetchHooks Function()
     >;
+typedef $$PurchasesTableCreateCompanionBuilder =
+    PurchasesCompanion Function({
+      required String id,
+      required String docNumber,
+      required String supplierId,
+      Value<String?> purchaseOrderId,
+      Value<String?> invoiceNo,
+      Value<DateTime> invoiceDate,
+      Value<DateTime?> dueDate,
+      Value<int> subtotalCents,
+      Value<int> discountCents,
+      Value<int> taxCents,
+      Value<int> roundOffCents,
+      Value<int> totalCents,
+      Value<int> paidCents,
+      Value<String?> attachmentPath,
+      Value<String?> notes,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$PurchasesTableUpdateCompanionBuilder =
+    PurchasesCompanion Function({
+      Value<String> id,
+      Value<String> docNumber,
+      Value<String> supplierId,
+      Value<String?> purchaseOrderId,
+      Value<String?> invoiceNo,
+      Value<DateTime> invoiceDate,
+      Value<DateTime?> dueDate,
+      Value<int> subtotalCents,
+      Value<int> discountCents,
+      Value<int> taxCents,
+      Value<int> roundOffCents,
+      Value<int> totalCents,
+      Value<int> paidCents,
+      Value<String?> attachmentPath,
+      Value<String?> notes,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$PurchasesTableFilterComposer
+    extends Composer<_$AppDatabase, $PurchasesTable> {
+  $$PurchasesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get docNumber => $composableBuilder(
+    column: $table.docNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get supplierId => $composableBuilder(
+    column: $table.supplierId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get purchaseOrderId => $composableBuilder(
+    column: $table.purchaseOrderId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get invoiceNo => $composableBuilder(
+    column: $table.invoiceNo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get invoiceDate => $composableBuilder(
+    column: $table.invoiceDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dueDate => $composableBuilder(
+    column: $table.dueDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get subtotalCents => $composableBuilder(
+    column: $table.subtotalCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get discountCents => $composableBuilder(
+    column: $table.discountCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get taxCents => $composableBuilder(
+    column: $table.taxCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get roundOffCents => $composableBuilder(
+    column: $table.roundOffCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totalCents => $composableBuilder(
+    column: $table.totalCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get paidCents => $composableBuilder(
+    column: $table.paidCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get attachmentPath => $composableBuilder(
+    column: $table.attachmentPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PurchasesTableOrderingComposer
+    extends Composer<_$AppDatabase, $PurchasesTable> {
+  $$PurchasesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get docNumber => $composableBuilder(
+    column: $table.docNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get supplierId => $composableBuilder(
+    column: $table.supplierId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get purchaseOrderId => $composableBuilder(
+    column: $table.purchaseOrderId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get invoiceNo => $composableBuilder(
+    column: $table.invoiceNo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get invoiceDate => $composableBuilder(
+    column: $table.invoiceDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dueDate => $composableBuilder(
+    column: $table.dueDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get subtotalCents => $composableBuilder(
+    column: $table.subtotalCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get discountCents => $composableBuilder(
+    column: $table.discountCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get taxCents => $composableBuilder(
+    column: $table.taxCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get roundOffCents => $composableBuilder(
+    column: $table.roundOffCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totalCents => $composableBuilder(
+    column: $table.totalCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get paidCents => $composableBuilder(
+    column: $table.paidCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get attachmentPath => $composableBuilder(
+    column: $table.attachmentPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PurchasesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PurchasesTable> {
+  $$PurchasesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get docNumber =>
+      $composableBuilder(column: $table.docNumber, builder: (column) => column);
+
+  GeneratedColumn<String> get supplierId => $composableBuilder(
+    column: $table.supplierId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get purchaseOrderId => $composableBuilder(
+    column: $table.purchaseOrderId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get invoiceNo =>
+      $composableBuilder(column: $table.invoiceNo, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get invoiceDate => $composableBuilder(
+    column: $table.invoiceDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get dueDate =>
+      $composableBuilder(column: $table.dueDate, builder: (column) => column);
+
+  GeneratedColumn<int> get subtotalCents => $composableBuilder(
+    column: $table.subtotalCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get discountCents => $composableBuilder(
+    column: $table.discountCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get taxCents =>
+      $composableBuilder(column: $table.taxCents, builder: (column) => column);
+
+  GeneratedColumn<int> get roundOffCents => $composableBuilder(
+    column: $table.roundOffCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get totalCents => $composableBuilder(
+    column: $table.totalCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get paidCents =>
+      $composableBuilder(column: $table.paidCents, builder: (column) => column);
+
+  GeneratedColumn<String> get attachmentPath => $composableBuilder(
+    column: $table.attachmentPath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$PurchasesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PurchasesTable,
+          Purchase,
+          $$PurchasesTableFilterComposer,
+          $$PurchasesTableOrderingComposer,
+          $$PurchasesTableAnnotationComposer,
+          $$PurchasesTableCreateCompanionBuilder,
+          $$PurchasesTableUpdateCompanionBuilder,
+          (Purchase, BaseReferences<_$AppDatabase, $PurchasesTable, Purchase>),
+          Purchase,
+          PrefetchHooks Function()
+        > {
+  $$PurchasesTableTableManager(_$AppDatabase db, $PurchasesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PurchasesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PurchasesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PurchasesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> docNumber = const Value.absent(),
+                Value<String> supplierId = const Value.absent(),
+                Value<String?> purchaseOrderId = const Value.absent(),
+                Value<String?> invoiceNo = const Value.absent(),
+                Value<DateTime> invoiceDate = const Value.absent(),
+                Value<DateTime?> dueDate = const Value.absent(),
+                Value<int> subtotalCents = const Value.absent(),
+                Value<int> discountCents = const Value.absent(),
+                Value<int> taxCents = const Value.absent(),
+                Value<int> roundOffCents = const Value.absent(),
+                Value<int> totalCents = const Value.absent(),
+                Value<int> paidCents = const Value.absent(),
+                Value<String?> attachmentPath = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PurchasesCompanion(
+                id: id,
+                docNumber: docNumber,
+                supplierId: supplierId,
+                purchaseOrderId: purchaseOrderId,
+                invoiceNo: invoiceNo,
+                invoiceDate: invoiceDate,
+                dueDate: dueDate,
+                subtotalCents: subtotalCents,
+                discountCents: discountCents,
+                taxCents: taxCents,
+                roundOffCents: roundOffCents,
+                totalCents: totalCents,
+                paidCents: paidCents,
+                attachmentPath: attachmentPath,
+                notes: notes,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String docNumber,
+                required String supplierId,
+                Value<String?> purchaseOrderId = const Value.absent(),
+                Value<String?> invoiceNo = const Value.absent(),
+                Value<DateTime> invoiceDate = const Value.absent(),
+                Value<DateTime?> dueDate = const Value.absent(),
+                Value<int> subtotalCents = const Value.absent(),
+                Value<int> discountCents = const Value.absent(),
+                Value<int> taxCents = const Value.absent(),
+                Value<int> roundOffCents = const Value.absent(),
+                Value<int> totalCents = const Value.absent(),
+                Value<int> paidCents = const Value.absent(),
+                Value<String?> attachmentPath = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PurchasesCompanion.insert(
+                id: id,
+                docNumber: docNumber,
+                supplierId: supplierId,
+                purchaseOrderId: purchaseOrderId,
+                invoiceNo: invoiceNo,
+                invoiceDate: invoiceDate,
+                dueDate: dueDate,
+                subtotalCents: subtotalCents,
+                discountCents: discountCents,
+                taxCents: taxCents,
+                roundOffCents: roundOffCents,
+                totalCents: totalCents,
+                paidCents: paidCents,
+                attachmentPath: attachmentPath,
+                notes: notes,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PurchasesTable, Purchase>(table),
+                  BaseReferences<_$AppDatabase, $PurchasesTable, Purchase>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PurchasesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PurchasesTable,
+      Purchase,
+      $$PurchasesTableFilterComposer,
+      $$PurchasesTableOrderingComposer,
+      $$PurchasesTableAnnotationComposer,
+      $$PurchasesTableCreateCompanionBuilder,
+      $$PurchasesTableUpdateCompanionBuilder,
+      (Purchase, BaseReferences<_$AppDatabase, $PurchasesTable, Purchase>),
+      Purchase,
+      PrefetchHooks Function()
+    >;
+typedef $$PurchaseItemsTableCreateCompanionBuilder =
+    PurchaseItemsCompanion Function({
+      required String id,
+      required String purchaseId,
+      required String medicineId,
+      Value<String?> batchId,
+      required String batchNumber,
+      Value<DateTime?> manufacturingDate,
+      Value<DateTime?> expiryDate,
+      required int quantity,
+      Value<int> freeQuantity,
+      required int rateCents,
+      Value<int> discountCents,
+      required int gstRate,
+      Value<int> taxCents,
+      required int lineTotalCents,
+      Value<int> rowid,
+    });
+typedef $$PurchaseItemsTableUpdateCompanionBuilder =
+    PurchaseItemsCompanion Function({
+      Value<String> id,
+      Value<String> purchaseId,
+      Value<String> medicineId,
+      Value<String?> batchId,
+      Value<String> batchNumber,
+      Value<DateTime?> manufacturingDate,
+      Value<DateTime?> expiryDate,
+      Value<int> quantity,
+      Value<int> freeQuantity,
+      Value<int> rateCents,
+      Value<int> discountCents,
+      Value<int> gstRate,
+      Value<int> taxCents,
+      Value<int> lineTotalCents,
+      Value<int> rowid,
+    });
+
+class $$PurchaseItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $PurchaseItemsTable> {
+  $$PurchaseItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get purchaseId => $composableBuilder(
+    column: $table.purchaseId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get medicineId => $composableBuilder(
+    column: $table.medicineId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get batchId => $composableBuilder(
+    column: $table.batchId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get batchNumber => $composableBuilder(
+    column: $table.batchNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get manufacturingDate => $composableBuilder(
+    column: $table.manufacturingDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get expiryDate => $composableBuilder(
+    column: $table.expiryDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get freeQuantity => $composableBuilder(
+    column: $table.freeQuantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rateCents => $composableBuilder(
+    column: $table.rateCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get discountCents => $composableBuilder(
+    column: $table.discountCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get gstRate => $composableBuilder(
+    column: $table.gstRate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get taxCents => $composableBuilder(
+    column: $table.taxCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lineTotalCents => $composableBuilder(
+    column: $table.lineTotalCents,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PurchaseItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PurchaseItemsTable> {
+  $$PurchaseItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get purchaseId => $composableBuilder(
+    column: $table.purchaseId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get medicineId => $composableBuilder(
+    column: $table.medicineId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get batchId => $composableBuilder(
+    column: $table.batchId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get batchNumber => $composableBuilder(
+    column: $table.batchNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get manufacturingDate => $composableBuilder(
+    column: $table.manufacturingDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get expiryDate => $composableBuilder(
+    column: $table.expiryDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get freeQuantity => $composableBuilder(
+    column: $table.freeQuantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rateCents => $composableBuilder(
+    column: $table.rateCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get discountCents => $composableBuilder(
+    column: $table.discountCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get gstRate => $composableBuilder(
+    column: $table.gstRate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get taxCents => $composableBuilder(
+    column: $table.taxCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lineTotalCents => $composableBuilder(
+    column: $table.lineTotalCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PurchaseItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PurchaseItemsTable> {
+  $$PurchaseItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get purchaseId => $composableBuilder(
+    column: $table.purchaseId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get medicineId => $composableBuilder(
+    column: $table.medicineId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get batchId =>
+      $composableBuilder(column: $table.batchId, builder: (column) => column);
+
+  GeneratedColumn<String> get batchNumber => $composableBuilder(
+    column: $table.batchNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get manufacturingDate => $composableBuilder(
+    column: $table.manufacturingDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get expiryDate => $composableBuilder(
+    column: $table.expiryDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get quantity =>
+      $composableBuilder(column: $table.quantity, builder: (column) => column);
+
+  GeneratedColumn<int> get freeQuantity => $composableBuilder(
+    column: $table.freeQuantity,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get rateCents =>
+      $composableBuilder(column: $table.rateCents, builder: (column) => column);
+
+  GeneratedColumn<int> get discountCents => $composableBuilder(
+    column: $table.discountCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get gstRate =>
+      $composableBuilder(column: $table.gstRate, builder: (column) => column);
+
+  GeneratedColumn<int> get taxCents =>
+      $composableBuilder(column: $table.taxCents, builder: (column) => column);
+
+  GeneratedColumn<int> get lineTotalCents => $composableBuilder(
+    column: $table.lineTotalCents,
+    builder: (column) => column,
+  );
+}
+
+class $$PurchaseItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PurchaseItemsTable,
+          PurchaseItem,
+          $$PurchaseItemsTableFilterComposer,
+          $$PurchaseItemsTableOrderingComposer,
+          $$PurchaseItemsTableAnnotationComposer,
+          $$PurchaseItemsTableCreateCompanionBuilder,
+          $$PurchaseItemsTableUpdateCompanionBuilder,
+          (
+            PurchaseItem,
+            BaseReferences<_$AppDatabase, $PurchaseItemsTable, PurchaseItem>,
+          ),
+          PurchaseItem,
+          PrefetchHooks Function()
+        > {
+  $$PurchaseItemsTableTableManager(_$AppDatabase db, $PurchaseItemsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PurchaseItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PurchaseItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PurchaseItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> purchaseId = const Value.absent(),
+                Value<String> medicineId = const Value.absent(),
+                Value<String?> batchId = const Value.absent(),
+                Value<String> batchNumber = const Value.absent(),
+                Value<DateTime?> manufacturingDate = const Value.absent(),
+                Value<DateTime?> expiryDate = const Value.absent(),
+                Value<int> quantity = const Value.absent(),
+                Value<int> freeQuantity = const Value.absent(),
+                Value<int> rateCents = const Value.absent(),
+                Value<int> discountCents = const Value.absent(),
+                Value<int> gstRate = const Value.absent(),
+                Value<int> taxCents = const Value.absent(),
+                Value<int> lineTotalCents = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PurchaseItemsCompanion(
+                id: id,
+                purchaseId: purchaseId,
+                medicineId: medicineId,
+                batchId: batchId,
+                batchNumber: batchNumber,
+                manufacturingDate: manufacturingDate,
+                expiryDate: expiryDate,
+                quantity: quantity,
+                freeQuantity: freeQuantity,
+                rateCents: rateCents,
+                discountCents: discountCents,
+                gstRate: gstRate,
+                taxCents: taxCents,
+                lineTotalCents: lineTotalCents,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String purchaseId,
+                required String medicineId,
+                Value<String?> batchId = const Value.absent(),
+                required String batchNumber,
+                Value<DateTime?> manufacturingDate = const Value.absent(),
+                Value<DateTime?> expiryDate = const Value.absent(),
+                required int quantity,
+                Value<int> freeQuantity = const Value.absent(),
+                required int rateCents,
+                Value<int> discountCents = const Value.absent(),
+                required int gstRate,
+                Value<int> taxCents = const Value.absent(),
+                required int lineTotalCents,
+                Value<int> rowid = const Value.absent(),
+              }) => PurchaseItemsCompanion.insert(
+                id: id,
+                purchaseId: purchaseId,
+                medicineId: medicineId,
+                batchId: batchId,
+                batchNumber: batchNumber,
+                manufacturingDate: manufacturingDate,
+                expiryDate: expiryDate,
+                quantity: quantity,
+                freeQuantity: freeQuantity,
+                rateCents: rateCents,
+                discountCents: discountCents,
+                gstRate: gstRate,
+                taxCents: taxCents,
+                lineTotalCents: lineTotalCents,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PurchaseItemsTable, PurchaseItem>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $PurchaseItemsTable,
+                    PurchaseItem
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PurchaseItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PurchaseItemsTable,
+      PurchaseItem,
+      $$PurchaseItemsTableFilterComposer,
+      $$PurchaseItemsTableOrderingComposer,
+      $$PurchaseItemsTableAnnotationComposer,
+      $$PurchaseItemsTableCreateCompanionBuilder,
+      $$PurchaseItemsTableUpdateCompanionBuilder,
+      (
+        PurchaseItem,
+        BaseReferences<_$AppDatabase, $PurchaseItemsTable, PurchaseItem>,
+      ),
+      PurchaseItem,
+      PrefetchHooks Function()
+    >;
+typedef $$PurchaseOrdersTableCreateCompanionBuilder =
+    PurchaseOrdersCompanion Function({
+      required String id,
+      required String docNumber,
+      required String supplierId,
+      Value<DateTime> orderDate,
+      Value<DateTime?> expectedDate,
+      Value<String> status,
+      Value<String?> notes,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$PurchaseOrdersTableUpdateCompanionBuilder =
+    PurchaseOrdersCompanion Function({
+      Value<String> id,
+      Value<String> docNumber,
+      Value<String> supplierId,
+      Value<DateTime> orderDate,
+      Value<DateTime?> expectedDate,
+      Value<String> status,
+      Value<String?> notes,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$PurchaseOrdersTableFilterComposer
+    extends Composer<_$AppDatabase, $PurchaseOrdersTable> {
+  $$PurchaseOrdersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get docNumber => $composableBuilder(
+    column: $table.docNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get supplierId => $composableBuilder(
+    column: $table.supplierId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get orderDate => $composableBuilder(
+    column: $table.orderDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get expectedDate => $composableBuilder(
+    column: $table.expectedDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PurchaseOrdersTableOrderingComposer
+    extends Composer<_$AppDatabase, $PurchaseOrdersTable> {
+  $$PurchaseOrdersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get docNumber => $composableBuilder(
+    column: $table.docNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get supplierId => $composableBuilder(
+    column: $table.supplierId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get orderDate => $composableBuilder(
+    column: $table.orderDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get expectedDate => $composableBuilder(
+    column: $table.expectedDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PurchaseOrdersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PurchaseOrdersTable> {
+  $$PurchaseOrdersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get docNumber =>
+      $composableBuilder(column: $table.docNumber, builder: (column) => column);
+
+  GeneratedColumn<String> get supplierId => $composableBuilder(
+    column: $table.supplierId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get orderDate =>
+      $composableBuilder(column: $table.orderDate, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get expectedDate => $composableBuilder(
+    column: $table.expectedDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$PurchaseOrdersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PurchaseOrdersTable,
+          PurchaseOrder,
+          $$PurchaseOrdersTableFilterComposer,
+          $$PurchaseOrdersTableOrderingComposer,
+          $$PurchaseOrdersTableAnnotationComposer,
+          $$PurchaseOrdersTableCreateCompanionBuilder,
+          $$PurchaseOrdersTableUpdateCompanionBuilder,
+          (
+            PurchaseOrder,
+            BaseReferences<_$AppDatabase, $PurchaseOrdersTable, PurchaseOrder>,
+          ),
+          PurchaseOrder,
+          PrefetchHooks Function()
+        > {
+  $$PurchaseOrdersTableTableManager(
+    _$AppDatabase db,
+    $PurchaseOrdersTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PurchaseOrdersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PurchaseOrdersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PurchaseOrdersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> docNumber = const Value.absent(),
+                Value<String> supplierId = const Value.absent(),
+                Value<DateTime> orderDate = const Value.absent(),
+                Value<DateTime?> expectedDate = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PurchaseOrdersCompanion(
+                id: id,
+                docNumber: docNumber,
+                supplierId: supplierId,
+                orderDate: orderDate,
+                expectedDate: expectedDate,
+                status: status,
+                notes: notes,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String docNumber,
+                required String supplierId,
+                Value<DateTime> orderDate = const Value.absent(),
+                Value<DateTime?> expectedDate = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PurchaseOrdersCompanion.insert(
+                id: id,
+                docNumber: docNumber,
+                supplierId: supplierId,
+                orderDate: orderDate,
+                expectedDate: expectedDate,
+                status: status,
+                notes: notes,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PurchaseOrdersTable, PurchaseOrder>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $PurchaseOrdersTable,
+                    PurchaseOrder
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PurchaseOrdersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PurchaseOrdersTable,
+      PurchaseOrder,
+      $$PurchaseOrdersTableFilterComposer,
+      $$PurchaseOrdersTableOrderingComposer,
+      $$PurchaseOrdersTableAnnotationComposer,
+      $$PurchaseOrdersTableCreateCompanionBuilder,
+      $$PurchaseOrdersTableUpdateCompanionBuilder,
+      (
+        PurchaseOrder,
+        BaseReferences<_$AppDatabase, $PurchaseOrdersTable, PurchaseOrder>,
+      ),
+      PurchaseOrder,
+      PrefetchHooks Function()
+    >;
+typedef $$PurchaseOrderItemsTableCreateCompanionBuilder =
+    PurchaseOrderItemsCompanion Function({
+      required String id,
+      required String purchaseOrderId,
+      required String medicineId,
+      required int quantity,
+      Value<int> receivedQuantity,
+      Value<int?> rateCents,
+      Value<int?> gstRate,
+      Value<int> rowid,
+    });
+typedef $$PurchaseOrderItemsTableUpdateCompanionBuilder =
+    PurchaseOrderItemsCompanion Function({
+      Value<String> id,
+      Value<String> purchaseOrderId,
+      Value<String> medicineId,
+      Value<int> quantity,
+      Value<int> receivedQuantity,
+      Value<int?> rateCents,
+      Value<int?> gstRate,
+      Value<int> rowid,
+    });
+
+class $$PurchaseOrderItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $PurchaseOrderItemsTable> {
+  $$PurchaseOrderItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get purchaseOrderId => $composableBuilder(
+    column: $table.purchaseOrderId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get medicineId => $composableBuilder(
+    column: $table.medicineId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get receivedQuantity => $composableBuilder(
+    column: $table.receivedQuantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rateCents => $composableBuilder(
+    column: $table.rateCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get gstRate => $composableBuilder(
+    column: $table.gstRate,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PurchaseOrderItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PurchaseOrderItemsTable> {
+  $$PurchaseOrderItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get purchaseOrderId => $composableBuilder(
+    column: $table.purchaseOrderId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get medicineId => $composableBuilder(
+    column: $table.medicineId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get receivedQuantity => $composableBuilder(
+    column: $table.receivedQuantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rateCents => $composableBuilder(
+    column: $table.rateCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get gstRate => $composableBuilder(
+    column: $table.gstRate,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PurchaseOrderItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PurchaseOrderItemsTable> {
+  $$PurchaseOrderItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get purchaseOrderId => $composableBuilder(
+    column: $table.purchaseOrderId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get medicineId => $composableBuilder(
+    column: $table.medicineId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get quantity =>
+      $composableBuilder(column: $table.quantity, builder: (column) => column);
+
+  GeneratedColumn<int> get receivedQuantity => $composableBuilder(
+    column: $table.receivedQuantity,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get rateCents =>
+      $composableBuilder(column: $table.rateCents, builder: (column) => column);
+
+  GeneratedColumn<int> get gstRate =>
+      $composableBuilder(column: $table.gstRate, builder: (column) => column);
+}
+
+class $$PurchaseOrderItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PurchaseOrderItemsTable,
+          PurchaseOrderItem,
+          $$PurchaseOrderItemsTableFilterComposer,
+          $$PurchaseOrderItemsTableOrderingComposer,
+          $$PurchaseOrderItemsTableAnnotationComposer,
+          $$PurchaseOrderItemsTableCreateCompanionBuilder,
+          $$PurchaseOrderItemsTableUpdateCompanionBuilder,
+          (
+            PurchaseOrderItem,
+            BaseReferences<
+              _$AppDatabase,
+              $PurchaseOrderItemsTable,
+              PurchaseOrderItem
+            >,
+          ),
+          PurchaseOrderItem,
+          PrefetchHooks Function()
+        > {
+  $$PurchaseOrderItemsTableTableManager(
+    _$AppDatabase db,
+    $PurchaseOrderItemsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PurchaseOrderItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PurchaseOrderItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PurchaseOrderItemsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> purchaseOrderId = const Value.absent(),
+                Value<String> medicineId = const Value.absent(),
+                Value<int> quantity = const Value.absent(),
+                Value<int> receivedQuantity = const Value.absent(),
+                Value<int?> rateCents = const Value.absent(),
+                Value<int?> gstRate = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PurchaseOrderItemsCompanion(
+                id: id,
+                purchaseOrderId: purchaseOrderId,
+                medicineId: medicineId,
+                quantity: quantity,
+                receivedQuantity: receivedQuantity,
+                rateCents: rateCents,
+                gstRate: gstRate,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String purchaseOrderId,
+                required String medicineId,
+                required int quantity,
+                Value<int> receivedQuantity = const Value.absent(),
+                Value<int?> rateCents = const Value.absent(),
+                Value<int?> gstRate = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PurchaseOrderItemsCompanion.insert(
+                id: id,
+                purchaseOrderId: purchaseOrderId,
+                medicineId: medicineId,
+                quantity: quantity,
+                receivedQuantity: receivedQuantity,
+                rateCents: rateCents,
+                gstRate: gstRate,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PurchaseOrderItemsTable, PurchaseOrderItem>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $PurchaseOrderItemsTable,
+                    PurchaseOrderItem
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PurchaseOrderItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PurchaseOrderItemsTable,
+      PurchaseOrderItem,
+      $$PurchaseOrderItemsTableFilterComposer,
+      $$PurchaseOrderItemsTableOrderingComposer,
+      $$PurchaseOrderItemsTableAnnotationComposer,
+      $$PurchaseOrderItemsTableCreateCompanionBuilder,
+      $$PurchaseOrderItemsTableUpdateCompanionBuilder,
+      (
+        PurchaseOrderItem,
+        BaseReferences<
+          _$AppDatabase,
+          $PurchaseOrderItemsTable,
+          PurchaseOrderItem
+        >,
+      ),
+      PurchaseOrderItem,
+      PrefetchHooks Function()
+    >;
+typedef $$PurchaseReturnsTableCreateCompanionBuilder =
+    PurchaseReturnsCompanion Function({
+      required String id,
+      required String docNumber,
+      required String purchaseId,
+      required String supplierId,
+      Value<DateTime> returnDate,
+      Value<String?> reason,
+      Value<int> totalCents,
+      Value<String?> notes,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+typedef $$PurchaseReturnsTableUpdateCompanionBuilder =
+    PurchaseReturnsCompanion Function({
+      Value<String> id,
+      Value<String> docNumber,
+      Value<String> purchaseId,
+      Value<String> supplierId,
+      Value<DateTime> returnDate,
+      Value<String?> reason,
+      Value<int> totalCents,
+      Value<String?> notes,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$PurchaseReturnsTableFilterComposer
+    extends Composer<_$AppDatabase, $PurchaseReturnsTable> {
+  $$PurchaseReturnsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get docNumber => $composableBuilder(
+    column: $table.docNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get purchaseId => $composableBuilder(
+    column: $table.purchaseId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get supplierId => $composableBuilder(
+    column: $table.supplierId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get returnDate => $composableBuilder(
+    column: $table.returnDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totalCents => $composableBuilder(
+    column: $table.totalCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PurchaseReturnsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PurchaseReturnsTable> {
+  $$PurchaseReturnsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get docNumber => $composableBuilder(
+    column: $table.docNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get purchaseId => $composableBuilder(
+    column: $table.purchaseId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get supplierId => $composableBuilder(
+    column: $table.supplierId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get returnDate => $composableBuilder(
+    column: $table.returnDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totalCents => $composableBuilder(
+    column: $table.totalCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PurchaseReturnsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PurchaseReturnsTable> {
+  $$PurchaseReturnsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get docNumber =>
+      $composableBuilder(column: $table.docNumber, builder: (column) => column);
+
+  GeneratedColumn<String> get purchaseId => $composableBuilder(
+    column: $table.purchaseId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get supplierId => $composableBuilder(
+    column: $table.supplierId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get returnDate => $composableBuilder(
+    column: $table.returnDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get reason =>
+      $composableBuilder(column: $table.reason, builder: (column) => column);
+
+  GeneratedColumn<int> get totalCents => $composableBuilder(
+    column: $table.totalCents,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$PurchaseReturnsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PurchaseReturnsTable,
+          PurchaseReturn,
+          $$PurchaseReturnsTableFilterComposer,
+          $$PurchaseReturnsTableOrderingComposer,
+          $$PurchaseReturnsTableAnnotationComposer,
+          $$PurchaseReturnsTableCreateCompanionBuilder,
+          $$PurchaseReturnsTableUpdateCompanionBuilder,
+          (
+            PurchaseReturn,
+            BaseReferences<
+              _$AppDatabase,
+              $PurchaseReturnsTable,
+              PurchaseReturn
+            >,
+          ),
+          PurchaseReturn,
+          PrefetchHooks Function()
+        > {
+  $$PurchaseReturnsTableTableManager(
+    _$AppDatabase db,
+    $PurchaseReturnsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PurchaseReturnsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PurchaseReturnsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PurchaseReturnsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> docNumber = const Value.absent(),
+                Value<String> purchaseId = const Value.absent(),
+                Value<String> supplierId = const Value.absent(),
+                Value<DateTime> returnDate = const Value.absent(),
+                Value<String?> reason = const Value.absent(),
+                Value<int> totalCents = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PurchaseReturnsCompanion(
+                id: id,
+                docNumber: docNumber,
+                purchaseId: purchaseId,
+                supplierId: supplierId,
+                returnDate: returnDate,
+                reason: reason,
+                totalCents: totalCents,
+                notes: notes,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String docNumber,
+                required String purchaseId,
+                required String supplierId,
+                Value<DateTime> returnDate = const Value.absent(),
+                Value<String?> reason = const Value.absent(),
+                Value<int> totalCents = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PurchaseReturnsCompanion.insert(
+                id: id,
+                docNumber: docNumber,
+                purchaseId: purchaseId,
+                supplierId: supplierId,
+                returnDate: returnDate,
+                reason: reason,
+                totalCents: totalCents,
+                notes: notes,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PurchaseReturnsTable, PurchaseReturn>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $PurchaseReturnsTable,
+                    PurchaseReturn
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PurchaseReturnsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PurchaseReturnsTable,
+      PurchaseReturn,
+      $$PurchaseReturnsTableFilterComposer,
+      $$PurchaseReturnsTableOrderingComposer,
+      $$PurchaseReturnsTableAnnotationComposer,
+      $$PurchaseReturnsTableCreateCompanionBuilder,
+      $$PurchaseReturnsTableUpdateCompanionBuilder,
+      (
+        PurchaseReturn,
+        BaseReferences<_$AppDatabase, $PurchaseReturnsTable, PurchaseReturn>,
+      ),
+      PurchaseReturn,
+      PrefetchHooks Function()
+    >;
+typedef $$PurchaseReturnItemsTableCreateCompanionBuilder =
+    PurchaseReturnItemsCompanion Function({
+      required String id,
+      required String purchaseReturnId,
+      required String purchaseItemId,
+      required String medicineId,
+      Value<String?> batchId,
+      required int quantity,
+      required int rateCents,
+      required int lineTotalCents,
+      Value<int> rowid,
+    });
+typedef $$PurchaseReturnItemsTableUpdateCompanionBuilder =
+    PurchaseReturnItemsCompanion Function({
+      Value<String> id,
+      Value<String> purchaseReturnId,
+      Value<String> purchaseItemId,
+      Value<String> medicineId,
+      Value<String?> batchId,
+      Value<int> quantity,
+      Value<int> rateCents,
+      Value<int> lineTotalCents,
+      Value<int> rowid,
+    });
+
+class $$PurchaseReturnItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $PurchaseReturnItemsTable> {
+  $$PurchaseReturnItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get purchaseReturnId => $composableBuilder(
+    column: $table.purchaseReturnId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get purchaseItemId => $composableBuilder(
+    column: $table.purchaseItemId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get medicineId => $composableBuilder(
+    column: $table.medicineId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get batchId => $composableBuilder(
+    column: $table.batchId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rateCents => $composableBuilder(
+    column: $table.rateCents,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lineTotalCents => $composableBuilder(
+    column: $table.lineTotalCents,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PurchaseReturnItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PurchaseReturnItemsTable> {
+  $$PurchaseReturnItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get purchaseReturnId => $composableBuilder(
+    column: $table.purchaseReturnId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get purchaseItemId => $composableBuilder(
+    column: $table.purchaseItemId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get medicineId => $composableBuilder(
+    column: $table.medicineId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get batchId => $composableBuilder(
+    column: $table.batchId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rateCents => $composableBuilder(
+    column: $table.rateCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lineTotalCents => $composableBuilder(
+    column: $table.lineTotalCents,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PurchaseReturnItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PurchaseReturnItemsTable> {
+  $$PurchaseReturnItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get purchaseReturnId => $composableBuilder(
+    column: $table.purchaseReturnId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get purchaseItemId => $composableBuilder(
+    column: $table.purchaseItemId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get medicineId => $composableBuilder(
+    column: $table.medicineId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get batchId =>
+      $composableBuilder(column: $table.batchId, builder: (column) => column);
+
+  GeneratedColumn<int> get quantity =>
+      $composableBuilder(column: $table.quantity, builder: (column) => column);
+
+  GeneratedColumn<int> get rateCents =>
+      $composableBuilder(column: $table.rateCents, builder: (column) => column);
+
+  GeneratedColumn<int> get lineTotalCents => $composableBuilder(
+    column: $table.lineTotalCents,
+    builder: (column) => column,
+  );
+}
+
+class $$PurchaseReturnItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PurchaseReturnItemsTable,
+          PurchaseReturnItem,
+          $$PurchaseReturnItemsTableFilterComposer,
+          $$PurchaseReturnItemsTableOrderingComposer,
+          $$PurchaseReturnItemsTableAnnotationComposer,
+          $$PurchaseReturnItemsTableCreateCompanionBuilder,
+          $$PurchaseReturnItemsTableUpdateCompanionBuilder,
+          (
+            PurchaseReturnItem,
+            BaseReferences<
+              _$AppDatabase,
+              $PurchaseReturnItemsTable,
+              PurchaseReturnItem
+            >,
+          ),
+          PurchaseReturnItem,
+          PrefetchHooks Function()
+        > {
+  $$PurchaseReturnItemsTableTableManager(
+    _$AppDatabase db,
+    $PurchaseReturnItemsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PurchaseReturnItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PurchaseReturnItemsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$PurchaseReturnItemsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> purchaseReturnId = const Value.absent(),
+                Value<String> purchaseItemId = const Value.absent(),
+                Value<String> medicineId = const Value.absent(),
+                Value<String?> batchId = const Value.absent(),
+                Value<int> quantity = const Value.absent(),
+                Value<int> rateCents = const Value.absent(),
+                Value<int> lineTotalCents = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PurchaseReturnItemsCompanion(
+                id: id,
+                purchaseReturnId: purchaseReturnId,
+                purchaseItemId: purchaseItemId,
+                medicineId: medicineId,
+                batchId: batchId,
+                quantity: quantity,
+                rateCents: rateCents,
+                lineTotalCents: lineTotalCents,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String purchaseReturnId,
+                required String purchaseItemId,
+                required String medicineId,
+                Value<String?> batchId = const Value.absent(),
+                required int quantity,
+                required int rateCents,
+                required int lineTotalCents,
+                Value<int> rowid = const Value.absent(),
+              }) => PurchaseReturnItemsCompanion.insert(
+                id: id,
+                purchaseReturnId: purchaseReturnId,
+                purchaseItemId: purchaseItemId,
+                medicineId: medicineId,
+                batchId: batchId,
+                quantity: quantity,
+                rateCents: rateCents,
+                lineTotalCents: lineTotalCents,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PurchaseReturnItemsTable, PurchaseReturnItem>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $PurchaseReturnItemsTable,
+                    PurchaseReturnItem
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PurchaseReturnItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PurchaseReturnItemsTable,
+      PurchaseReturnItem,
+      $$PurchaseReturnItemsTableFilterComposer,
+      $$PurchaseReturnItemsTableOrderingComposer,
+      $$PurchaseReturnItemsTableAnnotationComposer,
+      $$PurchaseReturnItemsTableCreateCompanionBuilder,
+      $$PurchaseReturnItemsTableUpdateCompanionBuilder,
+      (
+        PurchaseReturnItem,
+        BaseReferences<
+          _$AppDatabase,
+          $PurchaseReturnItemsTable,
+          PurchaseReturnItem
+        >,
+      ),
+      PurchaseReturnItem,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -9908,4 +16004,16 @@ class $AppDatabaseManager {
       $$SuppliersTableTableManager(_db, _db.suppliers);
   $$SupplierPaymentsTableTableManager get supplierPayments =>
       $$SupplierPaymentsTableTableManager(_db, _db.supplierPayments);
+  $$PurchasesTableTableManager get purchases =>
+      $$PurchasesTableTableManager(_db, _db.purchases);
+  $$PurchaseItemsTableTableManager get purchaseItems =>
+      $$PurchaseItemsTableTableManager(_db, _db.purchaseItems);
+  $$PurchaseOrdersTableTableManager get purchaseOrders =>
+      $$PurchaseOrdersTableTableManager(_db, _db.purchaseOrders);
+  $$PurchaseOrderItemsTableTableManager get purchaseOrderItems =>
+      $$PurchaseOrderItemsTableTableManager(_db, _db.purchaseOrderItems);
+  $$PurchaseReturnsTableTableManager get purchaseReturns =>
+      $$PurchaseReturnsTableTableManager(_db, _db.purchaseReturns);
+  $$PurchaseReturnItemsTableTableManager get purchaseReturnItems =>
+      $$PurchaseReturnItemsTableTableManager(_db, _db.purchaseReturnItems);
 }

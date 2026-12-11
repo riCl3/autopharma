@@ -9,6 +9,8 @@ import 'package:autopharma/features/inventory/ui/inventory_page.dart';
 import 'package:autopharma/features/inventory/ui/stock_count_screen.dart';
 import 'package:autopharma/features/inventory/ui/medicine_form_screen.dart';
 import 'package:autopharma/features/inventory/ui/medicine_list_screen.dart';
+import 'package:autopharma/features/purchases/ui/purchase_detail_screen.dart';
+import 'package:autopharma/features/purchases/ui/purchase_entry_screen.dart';
 import 'package:autopharma/features/purchases/ui/purchases_page.dart';
 import 'package:autopharma/features/reports/ui/reports_page.dart';
 import 'package:autopharma/features/sales/ui/pos_screen.dart';
@@ -86,6 +88,18 @@ final GoRouter appRouter = GoRouter(
         GoRoute(
           path: '/purchases',
           builder: (context, state) => const PurchasesPage(),
+          routes: [
+            GoRoute(
+              path: 'new',
+              builder: (context, state) => const PurchaseEntryScreen(),
+            ),
+            GoRoute(
+              path: ':id',
+              builder: (context, state) => PurchaseDetailScreen(
+                purchaseId: state.pathParameters['id']!,
+              ),
+            ),
+          ],
         ),
         GoRoute(
           path: '/suppliers',

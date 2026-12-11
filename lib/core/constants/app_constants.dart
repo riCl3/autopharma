@@ -24,4 +24,8 @@ class AppConstants {
 
   // Currency
   static const String defaultCurrency = 'INR';
+
+  // Billing discount guard (plan A3 interim; settings UI arrives later).
+  static const int maxDiscountPercent = 15;
+  static const String managerOverrideCode = '1234';
 }

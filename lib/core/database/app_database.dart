@@ -16,6 +16,9 @@ import 'tables/stock_movements.dart';
 import 'tables/stock_counts.dart';
 import 'tables/suppliers.dart';
 import 'tables/supplier_payments.dart';
+import 'tables/purchases.dart';
+import 'tables/purchase_orders.dart';
+import 'tables/purchase_returns.dart';
 
 part 'app_database.g.dart';
 
@@ -34,6 +37,12 @@ part 'app_database.g.dart';
     StockCountLines,
     Suppliers,
     SupplierPayments,
+    Purchases,
+    PurchaseItems,
+    PurchaseOrders,
+    PurchaseOrderItems,
+    PurchaseReturns,
+    PurchaseReturnItems,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -43,7 +52,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.custom(super.executor);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -116,6 +125,23 @@ class AppDatabase extends _$AppDatabase {
         await customStatement(
           'CREATE INDEX IF NOT EXISTS idx_suppliers_phone '
           'ON suppliers (phone)',
+        );
+      }
+      if (from < 8) {
+        // Purchases, purchase orders, purchase returns (P4) and the
+        // billing-discount columns on sales.
+        await _createTableIfMissing(m, purchases);
+        await _createTableIfMissing(m, purchaseItems);
+        await _createTableIfMissing(m, purchaseOrders);
+        await _createTableIfMissing(m, purchaseOrderItems);
+        await _createTableIfMissing(m, purchaseReturns);
+        await _createTableIfMissing(m, purchaseReturnItems);
+        await _addColumnIfMissing(m, sales, sales.subtotalCents);
+        await _addColumnIfMissing(m, sales, sales.discountCents);
+        // Backfill: pre-discount sales had subtotal == total.
+        await customStatement(
+          'UPDATE sales SET subtotal_cents = total_cents '
+          'WHERE subtotal_cents = 0',
         );
       }
     },

@@ -13,19 +13,31 @@ Future<void> showBatchFormDialog(
   BuildContext context, {
   required List<Medicine> medicines,
   InventoryBatchData? existing,
+  String? initialMedicineId,
 }) {
   return showDialog<void>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => _BatchFormDialog(medicines: medicines, existing: existing),
+    builder: (_) => _BatchFormDialog(
+      medicines: medicines,
+      existing: existing,
+      initialMedicineId: initialMedicineId,
+    ),
   );
 }
 
 class _BatchFormDialog extends ConsumerStatefulWidget {
-  const _BatchFormDialog({required this.medicines, this.existing});
+  const _BatchFormDialog({
+    required this.medicines,
+    this.existing,
+    this.initialMedicineId,
+  });
 
   final List<Medicine> medicines;
   final InventoryBatchData? existing;
+
+  /// Preselects the medicine (e.g. decoded from a scanned QR/barcode).
+  final String? initialMedicineId;
 
   @override
   ConsumerState<_BatchFormDialog> createState() => _BatchFormDialogState();
@@ -64,6 +76,9 @@ class _BatchFormDialogState extends ConsumerState<_BatchFormDialog> {
       }
       _manufacturingDate = existing.manufacturingDate;
       _expiryDate = existing.expiryDate;
+    } else if (widget.initialMedicineId != null &&
+        widget.medicines.any((m) => m.id == widget.initialMedicineId)) {
+      _medicineId = widget.initialMedicineId;
     } else if (widget.medicines.isNotEmpty) {
       _medicineId = widget.medicines.first.id;
     }

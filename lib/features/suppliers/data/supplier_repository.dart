@@ -169,12 +169,22 @@ class SupplierRepositoryImpl implements SupplierRepository {
       0,
       (sum, p) => sum + p.amountCents,
     );
-    // Purchases (P4) and purchase returns (P4) plug in here.
+    final purchases = await (_db.select(
+      _db.purchases,
+    )..where((p) => p.supplierId.equals(supplierId))).get();
+    final purchasesCents = purchases.fold<int>(
+      0,
+      (sum, p) => sum + p.totalCents,
+    );
+    final returns = await (_db.select(
+      _db.purchaseReturns,
+    )..where((r) => r.supplierId.equals(supplierId))).get();
+    final returnsCents = returns.fold<int>(0, (sum, r) => sum + r.totalCents);
     return SupplierBalance(
       openingCents: supplier.openingBalanceCents,
-      purchasesCents: 0,
+      purchasesCents: purchasesCents,
       paymentsCents: paymentsCents,
-      returnsCents: 0,
+      returnsCents: returnsCents,
       creditLimitCents: supplier.creditLimitCents,
     );
   }

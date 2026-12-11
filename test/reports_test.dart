@@ -96,6 +96,8 @@ ReportsData _sampleData() {
       id: 's1',
       customerId: 'c1',
       totalCents: 1500,
+      subtotalCents: 1500,
+      discountCents: 0,
       saleDate: DateTime(2026, 12, 10, 10),
       createdAt: _now,
     ),
@@ -103,6 +105,8 @@ ReportsData _sampleData() {
     Sale(
       id: 's2',
       totalCents: 900,
+      subtotalCents: 900,
+      discountCents: 0,
       saleDate: DateTime(2026, 12, 9, 19),
       createdAt: _now,
     ),
@@ -110,6 +114,8 @@ ReportsData _sampleData() {
     Sale(
       id: 's3',
       totalCents: 99999,
+      subtotalCents: 99999,
+      discountCents: 0,
       saleDate: _now.subtract(const Duration(days: 200)),
       createdAt: _now,
     ),
@@ -146,9 +152,7 @@ ReportsData _sampleData() {
     sales: sales,
     saleItems: items,
     inventoryItems: inventoryItems,
-    customers: [
-      Customer(id: 'c1', name: 'Asha Rao', createdAt: _now),
-    ],
+    customers: [Customer(id: 'c1', name: 'Asha Rao', createdAt: _now)],
     adjustments: [
       StockAdjustment(
         id: 'a1',
@@ -230,9 +234,7 @@ void main() {
       final data = buildReportsData(
         sales: salesAfterFirst,
         saleItems: items,
-        inventoryItems: await InventoryRepositoryImpl(
-          db,
-        ).getInventoryItems(),
+        inventoryItems: await InventoryRepositoryImpl(db).getInventoryItems(),
         customers: await db.select(db.customers).get(),
         adjustments: const [],
       );
@@ -255,17 +257,11 @@ void main() {
       expect(yesterday.orders, 1);
       expect(yesterday.units, 1);
       // The 200-days-ago sale must not leak into any aggregate.
-      expect(
-        data.daily.fold<int>(0, (sum, p) => sum + p.cents),
-        2400,
-      );
+      expect(data.daily.fold<int>(0, (sum, p) => sum + p.cents), 2400);
     });
 
     test('weekday and time-of-day buckets sum to window revenue/orders', () {
-      expect(
-        data.weekdayCents.fold<int>(0, (sum, v) => sum + v),
-        2400,
-      );
+      expect(data.weekdayCents.fold<int>(0, (sum, v) => sum + v), 2400);
       expect(
         [for (final b in data.timeOfDay) b.count],
         [1, 0, 1, 0], // Morning, Afternoon, Evening, Night

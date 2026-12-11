@@ -92,6 +92,24 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
                 if (_sale!.customerId != null)
                   Text('Customer: ${_sale!.customerId}'),
                 const SizedBox(height: 12),
+                if (_sale!.discountCents > 0) ...[
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Subtotal'),
+                      Text(CurrencyUtils.format(_sale!.subtotalCents)),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Discount'),
+                      Text('-${CurrencyUtils.format(_sale!.discountCents)}'),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                ],
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [

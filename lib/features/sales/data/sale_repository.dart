@@ -16,8 +16,10 @@ class SaleRepositoryImpl implements SaleRepository {
   SaleRepositoryImpl(this._db);
 
   @override
-  Future<List<Sale>> getAll() =>
-      _db.select(_db.sales).get().then((list) => list..sort((a, b) => b.saleDate.compareTo(a.saleDate)));
+  Future<List<Sale>> getAll() => _db
+      .select(_db.sales)
+      .get()
+      .then((list) => list..sort((a, b) => b.saleDate.compareTo(a.saleDate)));
 
   @override
   Future<Sale?> getById(String id) =>
@@ -34,5 +36,6 @@ class SaleRepositoryImpl implements SaleRepository {
   Future<void> insertSale(Sale sale) => _db.into(_db.sales).insert(sale);
 
   @override
-  Future<void> insertItems(List<SaleItem> items) => Future.wait(items.map(_db.into(_db.saleItems).insert));
+  Future<void> insertItems(List<SaleItem> items) =>
+      Future.wait(items.map(_db.into(_db.saleItems).insert));
 }

@@ -5,6 +5,8 @@ class Sales extends Table {
   TextColumn get id => text()();
   TextColumn get customerId => text().nullable()();
   IntColumn get totalCents => integer()();
+  IntColumn get subtotalCents => integer().withDefault(const Constant(0))();
+  IntColumn get discountCents => integer().withDefault(const Constant(0))();
   DateTimeColumn get saleDate =>
       dateTime().clientDefault(() => DateTime.now())();
   DateTimeColumn get createdAt =>

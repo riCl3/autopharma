@@ -57,6 +57,8 @@ DashboardViewState _sampleView() {
         Sale(
           id: 's1',
           totalCents: 4200,
+          subtotalCents: 4200,
+          discountCents: 0,
           saleDate: now,
           createdAt: now,
         ),

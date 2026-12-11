@@ -17,8 +17,7 @@ class Suppliers extends Table {
   IntColumn get creditLimitCents => integer().nullable()();
 
   /// Standard payment terms in days (informational until P4 due dates).
-  IntColumn get paymentTermsDays =>
-      integer().withDefault(const Constant(30))();
+  IntColumn get paymentTermsDays => integer().withDefault(const Constant(30))();
 
   /// Amount owed to the supplier when the profile was created, in paise.
   IntColumn get openingBalanceCents =>
