@@ -104,6 +104,14 @@ void main() {
       expect(results.first.id, '1');
     });
 
+    test('fuzzywuzzy tolerates common misspellings', () {
+      expect(MedicineSearch.search('amoxycilin', medicines).first.id, '2');
+      expect(MedicineSearch.search('omperazole', medicines).first.id, '4');
+      expect(MedicineSearch.search('metformn', medicines).first.id, '3');
+      expect(MedicineSearch.search('calpl', medicines).first.id, '1');
+      expect(MedicineSearch.search('paracitamol', medicines).first.id, '1');
+    });
+
     test('no match returns empty', () {
       expect(MedicineSearch.search('zzzzqq', medicines), isEmpty);
     });

@@ -332,6 +332,12 @@ void main() {
             totalCents: 999,
             subtotalCents: 999,
             discountCents: 0,
+            taxableCents: 0,
+            taxCents: 0,
+            roundOffCents: 0,
+            paidCents: 0,
+            dueCents: 0,
+            status: 'completed',
             saleDate: now,
             createdAt: now,
           ),
@@ -376,5 +382,135 @@ void main() {
     expect(sale.totalCents, 999);
     expect(sale.subtotalCents, 999);
     expect(sale.discountCents, 0);
+  });
+
+  test('v8 database gains P5 sales expansion without data loss', () async {
+    final dir = await Directory.systemTemp.createTemp('autopharma_mig_v9_');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/v8.db');
+    final now = DateTime(2026, 1, 5);
+
+    var db = AppDatabase.custom(NativeDatabase(file));
+    await db
+        .into(db.medicines)
+        .insert(
+          Medicine(
+            id: 'p5-med',
+            name: 'P5 Med',
+            hsnCode: '30049099',
+            gstRate: 12,
+            mrpCents: 600,
+            sellPriceCents: 500,
+            stock: 4,
+            minStockLevel: 1,
+            prescriptionRequired: false,
+            isActive: true,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    await db
+        .into(db.sales)
+        .insert(
+          Sale(
+            id: 'p5-sale',
+            totalCents: 500,
+            subtotalCents: 500,
+            discountCents: 0,
+            taxableCents: 0,
+            taxCents: 0,
+            roundOffCents: 0,
+            paidCents: 0,
+            dueCents: 0,
+            status: 'completed',
+            saleDate: now,
+            createdAt: now,
+          ),
+        );
+    await db
+        .into(db.saleItems)
+        .insert(
+          SaleItem(
+            id: 0,
+            saleId: 'p5-sale',
+            medicineId: 'p5-med',
+            quantity: 1,
+            unitPriceCents: 500,
+            subtotalCents: 500,
+            discountCents: 0,
+            discountPercent: 0,
+            taxableCents: 0,
+            taxCents: 0,
+            lineTotalCents: 500,
+          ),
+        );
+    // Simulate the v8 schema.
+    for (final table in [
+      'held_bills',
+      'sale_return_items',
+      'sale_returns',
+      'payments',
+    ]) {
+      await db.customStatement('DROP TABLE IF EXISTS $table');
+    }
+    for (final column in [
+      'invoice_no',
+      'taxable_cents',
+      'tax_cents',
+      'round_off_cents',
+      'paid_cents',
+      'due_cents',
+      'status',
+      'cashier',
+      'notes',
+    ]) {
+      await db.customStatement('ALTER TABLE sales DROP COLUMN $column');
+    }
+    for (final column in [
+      'batch_id',
+      'medicine_name',
+      'hsn_code',
+      'gst_rate',
+      'mrp_cents',
+      'discount_cents',
+      'discount_percent',
+      'taxable_cents',
+      'tax_cents',
+      'line_total_cents',
+      'cost_cents',
+    ]) {
+      await db.customStatement('ALTER TABLE sale_items DROP COLUMN $column');
+    }
+    await db.customStatement('PRAGMA user_version = 8');
+    await db.close();
+
+    db = AppDatabase.custom(NativeDatabase(file));
+    addTearDown(db.close);
+
+    final tables = await db
+        .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .get()
+        .then((rows) => rows.map((r) => r.read<String>('name')).toSet());
+    expect(
+      tables,
+      containsAll(<String>[
+        'payments',
+        'sale_returns',
+        'sale_return_items',
+        'held_bills',
+      ]),
+    );
+
+    final sale = await db.select(db.sales).getSingle();
+    expect(sale.invoiceNo, startsWith('INV/BACKFILL-'));
+    expect(sale.paidCents, 500);
+    expect(sale.dueCents, 0);
+    expect(sale.status, 'completed');
+
+    final item = await db.select(db.saleItems).getSingle();
+    expect(item.medicineName, 'P5 Med');
+    expect(item.hsnCode, '30049099');
+    expect(item.gstRate, 12);
+    expect(item.lineTotalCents, 500);
   });
 }

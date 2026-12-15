@@ -1,7 +1,22 @@
-import 'dart:typed_data';
-
+import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+
+/// Loads the bundled Inter font as the PDF theme font so ₹ and other
+/// Unicode text render (built-in Helvetica cannot). Falls back to the
+/// default font when the asset is unavailable (e.g. plain unit tests).
+Future<pw.ThemeData?> loadPdfTheme() async {
+  try {
+    final regular = await rootBundle.load('assets/fonts/inter-400.ttf');
+    final bold = await rootBundle.load('assets/fonts/inter-700.ttf');
+    return pw.ThemeData.withFont(
+      base: pw.Font.ttf(regular),
+      bold: pw.Font.ttf(bold),
+    );
+  } catch (_) {
+    return null;
+  }
+}
 
 /// Builds simple tabular PDF reports (plan F4/A5): A4 by default, or a
 /// thermal-width page when [thermalWidthMm] is given.
@@ -17,7 +32,8 @@ class PdfReportBuilder {
     bool landscape = false,
     double? thermalWidthMm,
   }) async {
-    final doc = pw.Document(title: title);
+    final theme = await loadPdfTheme();
+    final doc = pw.Document(title: title, theme: theme);
     final pageFormat = thermalWidthMm != null
         ? PdfPageFormat(
             thermalWidthMm * PdfPageFormat.mm,
@@ -31,7 +47,7 @@ class PdfReportBuilder {
       return pw.Padding(
         padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3),
         child: pw.Text(
-          value?.toString() ?? '',
+          (value?.toString() ?? '').replaceAll('₹', 'Rs. '),
           style: pw.TextStyle(
             fontSize: header ? 10 : 9,
             fontWeight: header ? pw.FontWeight.bold : null,

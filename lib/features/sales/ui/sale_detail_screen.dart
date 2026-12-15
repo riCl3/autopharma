@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:autopharma/core/database/app_database.dart';
+import 'package:autopharma/core/reporting/export_service.dart';
+import 'package:autopharma/core/theme/app_tokens.dart';
 import 'package:autopharma/core/utils/currency_utils.dart';
-import 'package:autopharma/core/widgets/app_scaffold.dart';
+import 'package:autopharma/core/utils/date_utils.dart' as dates;
+import 'package:autopharma/core/widgets/app_button.dart';
 import 'package:autopharma/core/widgets/app_card.dart';
-import 'package:autopharma/features/inventory/domain/medicine_notifier.dart';
+import 'package:autopharma/core/widgets/app_scaffold.dart';
+import 'package:autopharma/features/sales/data/sale_repository.dart';
 import 'package:autopharma/features/sales/domain/sale_notifier.dart';
+import 'package:autopharma/features/sales/invoice_pdf.dart';
+import 'package:autopharma/features/sales/ui/sale_return_dialog.dart';
 
-/// Sale detail: header + line items with medicine names. Basis for the invoice.
+/// Sale detail / invoice view (plan SA6/SA7): snapshot lines, GST totals,
+/// payments, print (A4 + thermal), return and cancel actions.
 class SaleDetailScreen extends ConsumerStatefulWidget {
   final String saleId;
 
@@ -20,8 +27,9 @@ class SaleDetailScreen extends ConsumerStatefulWidget {
 class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
   Sale? _sale;
   List<SaleItem> _items = [];
-  Map<String, Medicine> _medMap = {};
+  List<Payment> _payments = [];
   bool _loading = true;
+  bool _busy = false;
 
   @override
   void initState() {
@@ -30,44 +38,145 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
   }
 
   Future<void> _load() async {
-    final saleAsync = ref.read(saleNotifierProvider);
-    _sale = saleAsync.maybeWhen(
-      data: (s) {
-        for (final s2 in s.sales) {
-          if (s2.id == widget.saleId) return s2;
-        }
-        return null;
-      },
-      orElse: () => null,
+    final repo = ref.read(saleRepositoryProvider);
+    final sale = await repo.getById(widget.saleId);
+    final items = sale == null
+        ? <SaleItem>[]
+        : await repo.getItems(widget.saleId);
+    final payments = sale == null
+        ? <Payment>[]
+        : await repo.getPayments(widget.saleId);
+    if (!mounted) return;
+    setState(() {
+      _sale = sale;
+      _items = items;
+      _payments = payments;
+      _loading = false;
+    });
+  }
+
+  Future<void> _print({double? thermalWidthMm}) async {
+    final sale = _sale;
+    if (sale == null) return;
+    setState(() => _busy = true);
+    try {
+      final bytes = await buildInvoicePdf(
+        sale: sale,
+        items: _items,
+        payments: _payments,
+        thermalWidthMm: thermalWidthMm,
+      );
+      await const ExportService().printPdf(
+        bytes,
+        name: sale.invoiceNo ?? 'invoice',
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _savePdf() async {
+    final sale = _sale;
+    if (sale == null) return;
+    setState(() => _busy = true);
+    try {
+      final bytes = await buildInvoicePdf(
+        sale: sale,
+        items: _items,
+        payments: _payments,
+      );
+      final file = await const ExportService().writePdf(
+        fileName: sale.invoiceNo ?? 'invoice',
+        bytes: bytes,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Saved to ${file.path}')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _cancelSale() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Cancel this sale?'),
+        content: const Text(
+          'Stock will be restored to its batches and the sale marked '
+          'cancelled. This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Keep sale'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Cancel sale'),
+          ),
+        ],
+      ),
     );
-    final saleRepo = ref.read(saleRepositoryProvider);
-    _items = await saleRepo.getItems(widget.saleId);
-    final medsAsync = ref.read(medicineNotifierProvider);
-    final meds = medsAsync.maybeWhen(
-      data: (m) => m,
-      orElse: () => <Medicine>[],
+    if (confirmed != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(saleNotifierProvider.notifier).cancelSale(widget.saleId);
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Sale cancelled')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _moneyRow(String label, int cents, {bool bold = false}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontWeight: bold ? FontWeight.bold : FontWeight.w500,
+            ),
+          ),
+          Text(
+            CurrencyUtils.format(cents),
+            style: TextStyle(
+              fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+              fontSize: bold ? 16 : 13,
+            ),
+          ),
+        ],
+      ),
     );
-    _medMap = {for (final m in meds) m.id: m};
-    if (mounted) setState(() => _loading = false);
   }
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
     if (_loading) {
       return const AppScaffold(
         title: 'Sale Detail',
         body: Center(child: CircularProgressIndicator()),
       );
     }
-    if (_sale == null) {
-      return AppScaffold(
+    final sale = _sale;
+    if (sale == null) {
+      return const AppScaffold(
         title: 'Sale Detail',
-        body: const Center(child: Text('Sale not found')),
+        body: Center(child: Text('Sale not found')),
       );
     }
+    final completed = sale.status == 'completed';
 
     return AppScaffold(
-      title: 'Sale Detail',
+      title: sale.invoiceNo ?? 'Sale Detail',
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -78,54 +187,39 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
                 Row(
                   children: [
                     Text(
-                      'Sale ${_sale!.id.substring(0, 8)}',
+                      sale.invoiceNo ?? 'Sale',
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
                     const Spacer(),
                     Text(
-                      saleDate(_sale!.saleDate),
-                      style: const TextStyle(color: Colors.grey),
+                      dates.DateUtils.displayTime(sale.saleDate),
+                      style: TextStyle(color: tokens.textMuted),
                     ),
                   ],
                 ),
+                const SizedBox(height: 8),
+                Text('Status: ${sale.status}'),
+                if (sale.customerId != null)
+                  Text('Customer: ${sale.customerId}'),
                 const SizedBox(height: 12),
-                if (_sale!.customerId != null)
-                  Text('Customer: ${_sale!.customerId}'),
-                const SizedBox(height: 12),
-                if (_sale!.discountCents > 0) ...[
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('Subtotal'),
-                      Text(CurrencyUtils.format(_sale!.subtotalCents)),
-                    ],
+                _moneyRow('Subtotal', sale.subtotalCents),
+                if (sale.discountCents > 0)
+                  _moneyRow('Discount', -sale.discountCents),
+                _moneyRow('Taxable', sale.taxableCents),
+                _moneyRow('GST', sale.taxCents),
+                if (sale.roundOffCents != 0)
+                  _moneyRow('Round off', sale.roundOffCents),
+                _moneyRow('Total', sale.totalCents, bold: true),
+                const Divider(height: 20),
+                _moneyRow('Paid', sale.paidCents),
+                if (sale.dueCents > 0) _moneyRow('Due', sale.dueCents),
+                if (_payments.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Payments: ${_payments.map((p) => '${SalePaymentModes.label(p.mode)} ${CurrencyUtils.format(p.amountCents)}').join(' · ')}',
+                    style: TextStyle(fontSize: 12, color: tokens.textSecondary),
                   ),
-                  const SizedBox(height: 4),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('Discount'),
-                      Text('-${CurrencyUtils.format(_sale!.discountCents)}'),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
                 ],
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'Total',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    Text(
-                      CurrencyUtils.format(_sale!.totalCents),
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
-                ),
               ],
             ),
           ),
@@ -136,16 +230,17 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
             const Center(child: Text('No items'))
           else
             ..._items.map((item) {
-              final med = _medMap[item.medicineId];
               return Card(
                 margin: const EdgeInsets.only(bottom: 8),
                 child: ListTile(
                   title: Text(
-                    med?.name ?? 'Unknown medicine',
+                    item.medicineName ?? item.medicineId,
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
-                    'SKU: ${med?.sku ?? '-'}  •  ${CurrencyUtils.format(item.unitPriceCents)} each',
+                    'HSN ${item.hsnCode ?? '-'} · GST ${item.gstRate ?? 0}% · '
+                    '${CurrencyUtils.format(item.unitPriceCents)} each'
+                    '${item.discountCents > 0 ? ' · disc ${CurrencyUtils.format(item.discountCents)}' : ''}',
                   ),
                   trailing: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -156,7 +251,7 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                       Text(
-                        CurrencyUtils.format(item.subtotalCents),
+                        CurrencyUtils.format(item.lineTotalCents),
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ],
@@ -164,16 +259,59 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
                 ),
               );
             }),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              AppButton(
+                text: _busy ? 'Working…' : 'Print A4',
+                icon: Icons.print_outlined,
+                onPressed: _busy ? null : () => _print(),
+              ),
+              AppButton(
+                text: 'Thermal 80mm',
+                icon: Icons.receipt_long_outlined,
+                outlined: true,
+                onPressed: _busy ? null : () => _print(thermalWidthMm: 80),
+              ),
+              AppButton(
+                text: 'Save PDF',
+                icon: Icons.picture_as_pdf_outlined,
+                outlined: true,
+                onPressed: _busy ? null : _savePdf,
+              ),
+            ],
+          ),
+          if (completed) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                AppButton(
+                  text: 'Return items',
+                  icon: Icons.assignment_return_outlined,
+                  outlined: true,
+                  onPressed: _busy
+                      ? null
+                      : () async {
+                          await showSaleReturnDialog(context, saleId: sale.id);
+                          await _load();
+                        },
+                ),
+                AppButton(
+                  text: 'Cancel sale',
+                  icon: Icons.cancel_outlined,
+                  outlined: true,
+                  onPressed: _busy ? null : _cancelSale,
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 16),
         ],
       ),
     );
-  }
-
-  String saleDate(DateTime d) {
-    final now = DateTime.now();
-    final diff = now.difference(d).inDays;
-    if (diff == 0) return 'Today';
-    if (diff == 1) return 'Yesterday';
-    return '${d.month}/${d.day}/${d.year}';
   }
 }

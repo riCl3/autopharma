@@ -90,6 +90,19 @@ void main() {
     expect(find.textContaining('Over credit limit'), findsWidgets);
   });
 
+  testWidgets('/purchases reaches list, entry and detail', (tester) async {
+    await pumpApp(tester);
+    appRouter.go('/purchases');
+    await tester.pumpAndSettle();
+    expect(find.text('Purchases'), findsWidgets);
+    expect(find.text('Pending payments'), findsOneWidget);
+
+    appRouter.go('/purchases/new');
+    await tester.pumpAndSettle();
+    expect(find.text('New Purchase'), findsWidgets);
+    expect(find.text('Add item'), findsOneWidget);
+  });
+
   testWidgets('/customers reaches the customer list', (tester) async {
     await pumpApp(tester);
     appRouter.go('/customers');

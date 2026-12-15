@@ -1,12 +1,19 @@
+import 'package:fuzzywuzzy/fuzzywuzzy.dart' as fw;
+
 import 'package:autopharma/core/database/app_database.dart';
 
 /// Fuzzy ("elastic") medicine search (used by POS, purchase entry and the
 /// master list): tokenised scoring over name / brand / generic / strength /
-/// SKU / barcode / category. Exact and prefix hits rank highest, then
-/// substring and per-token prefix matches, then edit-distance-1 token
-/// matches so small typos still find the medicine.
+/// SKU / barcode / category, with typo tolerance from the `fuzzywuzzy`
+/// library (weighted Levenshtein ratios), so misspellings like
+/// "paracetmol" or "amoxycilin" still find the medicine. Exact and prefix
+/// hits rank highest, then substring matches, then fuzzy token matches.
 class MedicineSearch {
   MedicineSearch._();
+
+  /// Minimum fuzzywuzzy weighted ratio (0–100) for a token to count as a
+  /// fuzzy match against a field token.
+  static const int fuzzyThreshold = 80;
 
   /// Returns medicines matching [query], best matches first.
   /// Empty query returns [medicines] unchanged (active-filtered by caller).
@@ -46,6 +53,17 @@ class MedicineSearch {
     if (name.startsWith(rawQuery)) score += 300;
     if (name.contains(rawQuery)) score += 200;
 
+    // Whole-query fuzzy match against the medicine name (typo tolerance
+    // for single-name searches, e.g. "paracetmol").
+    if (tokens.length == 1) {
+      final nameRatio = fw.weightedRatio(rawQuery, name);
+      if (nameRatio >= fuzzyThreshold) score += nameRatio;
+      final brandRatio = (medicine.brandName ?? '').isEmpty
+          ? 0
+          : fw.weightedRatio(rawQuery, medicine.brandName!.toLowerCase());
+      if (brandRatio >= fuzzyThreshold) score += brandRatio;
+    }
+
     for (final token in tokens) {
       var best = 0;
       for (final field in fields) {
@@ -55,8 +73,10 @@ class MedicineSearch {
           best = best < 60 ? 60 : best;
         } else if (field.contains(token)) {
           best = best < 40 ? 40 : best;
-        } else if (_tokenFuzzy(token, field)) {
-          best = best < 15 ? 15 : best;
+        } else if (token.length >= 3) {
+          // Library fuzzy match: tolerates misspellings.
+          final ratio = fw.weightedRatio(token, field);
+          if (ratio >= fuzzyThreshold && ratio > best) best = ratio;
         }
       }
       if (best == 0) return 0; // every token must match somewhere
@@ -83,39 +103,5 @@ class MedicineSearch {
       }
     }
     return tokens;
-  }
-
-  /// True when [token] fuzzily matches a field token: edit distance ≤ 1
-  /// for tokens of length ≥ 4 (one typo), or token is a subsequence.
-  static bool _tokenFuzzy(String token, String fieldToken) {
-    if (token.length < 3) return false;
-    if (fieldToken.length >= 4 && _editDistance(token, fieldToken) <= 1) {
-      return true;
-    }
-    // Subsequence: letters of token appear in order inside the field token.
-    var i = 0;
-    for (var j = 0; j < fieldToken.length && i < token.length; j++) {
-      if (fieldToken[j] == token[i]) i++;
-    }
-    return i == token.length && token.length >= 4;
-  }
-
-  static int _editDistance(String a, String b) {
-    if (a == b) return 0;
-    final m = a.length, n = b.length;
-    if ((m - n).abs() > 1) return 2;
-    var prev = List<int>.generate(n + 1, (i) => i);
-    for (var i = 1; i <= m; i++) {
-      final cur = List<int>.filled(n + 1, 0)..[0] = i;
-      for (var j = 1; j <= n; j++) {
-        final cost = a[i - 1] == b[j - 1] ? 0 : 1;
-        var v = prev[j] + 1;
-        if (cur[j - 1] + 1 < v) v = cur[j - 1] + 1;
-        if (prev[j - 1] + cost < v) v = prev[j - 1] + cost;
-        cur[j] = v;
-      }
-      prev = cur;
-    }
-    return prev[n];
   }
 }

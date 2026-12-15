@@ -19,6 +19,9 @@ import 'tables/supplier_payments.dart';
 import 'tables/purchases.dart';
 import 'tables/purchase_orders.dart';
 import 'tables/purchase_returns.dart';
+import 'tables/payments.dart';
+import 'tables/sale_returns.dart';
+import 'tables/held_bills.dart';
 
 part 'app_database.g.dart';
 
@@ -43,6 +46,10 @@ part 'app_database.g.dart';
     PurchaseOrderItems,
     PurchaseReturns,
     PurchaseReturnItems,
+    Payments,
+    SaleReturns,
+    SaleReturnItems,
+    HeldBills,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -52,7 +59,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.custom(super.executor);
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -142,6 +149,59 @@ class AppDatabase extends _$AppDatabase {
         await customStatement(
           'UPDATE sales SET subtotal_cents = total_cents '
           'WHERE subtotal_cents = 0',
+        );
+      }
+      if (from < 9) {
+        // Sales expansion + payments/returns/held bills (P5).
+        await _createTableIfMissing(m, payments);
+        await _createTableIfMissing(m, saleReturns);
+        await _createTableIfMissing(m, saleReturnItems);
+        await _createTableIfMissing(m, heldBills);
+        for (final column in <GeneratedColumn<Object>>[
+          sales.invoiceNo,
+          sales.taxableCents,
+          sales.taxCents,
+          sales.roundOffCents,
+          sales.paidCents,
+          sales.dueCents,
+          sales.status,
+          sales.cashier,
+          sales.notes,
+        ]) {
+          await _addColumnIfMissing(m, sales, column);
+        }
+        for (final column in <GeneratedColumn<Object>>[
+          saleItems.batchId,
+          saleItems.medicineName,
+          saleItems.hsnCode,
+          saleItems.gstRate,
+          saleItems.mrpCents,
+          saleItems.discountCents,
+          saleItems.discountPercent,
+          saleItems.taxableCents,
+          saleItems.taxCents,
+          saleItems.lineTotalCents,
+          saleItems.costCents,
+        ]) {
+          await _addColumnIfMissing(m, saleItems, column);
+        }
+        // Legacy backfills.
+        await customStatement(
+          "UPDATE sales SET paid_cents = total_cents, taxable_cents = total_cents "
+          "WHERE paid_cents = 0",
+        );
+        await customStatement(
+          "UPDATE sales SET invoice_no = 'INV/BACKFILL-' || rowid "
+          "WHERE invoice_no IS NULL",
+        );
+        await customStatement(
+          'UPDATE sale_items SET '
+          'medicine_name = (SELECT name FROM medicines WHERE medicines.id = sale_items.medicine_id), '
+          'hsn_code = (SELECT hsn_code FROM medicines WHERE medicines.id = sale_items.medicine_id), '
+          'gst_rate = (SELECT gst_rate FROM medicines WHERE medicines.id = sale_items.medicine_id), '
+          'mrp_cents = (SELECT mrp_cents FROM medicines WHERE medicines.id = sale_items.medicine_id), '
+          'line_total_cents = subtotal_cents, taxable_cents = subtotal_cents '
+          'WHERE medicine_name IS NULL',
         );
       }
     },

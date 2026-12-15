@@ -83,6 +83,7 @@ Future<void> seedDemoSalesIfEmpty(AppDatabase db) async {
 
   final sales = <Sale>[];
   final items = <SaleItemsCompanion>[];
+  final payments = <Payment>[];
   var saleNumber = 0;
 
   for (var daysAgo = 179; daysAgo >= 0; daysAgo--) {
@@ -118,6 +119,8 @@ Future<void> seedDemoSalesIfEmpty(AppDatabase db) async {
           (rng.nextDouble() < 0.1 ? 1 : 0);
       final chosen = <Medicine>{};
       var total = 0;
+      var taxable = 0;
+      var tax = 0;
       for (var k = 0; k < itemCount; k++) {
         var medicine = pickWeighted(medicines, medWeights);
         var guard = 0;
@@ -130,28 +133,73 @@ Future<void> seedDemoSalesIfEmpty(AppDatabase db) async {
             : (rng.nextDouble() < 0.06 ? 3 : 1);
         final subtotal = qty * medicine.sellPriceCents;
         total += subtotal;
+        // GST-inclusive split (seeded medicines carry gstRate).
+        final lineTaxable =
+            (2 * subtotal * 100 + (100 + medicine.gstRate)) ~/
+            (2 * (100 + medicine.gstRate));
+        final lineTax = subtotal - lineTaxable;
+        taxable += lineTaxable;
+        tax += lineTax;
         items.add(
           SaleItemsCompanion(
             saleId: Value(saleId),
             medicineId: Value(medicine.id),
+            medicineName: Value(medicine.name),
+            hsnCode: Value(medicine.hsnCode),
+            gstRate: Value(medicine.gstRate),
+            mrpCents: Value(medicine.mrpCents),
             quantity: Value(qty),
             unitPriceCents: Value(medicine.sellPriceCents),
             subtotalCents: Value(subtotal),
+            discountCents: const Value(0),
+            discountPercent: const Value(0),
+            taxableCents: Value(lineTaxable),
+            taxCents: Value(lineTax),
+            lineTotalCents: Value(subtotal),
+            costCents: Value(medicine.purchasePriceCents),
           ),
         );
       }
 
+      // Payment pattern by sequence: mostly cash, some UPI, some credit.
+      final (paid, due, mode) = switch (saleNumber % 10) {
+        7 || 8 => (total, 0, 'upi'),
+        9 => (total ~/ 2, total - total ~/ 2, 'credit'),
+        _ => (total, 0, 'cash'),
+      };
+      final startYear = soldAt.month >= 4 ? soldAt.year : soldAt.year - 1;
+      final fy =
+          '$startYear-${((startYear + 1) % 100).toString().padLeft(2, '0')}';
       sales.add(
         Sale(
           id: saleId,
+          invoiceNo: 'INV/$fy/${saleNumber.toString().padLeft(4, '0')}',
           customerId: customerId,
           totalCents: total,
           subtotalCents: total,
           discountCents: 0,
+          taxableCents: taxable,
+          taxCents: tax,
+          roundOffCents: 0,
+          paidCents: paid,
+          dueCents: due,
+          status: 'completed',
           saleDate: soldAt,
           createdAt: soldAt,
         ),
       );
+      if (paid > 0) {
+        payments.add(
+          Payment(
+            id: 'pay-demo-$saleNumber',
+            saleId: saleId,
+            mode: mode,
+            amountCents: paid,
+            date: soldAt,
+            createdAt: soldAt,
+          ),
+        );
+      }
     }
   }
 
@@ -160,6 +208,7 @@ Future<void> seedDemoSalesIfEmpty(AppDatabase db) async {
     await db.batch((b) {
       b.insertAll(db.sales, sales);
       b.insertAll(db.saleItems, items);
+      b.insertAll(db.payments, payments);
     });
   });
 }

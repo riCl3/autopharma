@@ -8,27 +8,69 @@ import 'package:autopharma/features/inventory/data/medicine_repository.dart';
 import 'package:autopharma/features/inventory/domain/medicine_notifier.dart';
 import 'package:autopharma/features/sales/data/sale_repository.dart';
 
-/// A line in the POS cart. Not persisted until checkout.
+/// A line in the POS cart. Not persisted until checkout (plan SA3).
 class CartItem {
   final String medicineId;
   final String medicineName;
   final int unitPriceCents;
   int quantity;
 
+  /// Manually chosen batch (null = FEFO at checkout).
+  String? batchId;
+  String? batchNumber;
+
+  /// Line discount percent (plan SA4/SA5).
+  int discountPercent;
+  bool discountOverride;
+
   CartItem({
     required this.medicineId,
     required this.medicineName,
     required this.unitPriceCents,
     this.quantity = 1,
+    this.batchId,
+    this.batchNumber,
+    this.discountPercent = 0,
+    this.discountOverride = false,
   });
 
-  int get subtotalCents => unitPriceCents * quantity;
+  int get grossCents => unitPriceCents * quantity;
+
+  int get lineDiscountCents => (2 * grossCents * discountPercent + 100) ~/ 200;
+
+  int get subtotalCents => grossCents - lineDiscountCents;
+
+  CartItem copyWith({
+    int? quantity,
+    String? batchId,
+    String? batchNumber,
+    int? discountPercent,
+    bool? discountOverride,
+  }) => CartItem(
+    medicineId: medicineId,
+    medicineName: medicineName,
+    unitPriceCents: unitPriceCents,
+    quantity: quantity ?? this.quantity,
+    batchId: batchId ?? this.batchId,
+    batchNumber: batchNumber ?? this.batchNumber,
+    discountPercent: discountPercent ?? this.discountPercent,
+    discountOverride: discountOverride ?? this.discountOverride,
+  );
+
+  Map<String, Object?> toJson() => {
+    'medicineId': medicineId,
+    'quantity': quantity,
+    'batchId': batchId,
+    'discountPercent': discountPercent,
+    'unitPriceCents': unitPriceCents,
+  };
 }
 
-/// Combined view state: sales history + live cart. Keeps the UI reactive.
+/// Combined view state: sales history + live cart + split payments.
 class SaleState {
   final List<Sale> sales;
   final List<CartItem> cart;
+  final List<SalePaymentInput> payments;
 
   /// Cart-level discount percent (0–100) applied at billing.
   final int discountPercent;
@@ -39,35 +81,47 @@ class SaleState {
   SaleState({
     required this.sales,
     required this.cart,
+    this.payments = const [],
     this.discountPercent = 0,
     this.discountOverride = false,
   });
 
   int get itemCount => cart.fold(0, (sum, i) => sum + i.quantity);
 
-  /// Cart subtotal before discount, in paise.
+  /// Subtotal after line discounts, before the cart discount (paise).
   int get subtotalCents => cart.fold(0, (sum, i) => sum + i.subtotalCents);
 
-  /// Discount amount in paise (round-half-up on the subtotal).
+  /// Sum of per-line discounts (paise).
+  int get lineDiscountsCents =>
+      cart.fold(0, (sum, i) => sum + i.lineDiscountCents);
+
+  /// Cart-level discount amount in paise (round-half-up).
   int get discountCents => (2 * subtotalCents * discountPercent + 100) ~/ 200;
 
-  /// Grand total payable after discount, in paise.
+  /// Grand total payable after all discounts, in paise.
   int get totalCents => subtotalCents - discountCents;
+
+  int get paidCents => payments.fold(0, (sum, p) => sum + p.amountCents);
+
+  int get dueCents => totalCents - paidCents;
 
   SaleState copyWith({
     List<Sale>? sales,
     List<CartItem>? cart,
+    List<SalePaymentInput>? payments,
     int? discountPercent,
     bool? discountOverride,
   }) => SaleState(
     sales: sales ?? this.sales,
     cart: cart ?? this.cart,
+    payments: payments ?? this.payments,
     discountPercent: discountPercent ?? this.discountPercent,
     discountOverride: discountOverride ?? this.discountOverride,
   );
 }
 
-/// Business logic for sales: cart management, stock validation, order creation.
+/// Business logic for sales: cart, discounts, split payments, held
+/// bills, and atomic checkout via [SaleRepository.createSale].
 class SaleNotifier extends AsyncNotifier<SaleState> {
   SaleRepository get _saleRepo => ref.read(saleRepositoryProvider);
   MedicineRepository get _medRepo => ref.read(medicineRepositoryProvider);
@@ -79,80 +133,127 @@ class SaleNotifier extends AsyncNotifier<SaleState> {
     return SaleState(sales: sales, cart: []);
   }
 
-  List<CartItem> get cart =>
-      state.maybeWhen(data: (s) => s.cart, orElse: () => const []);
-  int get itemCount =>
-      state.maybeWhen(data: (s) => s.itemCount, orElse: () => 0);
-  int get totalCents =>
-      state.maybeWhen(data: (s) => s.totalCents, orElse: () => 0);
+  SaleState get _base => state.maybeWhen(
+    data: (s) => s,
+    orElse: () => SaleState(sales: [], cart: []),
+  );
+
+  List<CartItem> get cart => _base.cart;
+  int get itemCount => _base.itemCount;
+  int get totalCents => _base.totalCents;
+  int get subtotalCents => _base.subtotalCents;
+  int get discountCents => _base.discountCents;
+  int get discountPercent => _base.discountPercent;
+  List<SalePaymentInput> get payments => _base.payments;
 
   /// Adds a medicine to the cart (or increments qty if already present).
-  void addToCart(Medicine medicine) {
-    final base = state.maybeWhen(
-      data: (s) => s,
-      orElse: () => SaleState(sales: [], cart: []),
-    );
-    final existing = base.cart.firstWhereOrNull(
-      (c) => c.medicineId == medicine.id,
-    );
+  void addToCart(Medicine medicine, {String? batchId, String? batchNumber}) {
+    final base = _base;
+    final existing = base.cart
+        .where((c) => c.medicineId == medicine.id)
+        .firstOrNull;
     if (existing != null) {
       if (existing.quantity < medicine.stock) {
-        existing.quantity++;
-        state = AsyncValue.data(
-          base.copyWith(cart: List.unmodifiable(base.cart)),
-        );
+        final newCart = [
+          for (final c in base.cart)
+            c.medicineId == medicine.id
+                ? c.copyWith(quantity: c.quantity + 1)
+                : c,
+        ];
+        state = AsyncValue.data(base.copyWith(cart: newCart));
       }
     } else {
-      final newCart = [
-        ...base.cart,
-        CartItem(
-          medicineId: medicine.id,
-          medicineName: medicine.name,
-          unitPriceCents: medicine.sellPriceCents,
+      state = AsyncValue.data(
+        base.copyWith(
+          cart: [
+            ...base.cart,
+            CartItem(
+              medicineId: medicine.id,
+              medicineName: medicine.name,
+              unitPriceCents: medicine.sellPriceCents,
+              batchId: batchId,
+              batchNumber: batchNumber,
+            ),
+          ],
         ),
-      ];
-      state = AsyncValue.data(base.copyWith(cart: newCart));
+      );
     }
   }
 
   void removeFromCart(String medicineId) {
-    final base = state.maybeWhen(
-      data: (s) => s,
-      orElse: () => SaleState(sales: [], cart: []),
+    final base = _base;
+    state = AsyncValue.data(
+      base.copyWith(
+        cart: base.cart.where((c) => c.medicineId != medicineId).toList(),
+      ),
     );
-    final newCart = base.cart.where((c) => c.medicineId != medicineId).toList();
-    state = AsyncValue.data(base.copyWith(cart: newCart));
   }
 
   void setQuantity(String medicineId, int quantity) {
-    final base = state.maybeWhen(
-      data: (s) => s,
-      orElse: () => SaleState(sales: [], cart: []),
-    );
-    final newCart = base.cart
-        .map((c) {
-          if (c.medicineId == medicineId) {
-            return CartItem(
-              medicineId: c.medicineId,
-              medicineName: c.medicineName,
-              unitPriceCents: c.unitPriceCents,
-              quantity: quantity.clamp(0, 1000),
-            );
-          }
-          return c;
-        })
-        .where((c) => c.quantity > 0)
-        .toList();
+    final base = _base;
+    final newCart = [
+      for (final c in base.cart)
+        if (c.medicineId == medicineId)
+          c.copyWith(quantity: quantity.clamp(0, 1000)),
+    ].where((c) => c.quantity > 0).toList();
     state = AsyncValue.data(base.copyWith(cart: newCart));
   }
 
-  void clearCart() {
-    final base = state.maybeWhen(
-      data: (s) => s,
-      orElse: () => SaleState(sales: [], cart: []),
-    );
+  /// Pins (or clears) the batch for a cart line (plan SA4 batch picker).
+  void setBatch(String medicineId, String? batchId, String? batchNumber) {
+    final base = _base;
     state = AsyncValue.data(
-      base.copyWith(cart: [], discountPercent: 0, discountOverride: false),
+      base.copyWith(
+        cart: [
+          for (final c in base.cart)
+            c.medicineId == medicineId
+                ? CartItem(
+                    medicineId: c.medicineId,
+                    medicineName: c.medicineName,
+                    unitPriceCents: c.unitPriceCents,
+                    quantity: c.quantity,
+                    batchId: batchId,
+                    batchNumber: batchNumber,
+                    discountPercent: c.discountPercent,
+                    discountOverride: c.discountOverride,
+                  )
+                : c,
+        ],
+      ),
+    );
+  }
+
+  /// Sets a line discount percent; above the cap a manager override code
+  /// is required (already sanitised by `_assertDiscountAllowed` logic).
+  void setLineDiscount(String medicineId, int percent, {String? overrideCode}) {
+    if (percent < 0 || percent > 100) {
+      throw ValidationException('Discount must be between 0 and 100%');
+    }
+    final base = _base;
+    final line = base.cart.where((c) => c.medicineId == medicineId).firstOrNull;
+    if (line == null) return;
+    var override = line.discountOverride;
+    if (percent > AppConstants.maxDiscountPercent) {
+      if (overrideCode == AppConstants.managerOverrideCode) {
+        override = true;
+      } else if (!override) {
+        throw ValidationException(
+          'Discount above ${AppConstants.maxDiscountPercent}% needs a manager override code',
+        );
+      }
+    }
+    state = AsyncValue.data(
+      base.copyWith(
+        cart: [
+          for (final c in base.cart)
+            c.medicineId == medicineId
+                ? c.copyWith(
+                    discountPercent: percent,
+                    discountOverride: override,
+                  )
+                : c,
+        ],
+      ),
     );
   }
 
@@ -163,13 +264,9 @@ class SaleNotifier extends AsyncNotifier<SaleState> {
     if (percent < 0 || percent > 100) {
       throw ValidationException('Discount must be between 0 and 100%');
     }
-    final base = state.maybeWhen(
-      data: (s) => s,
-      orElse: () => SaleState(sales: [], cart: []),
-    );
-    var needsOverride = percent > AppConstants.maxDiscountPercent;
+    final base = _base;
     var override = base.discountOverride;
-    if (needsOverride) {
+    if (percent > AppConstants.maxDiscountPercent) {
       if (overrideCode == AppConstants.managerOverrideCode) {
         override = true;
       } else if (!override) {
@@ -183,89 +280,128 @@ class SaleNotifier extends AsyncNotifier<SaleState> {
     );
   }
 
-  int get discountPercent =>
-      state.maybeWhen(data: (s) => s.discountPercent, orElse: () => 0);
-  int get discountCents =>
-      state.maybeWhen(data: (s) => s.discountCents, orElse: () => 0);
-  int get subtotalCents =>
-      state.maybeWhen(data: (s) => s.subtotalCents, orElse: () => 0);
+  void addPayment(SalePaymentInput payment) {
+    final base = _base;
+    state = AsyncValue.data(
+      base.copyWith(payments: [...base.payments, payment]),
+    );
+  }
 
-  /// Completes the sale: validates stock, decrements inventory, persists sale + items.
-  Future<void> checkout({String? customerId}) async {
-    // Snapshot first: awaits below must not observe a rebuilt state.
-    final currentState = state.requireValue;
-    final currentCart = currentState.cart;
-    if (currentCart.isEmpty) throw ValidationException('Cart is empty');
-
-    // Validate stock before mutating anything.
-    for (final item in currentCart) {
-      final med = await _medRepo.getById(item.medicineId);
-      if (med == null) {
-        throw ValidationException(
-          'Medicine ${item.medicineName} no longer exists',
-        );
-      }
-      if (med.stock < item.quantity) {
-        throw ValidationException(
-          'Insufficient stock for ${item.medicineName} (${med.stock} available)',
-        );
-      }
-    }
-
-    final saleId = _uuid.v4();
-    final now = DateTime.now();
-
-    // Re-validate the discount rule at checkout (repository-level guard).
-    if (currentState.discountPercent > AppConstants.maxDiscountPercent &&
-        !currentState.discountOverride) {
-      throw ValidationException(
-        'Discount above ${AppConstants.maxDiscountPercent}% needs a manager override code',
-      );
-    }
-
-    await _saleRepo.insertSale(
-      Sale(
-        id: saleId,
-        customerId: customerId,
-        totalCents: currentState.totalCents,
-        subtotalCents: currentState.subtotalCents,
-        discountCents: currentState.discountCents,
-        saleDate: now,
-        createdAt: now,
+  void removePaymentAt(int index) {
+    final base = _base;
+    state = AsyncValue.data(
+      base.copyWith(
+        payments: [
+          for (var i = 0; i < base.payments.length; i++)
+            if (i != index) base.payments[i],
+        ],
       ),
     );
+  }
 
-    await _saleRepo.insertItems(
-      currentCart
-          .map(
-            (item) => SaleItem(
-              id: 0,
-              saleId: saleId,
+  void clearCart() {
+    state = AsyncValue.data(
+      _base.copyWith(
+        cart: [],
+        payments: [],
+        discountPercent: 0,
+        discountOverride: false,
+      ),
+    );
+  }
+
+  /// Completes the sale atomically via the repository (plan SA3).
+  Future<Sale> checkout({String? customerId}) async {
+    // Snapshot first: awaits below must not observe a rebuilt state.
+    final current = state.requireValue;
+    if (current.cart.isEmpty) {
+      throw ValidationException('Cart is empty');
+    }
+    final sale = await _saleRepo.createSale(
+      CheckoutInput(
+        items: [
+          for (final item in current.cart)
+            SaleCheckoutItem(
               medicineId: item.medicineId,
               quantity: item.quantity,
-              unitPriceCents: item.unitPriceCents,
-              subtotalCents: item.subtotalCents,
+              batchId: item.batchId,
+              lineDiscountPercent: item.discountPercent,
+              lineDiscountOverride: item.discountOverride,
             ),
-          )
-          .toList(),
+        ],
+        payments: current.payments,
+        customerId: customerId,
+        cartDiscountPercent: current.discountPercent,
+        discountOverride: current.discountOverride,
+      ),
     );
-
-    for (final item in currentCart) {
-      await _medRepo.decrementStock(item.medicineId, item.quantity);
-    }
-
     clearCart();
     ref.invalidateSelf();
+    return sale;
   }
-}
 
-extension _FirstWhereOrNull<T> on Iterable<T> {
-  T? firstWhereOrNull(bool Function(T) test) {
-    for (final element in this) {
-      if (test(element)) return element;
+  // Held bills (plan SA9) ----------------------------------------------------
+
+  Future<HeldBill> holdCurrentBill({String? label}) async {
+    final current = _base;
+    if (current.cart.isEmpty) {
+      throw ValidationException('Cart is empty');
     }
-    return null;
+    final bill = await _saleRepo.saveHeldBill(
+      label: label,
+      cartJson: SaleRepositoryImpl.encodeCartJson([
+        for (final item in current.cart) item.toJson(),
+      ]),
+      discountPercent: current.discountPercent,
+    );
+    clearCart();
+    return bill;
   }
+
+  Future<List<HeldBill>> getHeldBills() => _saleRepo.getHeldBills();
+
+  Future<void> deleteHeldBill(String id) => _saleRepo.deleteHeldBill(id);
+
+  /// Resumes a held bill into the cart, replacing the current cart.
+  Future<void> resumeHeldBill(HeldBill bill) async {
+    final lines = SaleRepositoryImpl.decodeCartJson(bill.cartJson);
+    final medicines = await _medRepo.getAll();
+    final byId = {for (final m in medicines) m.id: m};
+    final cart = <CartItem>[];
+    for (final line in lines) {
+      final medicineId = line['medicineId'] as String?;
+      final medicine = medicineId == null ? null : byId[medicineId];
+      if (medicine == null) continue;
+      cart.add(
+        CartItem(
+          medicineId: medicine.id,
+          medicineName: medicine.name,
+          unitPriceCents:
+              (line['unitPriceCents'] as int?) ?? medicine.sellPriceCents,
+          quantity: (line['quantity'] as int?) ?? 1,
+          batchId: line['batchId'] as String?,
+          discountPercent: (line['discountPercent'] as int?) ?? 0,
+        ),
+      );
+    }
+    state = AsyncValue.data(
+      _base.copyWith(
+        cart: cart,
+        payments: [],
+        discountPercent: bill.discountPercent,
+        discountOverride:
+            bill.discountPercent <= AppConstants.maxDiscountPercent,
+      ),
+    );
+  }
+
+  /// Cancels a completed sale and restores its stock (plan SA7).
+  Future<void> cancelSale(String saleId, {String? reason}) async {
+    await _saleRepo.cancelSale(saleId, reason: reason);
+    ref.invalidateSelf();
+  }
+
+  String newId() => _uuid.v4();
 }
 
 final saleRepositoryProvider = Provider<SaleRepository>((ref) {
