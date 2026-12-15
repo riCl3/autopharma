@@ -4,6 +4,7 @@ import 'package:autopharma/core/constants/app_constants.dart';
 import 'package:autopharma/core/core_providers.dart';
 import 'package:autopharma/core/database/app_database.dart';
 import 'package:autopharma/core/exceptions/app_exception.dart';
+import 'package:autopharma/core/logging/diagnostics.dart';
 import 'package:autopharma/features/inventory/data/medicine_repository.dart';
 import 'package:autopharma/features/inventory/domain/medicine_notifier.dart';
 import 'package:autopharma/features/sales/data/sale_repository.dart';
@@ -317,27 +318,55 @@ class SaleNotifier extends AsyncNotifier<SaleState> {
     if (current.cart.isEmpty) {
       throw ValidationException('Cart is empty');
     }
-    final sale = await _saleRepo.createSale(
-      CheckoutInput(
-        items: [
-          for (final item in current.cart)
-            SaleCheckoutItem(
-              medicineId: item.medicineId,
-              quantity: item.quantity,
-              batchId: item.batchId,
-              lineDiscountPercent: item.discountPercent,
-              lineDiscountOverride: item.discountOverride,
-            ),
-        ],
-        payments: current.payments,
-        customerId: customerId,
-        cartDiscountPercent: current.discountPercent,
-        discountOverride: current.discountOverride,
-      ),
-    );
-    clearCart();
-    ref.invalidateSelf();
-    return sale;
+    final diagnostics = Diagnostics.instance;
+    try {
+      final sale = await _saleRepo.createSale(
+        CheckoutInput(
+          items: [
+            for (final item in current.cart)
+              SaleCheckoutItem(
+                medicineId: item.medicineId,
+                quantity: item.quantity,
+                batchId: item.batchId,
+                lineDiscountPercent: item.discountPercent,
+                lineDiscountOverride: item.discountOverride,
+              ),
+          ],
+          payments: current.payments,
+          customerId: customerId,
+          cartDiscountPercent: current.discountPercent,
+          discountOverride: current.discountOverride,
+        ),
+      );
+      diagnostics.info(
+        'sale.completed',
+        category: 'sales',
+        data: {
+          'sale_id': sale.id,
+          'invoice_no': sale.invoiceNo,
+          'total_cents': sale.totalCents,
+          'items': current.cart.length,
+          'payments': current.payments.length,
+          'customer_id': customerId,
+        },
+      );
+      clearCart();
+      ref.invalidateSelf();
+      return sale;
+    } catch (e, st) {
+      diagnostics.recordError(
+        e,
+        st,
+        category: 'sales',
+        data: {
+          'action': 'sale.checkout',
+          'items': current.cart.length,
+          'payments': current.payments.length,
+          'customer_id': customerId,
+        },
+      );
+      rethrow;
+    }
   }
 
   // Held bills (plan SA9) ----------------------------------------------------
@@ -347,15 +376,31 @@ class SaleNotifier extends AsyncNotifier<SaleState> {
     if (current.cart.isEmpty) {
       throw ValidationException('Cart is empty');
     }
-    final bill = await _saleRepo.saveHeldBill(
-      label: label,
-      cartJson: SaleRepositoryImpl.encodeCartJson([
-        for (final item in current.cart) item.toJson(),
-      ]),
-      discountPercent: current.discountPercent,
-    );
-    clearCart();
-    return bill;
+    final diagnostics = Diagnostics.instance;
+    try {
+      final bill = await _saleRepo.saveHeldBill(
+        label: label,
+        cartJson: SaleRepositoryImpl.encodeCartJson([
+          for (final item in current.cart) item.toJson(),
+        ]),
+        discountPercent: current.discountPercent,
+      );
+      diagnostics.info(
+        'sale.held',
+        category: 'sales',
+        data: {'held_bill_id': bill.id, 'items': current.cart.length},
+      );
+      clearCart();
+      return bill;
+    } catch (e, st) {
+      diagnostics.recordError(
+        e,
+        st,
+        category: 'sales',
+        data: {'action': 'sale.hold', 'items': current.cart.length},
+      );
+      rethrow;
+    }
   }
 
   Future<List<HeldBill>> getHeldBills() => _saleRepo.getHeldBills();
@@ -397,8 +442,24 @@ class SaleNotifier extends AsyncNotifier<SaleState> {
 
   /// Cancels a completed sale and restores its stock (plan SA7).
   Future<void> cancelSale(String saleId, {String? reason}) async {
-    await _saleRepo.cancelSale(saleId, reason: reason);
-    ref.invalidateSelf();
+    final diagnostics = Diagnostics.instance;
+    try {
+      await _saleRepo.cancelSale(saleId, reason: reason);
+      diagnostics.info(
+        'sale.cancelled',
+        category: 'sales',
+        data: {'sale_id': saleId, 'reason': reason},
+      );
+      ref.invalidateSelf();
+    } catch (e, st) {
+      diagnostics.recordError(
+        e,
+        st,
+        category: 'sales',
+        data: {'action': 'sale.cancel', 'sale_id': saleId},
+      );
+      rethrow;
+    }
   }
 
   String newId() => _uuid.v4();

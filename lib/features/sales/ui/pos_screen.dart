@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:autopharma/core/constants/app_constants.dart';
 import 'package:autopharma/core/exceptions/app_exception.dart';
+import 'package:autopharma/core/logging/diagnostics.dart';
 import 'package:autopharma/core/utils/currency_utils.dart';
 import 'package:autopharma/core/widgets/app_button.dart';
 import 'package:autopharma/core/widgets/app_scaffold.dart';
@@ -65,11 +66,23 @@ class _PosScreenState extends ConsumerState<PosScreen> {
   /// QR/barcode scan → medicine by barcode → add to cart.
   Future<void> _scan() async {
     final code = await scanBarcodeCode(context, title: 'Scan medicine');
-    if (!mounted || code == null) return;
+    if (!mounted || code == null) {
+      Diagnostics.instance.info(
+        'scan.cancelled',
+        category: 'scanner',
+        data: {'found': false},
+      );
+      return;
+    }
     final medicine = await ref
         .read(medicineRepositoryProvider)
         .getByBarcode(code);
     if (!mounted) return;
+    Diagnostics.instance.info(
+      'scan.completed',
+      category: 'scanner',
+      data: {'code': code, 'found': medicine != null},
+    );
     final messenger = ScaffoldMessenger.of(context);
     if (medicine == null) {
       messenger.showSnackBar(

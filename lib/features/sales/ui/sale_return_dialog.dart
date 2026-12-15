@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:autopharma/core/exceptions/app_exception.dart';
+import 'package:autopharma/core/logging/diagnostics.dart';
 import 'package:autopharma/core/theme/app_tokens.dart';
 import 'package:autopharma/core/utils/currency_utils.dart';
 import 'package:autopharma/features/sales/data/sale_repository.dart';
@@ -102,6 +103,19 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
             restock: _restock,
           );
       ref.invalidate(saleNotifierProvider);
+      Diagnostics.instance.info(
+        'sale.return.created',
+        category: 'sales',
+        data: {
+          'sale_id': widget.saleId,
+          'return_id': created.id,
+          'doc_number': created.docNumber,
+          'total_cents': created.totalCents,
+          'lines': lines.length,
+          'restock': _restock,
+          'refund_mode': _refundMode,
+        },
+      );
       if (!mounted) return;
       messenger.showSnackBar(
         SnackBar(
@@ -111,13 +125,33 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
         ),
       );
       navigator.pop();
-    } on ValidationException catch (e) {
+    } on ValidationException catch (e, st) {
+      Diagnostics.instance.recordError(
+        e,
+        st,
+        category: 'sales',
+        data: {
+          'action': 'sale.return',
+          'sale_id': widget.saleId,
+          'lines': lines.length,
+        },
+      );
       if (!mounted) return;
       setState(() {
         _saving = false;
         _error = e.message;
       });
-    } catch (e) {
+    } catch (e, st) {
+      Diagnostics.instance.recordError(
+        e,
+        st,
+        category: 'sales',
+        data: {
+          'action': 'sale.return',
+          'sale_id': widget.saleId,
+          'lines': lines.length,
+        },
+      );
       if (!mounted) return;
       setState(() {
         _saving = false;
