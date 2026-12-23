@@ -95,4 +95,27 @@ void main() {
     expect(state.cart, isEmpty);
     expect(state.discountPercent, 0);
   });
+
+  test('selected customer and exchange credit apply at checkout', () async {
+    await container.read(saleNotifierProvider.future);
+    final notifier = container.read(saleNotifierProvider.notifier);
+    notifier.startExchange(
+      customerId: 'cust-ex',
+      customerName: 'Ex Customer',
+      creditCents: 300,
+      returnDocNo: 'SR/2026-27/0001',
+    );
+    await addParacetamol(); // ₹5.00 = 500 paise
+
+    final state = container.read(saleNotifierProvider).requireValue;
+    expect(state.customerId, 'cust-ex');
+    expect(state.appliedExchangeCents, 300);
+    expect(state.dueCents, 200);
+
+    final sale = await notifier.checkout();
+    expect(sale.customerId, 'cust-ex');
+    expect(sale.paidCents, 300);
+    expect(sale.dueCents, 200);
+    expect(sale.notes, contains('SR/2026-27/0001'));
+  });
 }

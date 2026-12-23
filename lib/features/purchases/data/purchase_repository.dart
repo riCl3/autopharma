@@ -46,6 +46,7 @@ class CreatePurchaseInput {
     this.paidCents = 0,
     this.paymentMode = 'cash',
     this.purchaseOrderId,
+    this.attachmentPath,
     this.notes,
   });
 
@@ -57,6 +58,7 @@ class CreatePurchaseInput {
   final int paidCents;
   final String paymentMode;
   final String? purchaseOrderId;
+  final String? attachmentPath;
   final String? notes;
 }
 
@@ -129,6 +131,7 @@ abstract class PurchaseRepository {
   });
   Future<List<PurchaseOrder>> getPurchaseOrders();
   Future<List<PurchaseOrderItem>> getPurchaseOrderItems(String orderId);
+  Future<void> setAttachmentPath(String purchaseId, String? path);
 }
 
 /// Drift-backed implementation.
@@ -259,7 +262,7 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
         roundOffCents: 0,
         totalCents: totals.grossCents,
         paidCents: input.paidCents > 0 ? input.paidCents : 0,
-        attachmentPath: null,
+        attachmentPath: input.attachmentPath,
         notes: input.notes,
         createdAt: now,
         updatedAt: now,
@@ -722,4 +725,16 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
       (_db.select(
         _db.purchaseOrderItems,
       )..where((i) => i.purchaseOrderId.equals(orderId))).get();
+
+  @override
+  Future<void> setAttachmentPath(String purchaseId, String? path) async {
+    await (_db.update(
+      _db.purchases,
+    )..where((p) => p.id.equals(purchaseId))).write(
+      PurchasesCompanion(
+        attachmentPath: Value(path),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
 }

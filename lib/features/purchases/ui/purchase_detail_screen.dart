@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
 
+import 'package:autopharma/core/data/attachment_service.dart';
+import 'package:autopharma/core/database/app_database.dart';
 import 'package:autopharma/core/theme/app_tokens.dart';
 import 'package:autopharma/core/utils/currency_utils.dart';
 import 'package:autopharma/core/utils/date_utils.dart' as dates;
@@ -13,14 +16,68 @@ import 'package:autopharma/features/inventory/domain/medicine_notifier.dart';
 import 'package:autopharma/features/purchases/ui/purchase_return_dialog.dart';
 import 'package:autopharma/features/suppliers/domain/supplier_notifier.dart';
 
-/// Purchase detail (plan P4-P6): header, lines, totals, payment & return.
-class PurchaseDetailScreen extends ConsumerWidget {
+/// Purchase detail (plan P4-P6): header, lines, totals, attachment, payment & return.
+class PurchaseDetailScreen extends ConsumerStatefulWidget {
   final String purchaseId;
 
   const PurchaseDetailScreen({super.key, required this.purchaseId});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PurchaseDetailScreen> createState() =>
+      _PurchaseDetailScreenState();
+}
+
+class _PurchaseDetailScreenState extends ConsumerState<PurchaseDetailScreen> {
+  Future<void> _attachInvoice(Purchase purchase) async {
+    const service = AttachmentService();
+    String? source = await service.pickFilePath();
+    if (source == null && mounted) {
+      final ctrl = TextEditingController();
+      source = await showDialog<String>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Attach supplier invoice'),
+          content: TextField(
+            controller: ctrl,
+            decoration: const InputDecoration(
+              labelText: 'Invoice file path (PDF / image)',
+              hintText: r'C:\path\to\invoice.pdf',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(context).pop(ctrl.text.trim()),
+              child: const Text('Attach'),
+            ),
+          ],
+        ),
+      );
+    }
+    if (source == null || source.trim().isEmpty || !mounted) return;
+    try {
+      final stored = await service.copyPurchaseAttachment(
+        source,
+        prefix: purchase.docNumber.replaceAll('/', '-'),
+      );
+      await ref
+          .read(purchaseRepositoryProvider)
+          .setAttachmentPath(purchase.id, stored);
+      ref.invalidate(purchaseNotifierProvider);
+      if (mounted) setState(() {});
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not attach file: $e')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final tokens = context.tokens;
     final repo = ref.watch(purchaseRepositoryProvider);
     final suppliers = ref.watch(supplierNotifierProvider).value ?? const [];
@@ -31,10 +88,10 @@ class PurchaseDetailScreen extends ConsumerWidget {
 
     return FutureBuilder(
       future: () async {
-        final purchase = await repo.getById(purchaseId);
+        final purchase = await repo.getById(widget.purchaseId);
         final items = purchase == null
             ? const []
-            : await repo.getItems(purchaseId);
+            : await repo.getItems(widget.purchaseId);
         return (purchase, items);
       }(),
       builder: (context, snapshot) {
@@ -148,6 +205,45 @@ class PurchaseDetailScreen extends ConsumerWidget {
                     moneyRow('Total', purchase.totalCents, bold: true),
                     moneyRow('Paid', purchase.paidCents),
                     if (due > 0) moneyRow('Due', due, bold: true),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              AppCard(
+                child: Row(
+                  children: [
+                    const Icon(Icons.attach_file, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        purchase.attachmentPath == null
+                            ? 'No supplier invoice attached'
+                            : p.basename(purchase.attachmentPath!),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (purchase.attachmentPath != null)
+                      TextButton(
+                        onPressed: () async {
+                          final ok = await const AttachmentService()
+                              .openAttachment(purchase.attachmentPath!);
+                          if (!ok && context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Attached file could not be opened'),
+                              ),
+                            );
+                          }
+                        },
+                        child: const Text('Open'),
+                      ),
+                    TextButton(
+                      onPressed: () => _attachInvoice(purchase),
+                      child: Text(
+                        purchase.attachmentPath == null ? 'Attach' : 'Replace',
+                      ),
+                    ),
                   ],
                 ),
               ),

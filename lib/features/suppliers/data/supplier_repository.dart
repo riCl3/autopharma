@@ -230,24 +230,54 @@ class SupplierRepositoryImpl implements SupplierRepository {
     final supplier = await getById(supplierId);
     if (supplier == null) throw DatabaseException('Supplier not found');
     final payments = await getPayments(supplierId);
-    final entries = <({DateTime date, String label, int delta})>[];
+    final purchases = await (_db.select(
+      _db.purchases,
+    )..where((p) => p.supplierId.equals(supplierId))).get();
+    final returns = await (_db.select(
+      _db.purchaseReturns,
+    )..where((r) => r.supplierId.equals(supplierId))).get();
+
+    final entries = <({DateTime date, int order, String label, int delta})>[];
     if (supplier.openingBalanceCents != 0) {
       entries.add((
         date: supplier.createdAt,
+        order: 0,
         label: 'Opening balance',
         delta: supplier.openingBalanceCents,
+      ));
+    }
+    for (final purchase in purchases) {
+      entries.add((
+        date: purchase.invoiceDate,
+        order: 1,
+        label:
+            'Purchase ${purchase.docNumber}'
+            '${purchase.invoiceNo != null ? ' (${purchase.invoiceNo})' : ''}',
+        delta: purchase.totalCents,
+      ));
+    }
+    for (final ret in returns) {
+      entries.add((
+        date: ret.returnDate,
+        order: 2,
+        label: 'Purchase return ${ret.docNumber}',
+        delta: -ret.totalCents,
       ));
     }
     for (final payment in payments) {
       entries.add((
         date: payment.date,
+        order: 3,
         label:
             'Payment (${SupplierPaymentModes.label(payment.mode)})'
             '${payment.reference != null ? ' · ${payment.reference}' : ''}',
         delta: -payment.amountCents,
       ));
     }
-    entries.sort((a, b) => a.date.compareTo(b.date));
+    entries.sort((a, b) {
+      final cmp = a.date.compareTo(b.date);
+      return cmp != 0 ? cmp : a.order.compareTo(b.order);
+    });
 
     var balance = 0;
     return [

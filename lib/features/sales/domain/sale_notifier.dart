@@ -72,6 +72,10 @@ class SaleState {
   final List<Sale> sales;
   final List<CartItem> cart;
   final List<SalePaymentInput> payments;
+  final String? customerId;
+  final String? customerName;
+  final int exchangeCreditCents;
+  final String? exchangeReturnDocNo;
 
   /// Cart-level discount percent (0–100) applied at billing.
   final int discountPercent;
@@ -83,6 +87,10 @@ class SaleState {
     required this.sales,
     required this.cart,
     this.payments = const [],
+    this.customerId,
+    this.customerName,
+    this.exchangeCreditCents = 0,
+    this.exchangeReturnDocNo,
     this.discountPercent = 0,
     this.discountOverride = false,
   });
@@ -104,18 +112,39 @@ class SaleState {
 
   int get paidCents => payments.fold(0, (sum, p) => sum + p.amountCents);
 
-  int get dueCents => totalCents - paidCents;
+  int get appliedExchangeCents {
+    if (exchangeCreditCents <= 0) return 0;
+    final remaining = totalCents - paidCents;
+    if (remaining <= 0) return 0;
+    return exchangeCreditCents < remaining ? exchangeCreditCents : remaining;
+  }
+
+  int get dueCents => totalCents - paidCents - appliedExchangeCents;
 
   SaleState copyWith({
     List<Sale>? sales,
     List<CartItem>? cart,
     List<SalePaymentInput>? payments,
+    String? customerId,
+    String? customerName,
+    bool clearCustomer = false,
+    int? exchangeCreditCents,
+    String? exchangeReturnDocNo,
+    bool clearExchange = false,
     int? discountPercent,
     bool? discountOverride,
   }) => SaleState(
     sales: sales ?? this.sales,
     cart: cart ?? this.cart,
     payments: payments ?? this.payments,
+    customerId: clearCustomer ? null : (customerId ?? this.customerId),
+    customerName: clearCustomer ? null : (customerName ?? this.customerName),
+    exchangeCreditCents: clearExchange
+        ? 0
+        : (exchangeCreditCents ?? this.exchangeCreditCents),
+    exchangeReturnDocNo: clearExchange
+        ? null
+        : (exchangeReturnDocNo ?? this.exchangeReturnDocNo),
     discountPercent: discountPercent ?? this.discountPercent,
     discountOverride: discountOverride ?? this.discountOverride,
   );
@@ -300,11 +329,49 @@ class SaleNotifier extends AsyncNotifier<SaleState> {
     );
   }
 
+  void setCustomer(String? customerId, String? customerName) {
+    final base = _base;
+    if (customerId == null) {
+      state = AsyncValue.data(base.copyWith(clearCustomer: true));
+    } else {
+      state = AsyncValue.data(
+        base.copyWith(customerId: customerId, customerName: customerName),
+      );
+    }
+  }
+
+  void startExchange({
+    String? customerId,
+    String? customerName,
+    required int creditCents,
+    required String returnDocNo,
+  }) {
+    state = AsyncValue.data(
+      _base.copyWith(
+        cart: [],
+        payments: [],
+        discountPercent: 0,
+        discountOverride: false,
+        customerId: customerId,
+        customerName: customerName,
+        clearCustomer: customerId == null,
+        exchangeCreditCents: creditCents,
+        exchangeReturnDocNo: returnDocNo,
+      ),
+    );
+  }
+
+  void clearExchange() {
+    state = AsyncValue.data(_base.copyWith(clearExchange: true));
+  }
+
   void clearCart() {
     state = AsyncValue.data(
       _base.copyWith(
         cart: [],
         payments: [],
+        clearCustomer: true,
+        clearExchange: true,
         discountPercent: 0,
         discountOverride: false,
       ),
@@ -318,6 +385,20 @@ class SaleNotifier extends AsyncNotifier<SaleState> {
     if (current.cart.isEmpty) {
       throw ValidationException('Cart is empty');
     }
+    final resolvedCustomerId = customerId ?? current.customerId;
+    final appliedExchange = current.appliedExchangeCents;
+    final allPayments = [
+      ...current.payments,
+      if (appliedExchange > 0)
+        SalePaymentInput(
+          mode: SalePaymentModes.credit,
+          amountCents: appliedExchange,
+          reference: current.exchangeReturnDocNo,
+        ),
+    ];
+    final notes = current.exchangeReturnDocNo == null
+        ? null
+        : 'Exchange against ${current.exchangeReturnDocNo}';
     final diagnostics = Diagnostics.instance;
     try {
       final sale = await _saleRepo.createSale(
@@ -332,10 +413,11 @@ class SaleNotifier extends AsyncNotifier<SaleState> {
                 lineDiscountOverride: item.discountOverride,
               ),
           ],
-          payments: current.payments,
-          customerId: customerId,
+          payments: allPayments,
+          customerId: resolvedCustomerId,
           cartDiscountPercent: current.discountPercent,
           discountOverride: current.discountOverride,
+          notes: notes,
         ),
       );
       diagnostics.info(
@@ -346,8 +428,8 @@ class SaleNotifier extends AsyncNotifier<SaleState> {
           'invoice_no': sale.invoiceNo,
           'total_cents': sale.totalCents,
           'items': current.cart.length,
-          'payments': current.payments.length,
-          'customer_id': customerId,
+          'payments': allPayments.length,
+          'customer_id': resolvedCustomerId,
         },
       );
       clearCart();
@@ -361,8 +443,8 @@ class SaleNotifier extends AsyncNotifier<SaleState> {
         data: {
           'action': 'sale.checkout',
           'items': current.cart.length,
-          'payments': current.payments.length,
-          'customer_id': customerId,
+          'payments': allPayments.length,
+          'customer_id': resolvedCustomerId,
         },
       );
       rethrow;

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
 import 'package:autopharma/core/database/app_database.dart';
 import 'package:autopharma/core/reporting/export_service.dart';
 import 'package:autopharma/core/theme/app_tokens.dart';
@@ -8,6 +10,7 @@ import 'package:autopharma/core/utils/date_utils.dart' as dates;
 import 'package:autopharma/core/widgets/app_button.dart';
 import 'package:autopharma/core/widgets/app_card.dart';
 import 'package:autopharma/core/widgets/app_scaffold.dart';
+import 'package:autopharma/features/customers/domain/customer_notifier.dart';
 import 'package:autopharma/features/sales/data/sale_repository.dart';
 import 'package:autopharma/features/sales/domain/sale_notifier.dart';
 import 'package:autopharma/features/sales/invoice_pdf.dart';
@@ -26,6 +29,7 @@ class SaleDetailScreen extends ConsumerStatefulWidget {
 
 class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
   Sale? _sale;
+  Customer? _customer;
   List<SaleItem> _items = [];
   List<Payment> _payments = [];
   bool _loading = true;
@@ -40,6 +44,9 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
   Future<void> _load() async {
     final repo = ref.read(saleRepositoryProvider);
     final sale = await repo.getById(widget.saleId);
+    final customer = sale?.customerId == null
+        ? null
+        : await ref.read(customerRepositoryProvider).getById(sale!.customerId!);
     final items = sale == null
         ? <SaleItem>[]
         : await repo.getItems(widget.saleId);
@@ -49,6 +56,7 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
     if (!mounted) return;
     setState(() {
       _sale = sale;
+      _customer = customer;
       _items = items;
       _payments = payments;
       _loading = false;
@@ -64,6 +72,7 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
         sale: sale,
         items: _items,
         payments: _payments,
+        customerName: _customer?.name,
         thermalWidthMm: thermalWidthMm,
       );
       await const ExportService().printPdf(
@@ -84,6 +93,7 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
         sale: sale,
         items: _items,
         payments: _payments,
+        customerName: _customer?.name,
       );
       final file = await const ExportService().writePdf(
         fileName: sale.invoiceNo ?? 'invoice',
@@ -93,6 +103,26 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Saved to ${file.path}')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _sharePdf() async {
+    final sale = _sale;
+    if (sale == null) return;
+    setState(() => _busy = true);
+    try {
+      final bytes = await buildInvoicePdf(
+        sale: sale,
+        items: _items,
+        payments: _payments,
+        customerName: _customer?.name,
+      );
+      await const ExportService().sharePdf(
+        bytes,
+        fileName: sale.invoiceNo ?? 'invoice',
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -199,7 +229,22 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text('Status: ${sale.status}'),
-                if (sale.customerId != null)
+                if (_customer != null)
+                  InkWell(
+                    onTap: () => context.push('/customers/${_customer!.id}'),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Text(
+                        'Customer: ${_customer!.name}'
+                        '${_customer!.phone != null ? ' (${_customer!.phone})' : ''}',
+                        style: TextStyle(
+                          color: tokens.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  )
+                else if (sale.customerId != null)
                   Text('Customer: ${sale.customerId}'),
                 const SizedBox(height: 12),
                 _moneyRow('Subtotal', sale.subtotalCents),
@@ -281,6 +326,12 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
                 outlined: true,
                 onPressed: _busy ? null : _savePdf,
               ),
+              AppButton(
+                text: 'Share PDF',
+                icon: Icons.share_outlined,
+                outlined: true,
+                onPressed: _busy ? null : _sharePdf,
+              ),
             ],
           ),
           if (completed) ...[
@@ -297,6 +348,21 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
                       ? null
                       : () async {
                           await showSaleReturnDialog(context, saleId: sale.id);
+                          await _load();
+                        },
+                ),
+                AppButton(
+                  text: 'Exchange items',
+                  icon: Icons.swap_horiz_outlined,
+                  outlined: true,
+                  onPressed: _busy
+                      ? null
+                      : () async {
+                          await showSaleReturnDialog(
+                            context,
+                            saleId: sale.id,
+                            exchangeMode: true,
+                          );
                           await _load();
                         },
                 ),

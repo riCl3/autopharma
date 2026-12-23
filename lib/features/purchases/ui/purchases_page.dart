@@ -235,24 +235,39 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
                           '${order.expectedDate != null ? ' · Expected ${dates.DateUtils.display(order.expectedDate!)}' : ''}'
                           ' · $received of $ordered received',
                         ),
-                        trailing: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: tokens.primary.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Text(
-                            order.status.replaceAll('_', ' '),
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: tokens.primary,
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: tokens.primary.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                order.status.replaceAll('_', ' '),
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: tokens.primary,
+                                ),
+                              ),
                             ),
-                          ),
+                            if (order.status != 'received' &&
+                                order.status != 'cancelled') ...[
+                              const SizedBox(width: 8),
+                              TextButton(
+                                onPressed: () => context.push(
+                                  '/purchases/new?poId=${order.id}',
+                                ),
+                                child: const Text('Receive'),
+                              ),
+                            ],
+                          ],
                         ),
                       );
                     },

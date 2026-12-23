@@ -513,4 +513,45 @@ void main() {
     expect(item.gstRate, 12);
     expect(item.lineTotalCents, 500);
   });
+
+  test('v9 database gains customer accounts without data loss', () async {
+    final dir = await Directory.systemTemp.createTemp('autopharma_mig_v10_');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/v9.db');
+    final now = DateTime(2026, 1, 5);
+
+    var db = AppDatabase.custom(NativeDatabase(file));
+    await db
+        .into(db.customers)
+        .insert(
+          Customer(
+            id: 'cust-v9',
+            name: 'Legacy Customer',
+            phone: '9999900000',
+            openingBalanceCents: 0,
+            createdAt: now,
+          ),
+        );
+    await db.customStatement('DROP TABLE IF EXISTS customer_payments');
+    await db.customStatement('ALTER TABLE customers DROP COLUMN gstin');
+    await db.customStatement(
+      'ALTER TABLE customers DROP COLUMN opening_balance_cents',
+    );
+    await db.customStatement('PRAGMA user_version = 9');
+    await db.close();
+
+    db = AppDatabase.custom(NativeDatabase(file));
+    addTearDown(db.close);
+
+    final tables = await db
+        .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .get()
+        .then((rows) => rows.map((r) => r.read<String>('name')).toSet());
+    expect(tables, contains('customer_payments'));
+
+    final customer = await db.select(db.customers).getSingle();
+    expect(customer.name, 'Legacy Customer');
+    expect(customer.gstin, isNull);
+    expect(customer.openingBalanceCents, 0);
+  });
 }

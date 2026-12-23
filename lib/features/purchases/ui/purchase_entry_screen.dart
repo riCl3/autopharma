@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:path/path.dart' as p;
 
+import 'package:autopharma/core/data/attachment_service.dart';
 import 'package:autopharma/core/database/app_database.dart';
 import 'package:autopharma/core/exceptions/app_exception.dart';
 import 'package:autopharma/core/theme/app_tokens.dart';
@@ -20,6 +22,7 @@ import 'package:autopharma/features/suppliers/domain/supplier_notifier.dart';
 
 class _ItemRow {
   Medicine? medicine;
+  String? purchaseOrderItemId;
   final batchCtrl = TextEditingController();
   final qtyCtrl = TextEditingController(text: '1');
   final freeCtrl = TextEditingController(text: '0');
@@ -60,13 +63,17 @@ class _ItemRow {
     gstRate: gstRate,
     manufacturingDate: manufacturingDate,
     expiryDate: expiryDate,
+    purchaseOrderItemId: purchaseOrderItemId,
   );
 }
 
 /// Purchase entry (plan P4-P4): supplier, invoice details, editable item
-/// grid with fuzzy medicine search, live GST totals, initial payment.
+/// grid with fuzzy medicine search, live GST totals, initial payment,
+/// optional PO prefill and supplier invoice attachment.
 class PurchaseEntryScreen extends ConsumerStatefulWidget {
-  const PurchaseEntryScreen({super.key});
+  const PurchaseEntryScreen({super.key, this.purchaseOrderId});
+
+  final String? purchaseOrderId;
 
   @override
   ConsumerState<PurchaseEntryScreen> createState() =>
@@ -80,9 +87,97 @@ class _PurchaseEntryScreenState extends ConsumerState<PurchaseEntryScreen> {
   String _paymentMode = SupplierPaymentModes.cash;
   DateTime _invoiceDate = DateTime.now();
   DateTime? _dueDate;
+  String? _attachmentSourcePath;
+  PurchaseOrder? _purchaseOrder;
   final List<_ItemRow> _items = [_ItemRow()];
   bool _saving = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.purchaseOrderId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadOrder());
+    }
+  }
+
+  Future<void> _loadOrder() async {
+    final orderId = widget.purchaseOrderId;
+    if (orderId == null) return;
+    final repo = ref.read(purchaseRepositoryProvider);
+    final orders = await repo.getPurchaseOrders();
+    final order = orders.where((o) => o.id == orderId).firstOrNull;
+    if (order == null || !mounted) return;
+    final orderItems = await repo.getPurchaseOrderItems(orderId);
+    final medicines = await ref.read(medicineNotifierProvider.future);
+    final medById = {for (final m in medicines) m.id: m};
+    final rows = <_ItemRow>[];
+    for (final oi in orderItems) {
+      final remaining = oi.quantity - oi.receivedQuantity;
+      if (remaining <= 0) continue;
+      final med = medById[oi.medicineId];
+      if (med == null) continue;
+      final row = _ItemRow()
+        ..medicine = med
+        ..purchaseOrderItemId = oi.id
+        ..qtyCtrl.text = '$remaining'
+        ..gstRate = oi.gstRate ?? med.gstRate;
+      final rate = oi.rateCents ?? med.purchasePriceCents;
+      if (rate != null) {
+        row.rateCtrl.text = (rate / 100).toStringAsFixed(2);
+      }
+      rows.add(row);
+    }
+    if (!mounted) return;
+    setState(() {
+      _purchaseOrder = order;
+      _supplierId = order.supplierId;
+      if (rows.isNotEmpty) {
+        for (final r in _items) {
+          r.dispose();
+        }
+        _items
+          ..clear()
+          ..addAll(rows);
+      }
+    });
+  }
+
+  Future<void> _pickAttachment() async {
+    final picked = await const AttachmentService().pickFilePath();
+    if (picked != null && mounted) {
+      setState(() => _attachmentSourcePath = picked);
+      return;
+    }
+    if (!mounted) return;
+    final ctrl = TextEditingController(text: _attachmentSourcePath ?? '');
+    final entered = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Attach supplier invoice'),
+        content: TextField(
+          controller: ctrl,
+          decoration: const InputDecoration(
+            labelText: 'Invoice file path (PDF / image)',
+            hintText: r'C:\path\to\invoice.pdf',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(ctrl.text.trim()),
+            child: const Text('Attach'),
+          ),
+        ],
+      ),
+    );
+    if (entered != null && entered.isNotEmpty && mounted) {
+      setState(() => _attachmentSourcePath = entered);
+    }
+  }
 
   @override
   void dispose() {
@@ -138,11 +233,18 @@ class _PurchaseEntryScreenState extends ConsumerState<PurchaseEntryScreen> {
       _error = null;
     });
     try {
+      String? storedAttachment;
+      if (_attachmentSourcePath != null &&
+          _attachmentSourcePath!.trim().isNotEmpty) {
+        storedAttachment = await const AttachmentService()
+            .copyPurchaseAttachment(_attachmentSourcePath!);
+      }
       final purchase = await ref
           .read(purchaseNotifierProvider.notifier)
           .createPurchase(
             CreatePurchaseInput(
               supplierId: supplierId,
+              purchaseOrderId: _purchaseOrder?.id,
               invoiceNo: _invoiceNoCtrl.text.trim().isEmpty
                   ? null
                   : _invoiceNoCtrl.text.trim(),
@@ -150,6 +252,7 @@ class _PurchaseEntryScreenState extends ConsumerState<PurchaseEntryScreen> {
               dueDate: _dueDate,
               paidCents: (paidRupees * 100).round(),
               paymentMode: _paymentMode,
+              attachmentPath: storedAttachment,
               items: [for (final row in _items) row.toInput()],
             ),
           );
@@ -188,10 +291,29 @@ class _PurchaseEntryScreenState extends ConsumerState<PurchaseEntryScreen> {
     final totals = _currentTotals();
 
     return AppScaffold(
-      title: 'New Purchase',
+      title: _purchaseOrder == null
+          ? 'New Purchase'
+          : 'Receive ${_purchaseOrder!.docNumber}',
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (_purchaseOrder != null) ...[
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: tokens.primary.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                'Receiving items against purchase order ${_purchaseOrder!.docNumber}',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: tokens.primary,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           AppCard(
             child: Column(
               children: [
@@ -203,7 +325,7 @@ class _PurchaseEntryScreenState extends ConsumerState<PurchaseEntryScreen> {
                     for (final s in activeSuppliers)
                       DropdownMenuItem(value: s.id, child: Text(s.name)),
                   ],
-                  onChanged: _saving
+                  onChanged: _saving || _purchaseOrder != null
                       ? null
                       : (v) => setState(() => _supplierId = v),
                   validator: (v) => v == null ? 'Select a supplier' : null,
@@ -245,6 +367,41 @@ class _PurchaseEntryScreenState extends ConsumerState<PurchaseEntryScreen> {
                         ),
                       ),
                     ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: InputDecorator(
+                        decoration: const InputDecoration(
+                          labelText: 'Supplier invoice attachment (optional)',
+                        ),
+                        child: Text(
+                          _attachmentSourcePath == null
+                              ? 'No file attached'
+                              : p.basename(_attachmentSourcePath!),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton.icon(
+                      onPressed: _saving ? null : _pickAttachment,
+                      icon: const Icon(Icons.attach_file, size: 17),
+                      label: Text(
+                        _attachmentSourcePath == null ? 'Attach' : 'Change',
+                      ),
+                    ),
+                    if (_attachmentSourcePath != null)
+                      IconButton(
+                        tooltip: 'Remove attachment',
+                        icon: const Icon(Icons.close, size: 18),
+                        onPressed: _saving
+                            ? null
+                            : () => setState(() => _attachmentSourcePath = null),
+                      ),
                   ],
                 ),
               ],
@@ -404,7 +561,9 @@ class _PurchaseEntryScreenState extends ConsumerState<PurchaseEntryScreen> {
             ],
           ),
           MedicinePickerField(
+            key: ValueKey('picker-$index-${row.medicine?.id ?? 'none'}'),
             medicines: medicines,
+            initialMedicine: row.medicine,
             onSelected: (medicine) => setState(() {
               row.medicine = medicine;
               row.gstRate = medicine.gstRate;

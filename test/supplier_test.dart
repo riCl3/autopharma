@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:autopharma/core/database/app_database.dart';
 import 'package:autopharma/core/exceptions/app_exception.dart';
 import 'package:autopharma/core/data/demo_data_service.dart';
+import 'package:autopharma/features/inventory/data/inventory_seed.dart';
+import 'package:autopharma/features/purchases/data/purchase_repository.dart';
 import 'package:autopharma/features/suppliers/data/supplier_repository.dart';
 import 'package:autopharma/features/suppliers/data/suppliers_seed.dart';
 import 'package:autopharma/features/suppliers/domain/supplier_draft.dart';
@@ -111,6 +113,44 @@ void main() {
       expect(ledger.first.label, 'Opening balance');
       expect(ledger.last.balanceCents, after.outstandingCents);
       expect(ledger[1].deltaCents, -30000);
+    });
+
+    test('ledger includes purchases and purchase returns', () async {
+      await seedInventoryIfEmpty(db);
+      final purchases = PurchaseRepositoryImpl(db);
+      final before = await repository.getBalance('sup-mediserve');
+      final purchase = await purchases.createPurchase(
+        CreatePurchaseInput(
+          supplierId: 'sup-mediserve',
+          invoiceDate: DateTime(2026, 5, 1),
+          paidCents: 1000,
+          items: const [
+            PurchaseItemInput(
+              medicineId: 'med-paracetamol',
+              batchNumber: 'PAR-LED',
+              quantity: 10,
+              rateCents: 300,
+              gstRate: 12,
+            ),
+          ],
+        ),
+      );
+      final item = (await purchases.getItems(purchase.id)).single;
+      await purchases.createPurchaseReturn(
+        purchaseId: purchase.id,
+        date: DateTime(2026, 5, 2),
+        lines: [PurchaseReturnLineInput(purchaseItemId: item.id, quantity: 2)],
+      );
+
+      final after = await repository.getBalance('sup-mediserve');
+      final ledger = await repository.getLedger('sup-mediserve');
+      expect(ledger.any((e) => e.label.startsWith('Purchase PUR/')), isTrue);
+      expect(
+        ledger.any((e) => e.label.startsWith('Purchase return PR/')),
+        isTrue,
+      );
+      expect(ledger.last.balanceCents, after.outstandingCents);
+      expect(after.outstandingCents, greaterThan(before.outstandingCents));
     });
 
     test('overpayment creates an advance (negative outstanding)', () async {

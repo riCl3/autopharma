@@ -78,6 +78,9 @@ abstract class InventoryRepository {
   /// Units sold (sale movements) on/after [since] (plan B5 outgoing).
   Future<int> getOutgoingUnitsSince(DateTime since);
 
+  /// Remaining units on open/partially-received purchase orders.
+  Future<int> getIncomingOrderedUnits();
+
   // --- Physical stock count (plan B4) ------------------------------------
 
   /// Returns the current draft count, creating one from live batch
@@ -504,6 +507,26 @@ class InventoryRepositoryImpl implements InventoryRepository {
             ))
             .get();
     return rows.fold<int>(0, (sum, m) => sum - m.quantity);
+  }
+
+  @override
+  Future<int> getIncomingOrderedUnits() async {
+    final openOrders = await (_db.select(_db.purchaseOrders)
+          ..where(
+            (o) =>
+                o.status.equals('open') |
+                o.status.equals('partially_received'),
+          ))
+        .get();
+    if (openOrders.isEmpty) return 0;
+    final openIds = openOrders.map((o) => o.id).toSet();
+    final items = await (_db.select(
+      _db.purchaseOrderItems,
+    )..where((i) => i.purchaseOrderId.isIn(openIds))).get();
+    return items.fold<int>(0, (sum, item) {
+      final remaining = item.quantity - item.receivedQuantity;
+      return sum + (remaining > 0 ? remaining : 0);
+    });
   }
 
   // --- Physical stock count (plan B4) --------------------------------------

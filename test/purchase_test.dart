@@ -304,11 +304,35 @@ void main() {
         order.id,
       )).single;
       expect(updatedItem.receivedQuantity, 20);
+      expect(await inventory.getIncomingOrderedUnits(), 30);
       final orders = await purchases.getPurchaseOrders();
       expect(
         orders.singleWhere((o) => o.id == order.id).status,
         'partially_received',
       );
+    });
+
+    test('attachmentPath persists and can be updated', () async {
+      final purchase = await purchases.createPurchase(
+        CreatePurchaseInput(
+          supplierId: 'sup-mediserve',
+          attachmentPath: '/tmp/inv_1.pdf',
+          items: const [
+            PurchaseItemInput(
+              medicineId: 'med-paracetamol',
+              batchNumber: 'PAR-ATT',
+              quantity: 5,
+              rateCents: 300,
+              gstRate: 12,
+            ),
+          ],
+        ),
+      );
+      expect(purchase.attachmentPath, '/tmp/inv_1.pdf');
+
+      await purchases.setAttachmentPath(purchase.id, '/tmp/inv_2.pdf');
+      final reloaded = await purchases.getById(purchase.id);
+      expect(reloaded?.attachmentPath, '/tmp/inv_2.pdf');
     });
   });
 

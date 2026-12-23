@@ -74,6 +74,14 @@ class ExportService {
     return Printing.layoutPdf(name: name, onLayout: (_) async => bytes);
   }
 
+  /// Opens the platform share sheet / save-as dialog for a PDF.
+  Future<bool> sharePdf(Uint8List bytes, {String fileName = 'document'}) {
+    return Printing.sharePdf(
+      bytes: bytes,
+      filename: _withExtension(fileName, '.pdf'),
+    );
+  }
+
   static String _withExtension(String fileName, String extension) {
     final safe = fileName.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
     return safe.endsWith(extension) ? safe : '$safe$extension';

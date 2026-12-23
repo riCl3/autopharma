@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import 'package:autopharma/core/database/app_database.dart';
+import 'package:autopharma/core/exceptions/app_exception.dart';
 import 'package:autopharma/core/widgets/app_button.dart';
 import 'package:autopharma/core/widgets/app_card.dart';
 import 'package:autopharma/core/widgets/app_scaffold.dart';
@@ -23,28 +25,30 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
   final _phoneCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _addressCtrl = TextEditingController();
+  final _gstinCtrl = TextEditingController();
+  final _openingCtrl = TextEditingController(text: '0');
+  bool _prefilled = false;
+  bool _saving = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref
-          .read(customerNotifierProvider)
-          .maybeWhen(
-            data: (list) {
-              final c = list.firstWhereOrNull((x) => x.id == widget.customerId);
-              if (c != null) {
-                _nameCtrl.text = c.name;
-                _phoneCtrl.text = c.phone ?? '';
-                _emailCtrl.text = c.email ?? '';
-                _addressCtrl.text = c.address ?? '';
-              }
-            },
-            loading: () {},
-            error: (_, _) {},
-            orElse: () {},
-          );
+      _prefill(ref.read(customerNotifierProvider).value);
     });
+  }
+
+  void _prefill(List<Customer>? list) {
+    if (_prefilled || widget.customerId == null || list == null) return;
+    final c = list.where((x) => x.id == widget.customerId).firstOrNull;
+    if (c == null) return;
+    _prefilled = true;
+    _nameCtrl.text = c.name;
+    _phoneCtrl.text = c.phone ?? '';
+    _emailCtrl.text = c.email ?? '';
+    _addressCtrl.text = c.address ?? '';
+    _gstinCtrl.text = c.gstin ?? '';
+    _openingCtrl.text = (c.openingBalanceCents / 100).toStringAsFixed(2);
   }
 
   @override
@@ -53,25 +57,41 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
     _phoneCtrl.dispose();
     _emailCtrl.dispose();
     _addressCtrl.dispose();
+    _gstinCtrl.dispose();
+    _openingCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
+    final openingRupees = double.tryParse(_openingCtrl.text.trim()) ?? 0;
+    final openingCents = (openingRupees * 100).round();
+
+    setState(() => _saving = true);
     final notifier = ref.read(customerNotifierProvider.notifier);
     try {
       await notifier.saveCustomer(
         id: widget.customerId ?? '',
         name: _nameCtrl.text,
-        phone: _phoneCtrl.text.trim().isEmpty ? null : _phoneCtrl.text.trim(),
-        email: _emailCtrl.text.trim().isEmpty ? null : _emailCtrl.text.trim(),
-        address: _addressCtrl.text.trim().isEmpty
-            ? null
-            : _addressCtrl.text.trim(),
+        phone: _phoneCtrl.text,
+        email: _emailCtrl.text,
+        address: _addressCtrl.text,
+        gstin: _gstinCtrl.text,
+        openingBalanceCents: openingCents,
       );
       if (mounted) context.pop();
+    } on ValidationException catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.message),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
     } catch (e) {
       if (!mounted) return;
+      setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(e.toString()),
@@ -83,6 +103,10 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<AsyncValue<List<Customer>>>(customerNotifierProvider, (_, next) {
+      _prefill(next.value);
+    });
+
     return AppScaffold(
       title: widget.customerId == null ? 'Add Customer' : 'Edit Customer',
       body: Form(
@@ -116,6 +140,24 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
                   ),
                   const SizedBox(height: 12),
                   AppTextField(
+                    controller: _gstinCtrl,
+                    label: 'GSTIN (optional)',
+                    hint: '15-character GSTIN when applicable',
+                    prefixIcon: Icons.receipt_long_outlined,
+                  ),
+                  const SizedBox(height: 12),
+                  AppTextField(
+                    controller: _openingCtrl,
+                    label: 'Opening Balance (₹)',
+                    hint: 'Positive = customer owes, negative = credit',
+                    prefixIcon: Icons.account_balance_wallet_outlined,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                      signed: true,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  AppTextField(
                     controller: _addressCtrl,
                     label: 'Address',
                     prefixIcon: Icons.location_on,
@@ -126,23 +168,17 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
             ),
             const SizedBox(height: 20),
             AppButton(
-              text: widget.customerId == null ? 'Add Customer' : 'Save Changes',
+              text: _saving
+                  ? 'Saving…'
+                  : (widget.customerId == null
+                        ? 'Add Customer'
+                        : 'Save Changes'),
               icon: Icons.save,
-              onPressed: _save,
+              onPressed: _saving ? null : _save,
             ),
           ],
         ),
       ),
     );
-  }
-}
-
-/// Needed by form screens to prefill existing records.
-extension _FirstWhereOrNullCustomer on Iterable<Customer> {
-  Customer? firstWhereOrNull(bool Function(Customer) test) {
-    for (final e in this) {
-      if (test(e)) return e;
-    }
-    return null;
   }
 }

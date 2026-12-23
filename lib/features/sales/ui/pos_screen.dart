@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:autopharma/core/constants/app_constants.dart';
+import 'package:autopharma/core/database/app_database.dart';
 import 'package:autopharma/core/exceptions/app_exception.dart';
 import 'package:autopharma/core/logging/diagnostics.dart';
 import 'package:autopharma/core/utils/currency_utils.dart';
@@ -9,6 +10,7 @@ import 'package:autopharma/core/widgets/app_button.dart';
 import 'package:autopharma/core/widgets/app_scaffold.dart';
 import 'package:autopharma/core/utils/date_utils.dart' as dates;
 import 'package:autopharma/core/widgets/qr_scanner_screen.dart';
+import 'package:autopharma/features/customers/domain/customer_notifier.dart';
 import 'package:autopharma/features/inventory/domain/inventory_notifier.dart';
 import 'package:autopharma/features/inventory/domain/inventory_rules.dart';
 import 'package:autopharma/features/inventory/domain/medicine_notifier.dart';
@@ -199,6 +201,11 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                   final cartPanel = _CartPanel(
                     cart: sale.cart,
                     payments: sale.payments,
+                    customerId: sale.customerId,
+                    customerName: sale.customerName,
+                    exchangeCreditCents: sale.exchangeCreditCents,
+                    appliedExchangeCents: sale.appliedExchangeCents,
+                    exchangeReturnDocNo: sale.exchangeReturnDocNo,
                     subtotalCents: sale.subtotalCents,
                     discountCents: sale.discountCents,
                     discountPercent: sale.discountPercent,
@@ -271,6 +278,11 @@ class _PosScreenState extends ConsumerState<PosScreen> {
 class _CartPanel extends ConsumerStatefulWidget {
   final List<CartItem> cart;
   final List<SalePaymentInput> payments;
+  final String? customerId;
+  final String? customerName;
+  final int exchangeCreditCents;
+  final int appliedExchangeCents;
+  final String? exchangeReturnDocNo;
   final int subtotalCents;
   final int discountCents;
   final int discountPercent;
@@ -281,6 +293,11 @@ class _CartPanel extends ConsumerStatefulWidget {
   const _CartPanel({
     required this.cart,
     required this.payments,
+    this.customerId,
+    this.customerName,
+    this.exchangeCreditCents = 0,
+    this.appliedExchangeCents = 0,
+    this.exchangeReturnDocNo,
     required this.subtotalCents,
     required this.discountCents,
     required this.discountPercent,
@@ -308,6 +325,29 @@ class _CartPanelState extends ConsumerState<_CartPanel> {
   int get _paidCents =>
       widget.payments.fold(0, (sum, p) => sum + p.amountCents);
 
+  Future<void> _pickCustomer() async {
+    final customers = await ref.read(customerNotifierProvider.future);
+    if (!mounted) return;
+    final picked = await showDialog<(String?, String?)>(
+      context: context,
+      builder: (context) => _CustomerPickerDialog(
+        customers: customers,
+        selectedId: widget.customerId,
+        onQuickCreate: (name, phone) async {
+          final created = await ref
+              .read(customerNotifierProvider.notifier)
+              .saveCustomer(id: '', name: name, phone: phone);
+          return created;
+        },
+      ),
+    );
+    if (picked != null && mounted) {
+      ref
+          .read(saleNotifierProvider.notifier)
+          .setCustomer(picked.$1, picked.$2);
+    }
+  }
+
   void _showSnack(String message) {
     ScaffoldMessenger.of(
       context,
@@ -321,7 +361,8 @@ class _CartPanelState extends ConsumerState<_CartPanel> {
       _showSnack('Enter a payment amount greater than zero');
       return;
     }
-    if (_paidCents + amountCents > widget.totalCents) {
+    if (_paidCents + widget.appliedExchangeCents + amountCents >
+        widget.totalCents) {
       _showSnack('Payments cannot exceed the bill total');
       return;
     }
@@ -568,6 +609,66 @@ class _CartPanelState extends ConsumerState<_CartPanel> {
               'Cart (${widget.itemCount})',
               style: Theme.of(context).textTheme.titleLarge,
             ),
+            const SizedBox(height: 6),
+            InkWell(
+              onTap: _pickCustomer,
+              borderRadius: BorderRadius.circular(8),
+              child: InputDecorator(
+                decoration: InputDecoration(
+                  labelText: 'Customer',
+                  isDense: true,
+                  prefixIcon: const Icon(Icons.person_outline, size: 18),
+                  suffixIcon: widget.customerId != null
+                      ? IconButton(
+                          tooltip: 'Clear customer',
+                          icon: const Icon(Icons.close, size: 16),
+                          onPressed: () => ref
+                              .read(saleNotifierProvider.notifier)
+                              .setCustomer(null, null),
+                        )
+                      : const Icon(Icons.arrow_drop_down, size: 20),
+                ),
+                child: Text(
+                  widget.customerName ?? 'Walk-in customer',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+            if (widget.exchangeCreditCents > 0) ...[
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.green.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.swap_horiz, size: 16, color: Colors.green),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Exchange credit (${widget.exchangeReturnDocNo ?? ''}): '
+                        '${CurrencyUtils.format(widget.exchangeCreditCents)}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                      icon: const Icon(Icons.close, size: 16),
+                      onPressed: () => ref
+                          .read(saleNotifierProvider.notifier)
+                          .clearExchange(),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 10),
             if (cart.isEmpty)
               const Expanded(child: Center(child: Text('Empty cart')))
@@ -686,8 +787,17 @@ class _CartPanelState extends ConsumerState<_CartPanel> {
                 ],
               ),
             _totalRow('Paid', _paidCents),
-            if (widget.totalCents - _paidCents > 0)
-              _totalRow('Due on credit', widget.totalCents - _paidCents),
+            if (widget.appliedExchangeCents > 0)
+              _totalRow(
+                'Exchange credit applied',
+                widget.appliedExchangeCents,
+                color: Colors.green,
+              ),
+            if (widget.totalCents - _paidCents - widget.appliedExchangeCents > 0)
+              _totalRow(
+                'Due on credit',
+                widget.totalCents - _paidCents - widget.appliedExchangeCents,
+              ),
             const SizedBox(height: 8),
             Row(
               children: [
@@ -742,6 +852,137 @@ class _CartPanelState extends ConsumerState<_CartPanel> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _CustomerPickerDialog extends StatefulWidget {
+  const _CustomerPickerDialog({
+    required this.customers,
+    required this.selectedId,
+    required this.onQuickCreate,
+  });
+
+  final List<Customer> customers;
+  final String? selectedId;
+  final Future<Customer> Function(String name, String? phone) onQuickCreate;
+
+  @override
+  State<_CustomerPickerDialog> createState() => _CustomerPickerDialogState();
+}
+
+class _CustomerPickerDialogState extends State<_CustomerPickerDialog> {
+  String _query = '';
+  bool _creating = false;
+  final _nameCtrl = TextEditingController();
+  final _phoneCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _phoneCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final filtered = widget.customers.where((c) {
+      if (_query.isEmpty) return true;
+      final q = _query.toLowerCase();
+      return c.name.toLowerCase().contains(q) ||
+          (c.phone?.toLowerCase().contains(q) ?? false);
+    }).toList();
+
+    return AlertDialog(
+      title: Text(_creating ? 'New customer' : 'Select customer'),
+      content: SizedBox(
+        width: 420,
+        child: _creating
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: _nameCtrl,
+                    decoration: const InputDecoration(labelText: 'Name *'),
+                    autofocus: true,
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _phoneCtrl,
+                    decoration: const InputDecoration(labelText: 'Phone'),
+                    keyboardType: TextInputType.phone,
+                  ),
+                ],
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    decoration: const InputDecoration(
+                      labelText: 'Search name or phone',
+                      prefixIcon: Icon(Icons.search),
+                      isDense: true,
+                    ),
+                    onChanged: (v) => setState(() => _query = v.trim()),
+                  ),
+                  const SizedBox(height: 8),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 280),
+                    child: ListView(
+                      shrinkWrap: true,
+                      children: [
+                        ListTile(
+                          leading: const Icon(Icons.person_off_outlined),
+                          title: const Text('Walk-in customer'),
+                          selected: widget.selectedId == null,
+                          onTap: () => Navigator.of(context).pop((null, null)),
+                        ),
+                        for (final c in filtered)
+                          ListTile(
+                            leading: const Icon(Icons.person_outline),
+                            title: Text(c.name),
+                            subtitle: c.phone != null ? Text(c.phone!) : null,
+                            selected: c.id == widget.selectedId,
+                            onTap: () =>
+                                Navigator.of(context).pop((c.id, c.name)),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+      ),
+      actions: [
+        if (!_creating)
+          TextButton.icon(
+            icon: const Icon(Icons.person_add_outlined, size: 17),
+            label: const Text('Quick add'),
+            onPressed: () => setState(() => _creating = true),
+          )
+        else
+          TextButton(
+            onPressed: () => setState(() => _creating = false),
+            child: const Text('Back'),
+          ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        if (_creating)
+          ElevatedButton(
+            onPressed: () async {
+              final name = _nameCtrl.text.trim();
+              if (name.isEmpty) return;
+              final nav = Navigator.of(context);
+              final created = await widget.onQuickCreate(
+                name,
+                _phoneCtrl.text.trim().isEmpty ? null : _phoneCtrl.text.trim(),
+              );
+              nav.pop((created.id, created.name));
+            },
+            child: const Text('Save & select'),
+          ),
+      ],
     );
   }
 }

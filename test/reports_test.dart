@@ -185,7 +185,14 @@ ReportsData _sampleData() {
     sales: sales,
     saleItems: items,
     inventoryItems: inventoryItems,
-    customers: [Customer(id: 'c1', name: 'Asha Rao', createdAt: _now)],
+    customers: [
+      Customer(
+        id: 'c1',
+        name: 'Asha Rao',
+        openingBalanceCents: 0,
+        createdAt: _now,
+      ),
+    ],
     adjustments: [
       StockAdjustment(
         id: 'a1',

@@ -250,7 +250,10 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
       ),
       child: Row(
         children: [
-          stat('Incoming', '0 on order — purchases arrive in P4'),
+          stat(
+            'Incoming',
+            '${state.incomingUnits} unit${state.incomingUnits == 1 ? '' : 's'} on open POs',
+          ),
           stat('Outgoing (30 days)', '${state.outgoingUnits30d} units sold'),
         ],
       ),

@@ -47,6 +47,7 @@ class DemoDataService {
       await _db.delete(_db.inventoryBatch).go();
       await _db.delete(_db.documentSequences).go();
       await _db.delete(_db.medicines).go();
+      await _db.delete(_db.customerPayments).go();
       await _db.delete(_db.customers).go();
     });
     await seedIfEmpty();

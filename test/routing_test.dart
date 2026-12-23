@@ -103,11 +103,28 @@ void main() {
     expect(find.text('Add item'), findsOneWidget);
   });
 
-  testWidgets('/customers reaches the customer list', (tester) async {
+  testWidgets('/customers reaches the customer list and profile', (
+    tester,
+  ) async {
+    await db
+        .into(db.customers)
+        .insert(
+          Customer(
+            id: 'cust-route-1',
+            name: 'Route Customer',
+            openingBalanceCents: 0,
+            createdAt: DateTime(2026),
+          ),
+        );
     await pumpApp(tester);
     appRouter.go('/customers');
     await tester.pumpAndSettle();
     expect(find.text('Customers'), findsWidgets);
+
+    appRouter.go('/customers/cust-route-1');
+    await tester.pumpAndSettle();
+    expect(find.text('Route Customer'), findsWidgets);
+    expect(find.text('Purchase history'), findsOneWidget);
   });
 
   testWidgets('future modules have route stubs (prescriptions, expiry)', (

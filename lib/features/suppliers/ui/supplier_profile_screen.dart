@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:autopharma/core/database/app_database.dart';
 import 'package:autopharma/core/theme/app_tokens.dart';
 import 'package:autopharma/core/utils/currency_utils.dart';
 import 'package:autopharma/core/utils/date_utils.dart' as dates;
@@ -10,6 +11,7 @@ import 'package:autopharma/core/widgets/app_card.dart';
 import 'package:autopharma/core/widgets/app_scaffold.dart';
 import 'package:autopharma/core/widgets/app_stat_card.dart';
 import 'package:autopharma/core/widgets/section_header.dart';
+import 'package:autopharma/features/purchases/domain/purchase_notifier.dart';
 import 'package:autopharma/features/suppliers/data/supplier_repository.dart';
 import 'package:autopharma/features/suppliers/domain/supplier_draft.dart';
 import 'package:autopharma/features/suppliers/domain/supplier_notifier.dart';
@@ -124,7 +126,7 @@ class SupplierProfileScreen extends ConsumerWidget {
                         ),
                         _moneyRow(
                           context,
-                          'Purchases (from P4)',
+                          'Purchases',
                           balance.purchasesCents,
                         ),
                         _moneyRow(
@@ -134,7 +136,7 @@ class SupplierProfileScreen extends ConsumerWidget {
                         ),
                         _moneyRow(
                           context,
-                          'Purchase returns (from P4)',
+                          'Purchase returns',
                           -balance.returnsCents,
                         ),
                         const Divider(height: 24),
@@ -176,6 +178,85 @@ class SupplierProfileScreen extends ConsumerWidget {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 24),
+          const AppSectionHeader(
+            title: 'Purchase history',
+            subtitle: 'Invoices from this supplier',
+          ),
+          const SizedBox(height: 10),
+          FutureBuilder<List<Purchase>>(
+            future: ref
+                .watch(purchaseRepositoryProvider)
+                .getPurchases(supplierId: supplier.id),
+            builder: (context, snapshot) {
+              final purchases = snapshot.data ?? const <Purchase>[];
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (purchases.isEmpty) {
+                return Text(
+                  'No purchases recorded for this supplier yet.',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12.5,
+                    color: tokens.textMuted,
+                  ),
+                );
+              }
+              return AppCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                child: Column(
+                  children: [
+                    for (var i = 0; i < purchases.length; i++) ...[
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          purchases[i].docNumber,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: Text(
+                          '${dates.DateUtils.display(purchases[i].invoiceDate)}'
+                          '${purchases[i].invoiceNo != null ? ' · Inv ${purchases[i].invoiceNo}' : ''}',
+                        ),
+                        trailing: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              CurrencyUtils.format(purchases[i].totalCents),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              purchases[i].totalCents > purchases[i].paidCents
+                                  ? 'Due ${CurrencyUtils.format(purchases[i].totalCents - purchases[i].paidCents)}'
+                                  : 'Paid',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color:
+                                    purchases[i].totalCents >
+                                        purchases[i].paidCents
+                                    ? tokens.warning
+                                    : tokens.success,
+                              ),
+                            ),
+                          ],
+                        ),
+                        onTap: () =>
+                            context.push('/purchases/${purchases[i].id}'),
+                      ),
+                      if (i != purchases.length - 1)
+                        Divider(height: 1, color: tokens.border),
+                    ],
+                  ],
+                ),
+              );
+            },
           ),
           const SizedBox(height: 24),
           const AppSectionHeader(

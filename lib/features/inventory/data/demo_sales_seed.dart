@@ -47,6 +47,7 @@ Future<void> seedDemoSalesIfEmpty(AppDatabase db) async {
           id: 'cust-demo-${i + 1}',
           name: _demoCustomers[i].$1,
           phone: _demoCustomers[i].$2,
+          openingBalanceCents: 0,
           createdAt: today.subtract(const Duration(days: 170)),
         ),
     ];

@@ -38,6 +38,7 @@ class InventoryState {
     required this.adjustments,
     this.recentMovements = const [],
     this.outgoingUnits30d = 0,
+    this.incomingUnits = 0,
   });
 
   final List<InventoryItem> items;
@@ -47,8 +48,10 @@ class InventoryState {
   final List<StockMovement> recentMovements;
 
   /// Units sold (sale movements) in the last 30 days (plan B5 outgoing).
-  /// Incoming is 0 until purchase orders land in P4.
   final int outgoingUnits30d;
+
+  /// Remaining units on open/partially-received purchase orders.
+  final int incomingUnits;
 
   int get totalMedicines => items.length;
 
@@ -107,11 +110,13 @@ class InventoryNotifier extends AsyncNotifier<InventoryState> {
     final recentMovements = await _repo.getRecentMovements(limit: 200);
     final since30d = DateTime.now().subtract(const Duration(days: 30));
     final outgoing = await _repo.getOutgoingUnitsSince(since30d);
+    final incoming = await _repo.getIncomingOrderedUnits();
     return InventoryState(
       items: items,
       adjustments: adjustments,
       recentMovements: recentMovements,
       outgoingUnits30d: outgoing,
+      incomingUnits: incoming,
     );
   }
 

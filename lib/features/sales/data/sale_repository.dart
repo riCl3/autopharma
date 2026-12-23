@@ -421,25 +421,27 @@ class SaleRepositoryImpl implements SaleRepository {
         await _db
             .into(_db.saleItems)
             .insert(
-              SaleItem(
-                id: 0,
+              SaleItemsCompanion.insert(
                 saleId: saleId,
                 medicineId: a.medicine.id,
-                batchId: a.batch.id,
-                medicineName: a.medicine.name,
-                hsnCode: a.medicine.hsnCode,
-                gstRate: a.medicine.gstRate,
-                mrpCents: a.medicine.mrpCents,
+                batchId: Value(a.batch.id),
+                medicineName: Value(a.medicine.name),
+                hsnCode: Value(a.medicine.hsnCode),
+                gstRate: Value(a.medicine.gstRate),
+                mrpCents: Value(a.medicine.mrpCents),
                 quantity: a.quantity,
                 unitPriceCents: a.unitPriceCents,
                 subtotalCents: a.grossCents,
-                discountCents: a.lineDiscountCents + a.cartDiscountShareCents,
-                discountPercent: a.item.lineDiscountPercent,
-                taxableCents: a.taxableCents,
-                taxCents: a.taxCents,
-                lineTotalCents: a.netCents,
-                costCents:
-                    a.batch.purchasePriceCents ?? a.medicine.purchasePriceCents,
+                discountCents: Value(
+                  a.lineDiscountCents + a.cartDiscountShareCents,
+                ),
+                discountPercent: Value(a.item.lineDiscountPercent),
+                taxableCents: Value(a.taxableCents),
+                taxCents: Value(a.taxCents),
+                lineTotalCents: Value(a.netCents),
+                costCents: Value(
+                  a.batch.purchasePriceCents ?? a.medicine.purchasePriceCents,
+                ),
               ),
             );
 

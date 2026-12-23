@@ -1,31 +1,41 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:autopharma/core/exceptions/app_exception.dart';
 import 'package:autopharma/core/logging/diagnostics.dart';
 import 'package:autopharma/core/theme/app_tokens.dart';
 import 'package:autopharma/core/utils/currency_utils.dart';
+import 'package:autopharma/features/customers/domain/customer_notifier.dart';
 import 'package:autopharma/features/sales/data/sale_repository.dart';
 import 'package:autopharma/features/sales/domain/sale_notifier.dart';
 
 /// Sale return / credit note (plan SA8): partial quantities per line,
 /// refund mode, restock toggle (expired/damaged goods return without
 /// restocking). Over-return is blocked by the repository.
+/// When [exchangeMode] is true, credits the return and jumps to POS with
+/// the credit ready to apply against replacement medicines.
 Future<void> showSaleReturnDialog(
   BuildContext context, {
   required String saleId,
+  bool exchangeMode = false,
 }) {
   return showDialog<void>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => _SaleReturnDialog(saleId: saleId),
+    builder: (_) =>
+        _SaleReturnDialog(saleId: saleId, exchangeMode: exchangeMode),
   );
 }
 
 class _SaleReturnDialog extends ConsumerStatefulWidget {
-  const _SaleReturnDialog({required this.saleId});
+  const _SaleReturnDialog({
+    required this.saleId,
+    this.exchangeMode = false,
+  });
 
   final String saleId;
+  final bool exchangeMode;
 
   @override
   ConsumerState<_SaleReturnDialog> createState() => _SaleReturnDialogState();
@@ -44,6 +54,9 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
   @override
   void initState() {
     super.initState();
+    if (widget.exchangeMode) {
+      _refundMode = SalePaymentModes.credit;
+    }
     _load();
   }
 
@@ -97,12 +110,33 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
             saleId: widget.saleId,
             lines: lines,
             reason: _reasonCtrl.text.trim().isEmpty
-                ? null
+                ? (widget.exchangeMode ? 'Exchange' : null)
                 : _reasonCtrl.text.trim(),
-            refundMode: _refundMode,
+            refundMode: widget.exchangeMode
+                ? SalePaymentModes.credit
+                : _refundMode,
             restock: _restock,
           );
-      ref.invalidate(saleNotifierProvider);
+      if (widget.exchangeMode) {
+        final sale = await ref
+            .read(saleRepositoryProvider)
+            .getById(widget.saleId);
+        String? customerName;
+        if (sale?.customerId != null) {
+          final cust = await ref
+              .read(customerRepositoryProvider)
+              .getById(sale!.customerId!);
+          customerName = cust?.name;
+        }
+        ref.read(saleNotifierProvider.notifier).startExchange(
+          customerId: sale?.customerId,
+          customerName: customerName,
+          creditCents: created.totalCents,
+          returnDocNo: created.docNumber,
+        );
+      } else {
+        ref.invalidate(saleNotifierProvider);
+      }
       Diagnostics.instance.info(
         'sale.return.created',
         category: 'sales',
@@ -113,18 +147,29 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
           'total_cents': created.totalCents,
           'lines': lines.length,
           'restock': _restock,
-          'refund_mode': _refundMode,
+          'refund_mode': widget.exchangeMode
+              ? SalePaymentModes.credit
+              : _refundMode,
+          'exchange': widget.exchangeMode,
         },
       );
       if (!mounted) return;
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            'Return ${created.docNumber} · credit ${CurrencyUtils.format(created.totalCents)}',
+            widget.exchangeMode
+                ? 'Exchange credit ${created.docNumber} · ${CurrencyUtils.format(created.totalCents)} ready in POS'
+                : 'Return ${created.docNumber} · credit ${CurrencyUtils.format(created.totalCents)}',
           ),
         ),
       );
-      navigator.pop();
+      if (widget.exchangeMode) {
+        final router = GoRouter.of(context);
+        navigator.pop();
+        router.go('/pos');
+      } else {
+        navigator.pop();
+      }
     } on ValidationException catch (e, st) {
       Diagnostics.instance.recordError(
         e,
@@ -176,7 +221,7 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Return items',
+                widget.exchangeMode ? 'Exchange items' : 'Return items',
                 style: TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 17,
@@ -223,20 +268,21 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
                 ),
               ),
               const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: _refundMode,
-                decoration: const InputDecoration(labelText: 'Refund mode'),
-                items: [
-                  for (final mode in SalePaymentModes.all)
-                    DropdownMenuItem(
-                      value: mode,
-                      child: Text(SalePaymentModes.label(mode)),
-                    ),
-                ],
-                onChanged: _saving
-                    ? null
-                    : (v) => setState(() => _refundMode = v ?? _refundMode),
-              ),
+              if (!widget.exchangeMode)
+                DropdownButtonFormField<String>(
+                  initialValue: _refundMode,
+                  decoration: const InputDecoration(labelText: 'Refund mode'),
+                  items: [
+                    for (final mode in SalePaymentModes.all)
+                      DropdownMenuItem(
+                        value: mode,
+                        child: Text(SalePaymentModes.label(mode)),
+                      ),
+                  ],
+                  onChanged: _saving
+                      ? null
+                      : (v) => setState(() => _refundMode = v ?? _refundMode),
+                ),
               SwitchListTile(
                 title: const Text('Restock returned items'),
                 subtitle: const Text('Turn off for damaged/expired goods'),
@@ -283,7 +329,13 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
                               Icons.assignment_return_outlined,
                               size: 17,
                             ),
-                      label: Text(_saving ? 'Saving…' : 'Record return'),
+                      label: Text(
+                        _saving
+                            ? 'Saving…'
+                            : (widget.exchangeMode
+                                  ? 'Credit & open POS'
+                                  : 'Record return'),
+                      ),
                     ),
                   ),
                 ],

@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 
 import 'tables/medicines.dart';
 import 'tables/customers.dart';
+import 'tables/customer_payments.dart';
 import 'tables/sales.dart';
 import 'tables/sale_items.dart';
 import 'tables/inventory_batch.dart';
@@ -30,6 +31,7 @@ part 'app_database.g.dart';
   tables: [
     Medicines,
     Customers,
+    CustomerPayments,
     Sales,
     SaleItems,
     InventoryBatch,
@@ -59,7 +61,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.custom(super.executor);
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -81,6 +83,10 @@ class AppDatabase extends _$AppDatabase {
       await customStatement(
         'CREATE INDEX IF NOT EXISTS idx_suppliers_phone '
         'ON suppliers (phone)',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_customer_payments_customer '
+        'ON customer_payments (customer_id)',
       );
     },
     onUpgrade: (m, from, to) async {
@@ -202,6 +208,20 @@ class AppDatabase extends _$AppDatabase {
           'mrp_cents = (SELECT mrp_cents FROM medicines WHERE medicines.id = sale_items.medicine_id), '
           'line_total_cents = subtotal_cents, taxable_cents = subtotal_cents '
           'WHERE medicine_name IS NULL',
+        );
+      }
+      if (from < 10) {
+        // Customer accounts: GSTIN, opening balance, customer_payments.
+        await _addColumnIfMissing(m, customers, customers.gstin);
+        await _addColumnIfMissing(
+          m,
+          customers,
+          customers.openingBalanceCents,
+        );
+        await _createTableIfMissing(m, customerPayments);
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_customer_payments_customer '
+          'ON customer_payments (customer_id)',
         );
       }
     },
