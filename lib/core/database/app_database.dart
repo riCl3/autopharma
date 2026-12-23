@@ -23,6 +23,13 @@ import 'tables/purchase_returns.dart';
 import 'tables/payments.dart';
 import 'tables/sale_returns.dart';
 import 'tables/held_bills.dart';
+import 'tables/store_settings.dart';
+import 'tables/prescriptions.dart';
+import 'tables/employees.dart';
+import 'tables/activity_logs.dart';
+import 'tables/notification_receipts.dart';
+import 'tables/branches.dart';
+import 'tables/stock_transfers.dart';
 
 part 'app_database.g.dart';
 
@@ -52,6 +59,14 @@ part 'app_database.g.dart';
     SaleReturns,
     SaleReturnItems,
     HeldBills,
+    StoreSettings,
+    Prescriptions,
+    Employees,
+    ActivityLogs,
+    NotificationReceipts,
+    Branches,
+    StockTransfers,
+    StockTransferItems,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -61,7 +76,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.custom(super.executor);
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -87,6 +102,38 @@ class AppDatabase extends _$AppDatabase {
       await customStatement(
         'CREATE INDEX IF NOT EXISTS idx_customer_payments_customer '
         'ON customer_payments (customer_id)',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_prescriptions_customer '
+        'ON prescriptions (customer_id)',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_prescriptions_sale '
+        'ON prescriptions (sale_id)',
+      );
+      await customStatement(
+        'CREATE UNIQUE INDEX IF NOT EXISTS idx_employees_username '
+        'ON employees (username)',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_activity_logs_created '
+        'ON activity_logs (created_at)',
+      );
+      await customStatement(
+        'CREATE UNIQUE INDEX IF NOT EXISTS idx_branches_code '
+        'ON branches (code)',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_batch_branch '
+        'ON inventory_batch (branch_id)',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_sales_branch '
+        'ON sales (branch_id)',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS idx_purchases_branch '
+        'ON purchases (branch_id)',
       );
     },
     onUpgrade: (m, from, to) async {
@@ -222,6 +269,93 @@ class AppDatabase extends _$AppDatabase {
         await customStatement(
           'CREATE INDEX IF NOT EXISTS idx_customer_payments_customer '
           'ON customer_payments (customer_id)',
+        );
+      }
+      if (from < 11) {
+        await _createTableIfMissing(m, storeSettings);
+      }
+      if (from < 12) {
+        await _createTableIfMissing(m, prescriptions);
+        await _addColumnIfMissing(m, sales, sales.prescriptionId);
+        await _addColumnIfMissing(
+          m,
+          storeSettings,
+          storeSettings.prescriptionPrefix,
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_prescriptions_customer '
+          'ON prescriptions (customer_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_prescriptions_sale '
+          'ON prescriptions (sale_id)',
+        );
+      }
+      if (from < 13) {
+        await _createTableIfMissing(m, employees);
+        await _createTableIfMissing(m, activityLogs);
+        await _addColumnIfMissing(m, sales, sales.employeeId);
+        await _addColumnIfMissing(m, sales, sales.modifiedByEmployeeId);
+        await _addColumnIfMissing(m, sales, sales.modifiedByName);
+        await _addColumnIfMissing(m, storeSettings, storeSettings.requireLogin);
+        await customStatement(
+          'CREATE UNIQUE INDEX IF NOT EXISTS idx_employees_username '
+          'ON employees (username)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_activity_logs_created '
+          'ON activity_logs (created_at)',
+        );
+      }
+      if (from < 14) {
+        await _createTableIfMissing(m, notificationReceipts);
+        await _addColumnIfMissing(
+          m,
+          storeSettings,
+          storeSettings.expiryAlertDays,
+        );
+        await _addColumnIfMissing(
+          m,
+          storeSettings,
+          storeSettings.subscriptionPlanName,
+        );
+        await _addColumnIfMissing(
+          m,
+          storeSettings,
+          storeSettings.subscriptionExpiresAt,
+        );
+        await _addColumnIfMissing(
+          m,
+          storeSettings,
+          storeSettings.subscriptionReminderDays,
+        );
+      }
+      if (from < 15) {
+        await _createTableIfMissing(m, branches);
+        await _createTableIfMissing(m, stockTransfers);
+        await _createTableIfMissing(m, stockTransferItems);
+        await _addColumnIfMissing(m, inventoryBatch, inventoryBatch.branchId);
+        await _addColumnIfMissing(m, sales, sales.branchId);
+        await _addColumnIfMissing(m, purchases, purchases.branchId);
+        await _addColumnIfMissing(m, stockAdjustments, stockAdjustments.branchId);
+        await _addColumnIfMissing(m, stockMovements, stockMovements.branchId);
+        await _addColumnIfMissing(m, employees, employees.assignedBranchId);
+        await _addColumnIfMissing(m, employees, employees.allBranchesAccess);
+        await customStatement(
+          'CREATE UNIQUE INDEX IF NOT EXISTS idx_branches_code '
+          'ON branches (code)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_batch_branch '
+          'ON inventory_batch (branch_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_sales_branch '
+          'ON sales (branch_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_purchases_branch '
+          'ON purchases (branch_id)',
         );
       }
     },

@@ -26,6 +26,7 @@ class DemoDataService {
   /// it twice yields the same deterministic dataset.
   Future<void> reset() async {
     await _db.transaction(() async {
+      await _db.delete(_db.prescriptions).go();
       await _db.delete(_db.saleReturnItems).go();
       await _db.delete(_db.saleReturns).go();
       await _db.delete(_db.payments).go();

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -9,6 +9,8 @@ import 'package:autopharma/core/utils/date_utils.dart' as dates;
 import 'package:autopharma/core/widgets/app_button.dart';
 import 'package:autopharma/core/widgets/app_scaffold.dart';
 import 'package:autopharma/core/widgets/empty_state.dart';
+import 'package:autopharma/features/employees/domain/employee_roles.dart';
+import 'package:autopharma/features/employees/ui/permission_guard.dart';
 import 'package:autopharma/features/purchases/data/purchase_repository.dart';
 import 'package:autopharma/features/purchases/domain/purchase_notifier.dart';
 import 'package:autopharma/features/purchases/ui/purchase_order_dialog.dart';
@@ -29,7 +31,10 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
+    return PermissionGuard(
+      permission: AppPermission.purchase,
+      featureName: 'Purchases',
+      child: DefaultTabController(
       length: 3,
       child: AppScaffold(
         title: 'Purchases',
@@ -59,6 +64,7 @@ class _PurchasesPageState extends ConsumerState<PurchasesPage> {
           onPressed: () => context.push('/purchases/new'),
         ),
       ),
+    ),
     );
   }
 

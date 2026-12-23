@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -13,6 +13,8 @@ import 'package:autopharma/core/widgets/status_pill.dart';
 import 'package:autopharma/features/inventory/domain/inventory_notifier.dart';
 import 'package:autopharma/features/inventory/domain/inventory_rules.dart';
 import 'package:autopharma/core/widgets/qr_scanner_screen.dart';
+import 'package:autopharma/features/employees/domain/auth_notifier.dart';
+import 'package:autopharma/features/employees/domain/employee_roles.dart';
 import 'package:autopharma/features/inventory/domain/medicine_notifier.dart';
 import 'package:autopharma/features/inventory/ui/adjust_stock_dialog.dart';
 import 'package:autopharma/features/inventory/ui/batch_detail_dialog.dart';
@@ -174,16 +176,18 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
           icon: const Icon(Icons.add_rounded, size: 17),
           label: const Text('Add batch'),
         ),
-        OutlinedButton.icon(
-          onPressed: () => context.push('/inventory/count'),
-          icon: const Icon(Icons.fact_check_outlined, size: 17),
-          label: const Text('Physical count'),
-        ),
-        ElevatedButton.icon(
-          onPressed: () => showAdjustStockDialog(context),
-          icon: const Icon(Icons.tune_rounded, size: 17),
-          label: const Text('Adjust stock'),
-        ),
+        if (ref.watch(authNotifierProvider).asData?.value.can(AppPermission.stockAdjust) ?? true) ...[
+          OutlinedButton.icon(
+            onPressed: () => context.push('/inventory/count'),
+            icon: const Icon(Icons.fact_check_outlined, size: 17),
+            label: const Text('Physical count'),
+          ),
+          ElevatedButton.icon(
+            onPressed: () => showAdjustStockDialog(context),
+            icon: const Icon(Icons.tune_rounded, size: 17),
+            label: const Text('Adjust stock'),
+          ),
+        ],
       ],
     );
 
@@ -721,19 +725,21 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
               width: 118,
               child: Align(
                 alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: () => showAdjustStockDialog(
-                    context,
-                    initialBatchId: row.batch.id,
-                  ),
-                  icon: const Icon(Icons.tune_rounded, size: 14),
-                  label: const Text('Adjust'),
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                ),
+                child: (ref.watch(authNotifierProvider).asData?.value.can(AppPermission.stockAdjust) ?? true)
+                    ? TextButton.icon(
+                        onPressed: () => showAdjustStockDialog(
+                          context,
+                          initialBatchId: row.batch.id,
+                        ),
+                        icon: const Icon(Icons.tune_rounded, size: 14),
+                        label: const Text('Adjust'),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                      )
+                    : const SizedBox.shrink(),
               ),
             ),
           ],

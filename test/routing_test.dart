@@ -1,5 +1,5 @@
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -8,6 +8,7 @@ import 'package:autopharma/app/routes.dart';
 import 'package:autopharma/core/core_providers.dart';
 import 'package:autopharma/core/data/demo_data_service.dart';
 import 'package:autopharma/core/database/app_database.dart';
+import 'package:autopharma/features/settings/ui/settings_page.dart';
 
 void main() {
   late AppDatabase db;
@@ -127,16 +128,38 @@ void main() {
     expect(find.text('Purchase history'), findsOneWidget);
   });
 
-  testWidgets('future modules have route stubs (prescriptions, expiry)', (
+  testWidgets('/settings reaches the real settings page', (tester) async {
+    await pumpApp(tester);
+    appRouter.go('/settings');
+    await tester.pumpAndSettle();
+    expect(find.text('Settings & Backup'), findsWidgets);
+    expect(find.text('Store profile'), findsOneWidget);
+    final settingsScroll = find.descendant(
+      of: find.byType(SettingsPage),
+      matching: find.byType(Scrollable),
+    ).first;
+    await tester.scrollUntilVisible(
+      find.text('Data safety — Backup & Restore'),
+      400,
+      scrollable: settingsScroll,
+    );
+    expect(find.text('Data safety — Backup & Restore'), findsOneWidget);
+  });
+
+  testWidgets('/prescriptions and /expiry reach real screens (not placeholders)', (
     tester,
   ) async {
     await pumpApp(tester);
     appRouter.go('/prescriptions');
     await tester.pumpAndSettle();
     expect(find.text('Prescriptions'), findsWidgets);
+    expect(find.text('New Prescription'), findsOneWidget);
+    expect(find.textContaining('later milestone'), findsNothing);
 
     appRouter.go('/expiry');
     await tester.pumpAndSettle();
     expect(find.text('Expiry Management'), findsWidgets);
+    expect(find.text('Expired stock'), findsOneWidget);
+    expect(find.textContaining('later milestone'), findsNothing);
   });
 }

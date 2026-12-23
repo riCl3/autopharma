@@ -1,15 +1,19 @@
 import 'package:go_router/go_router.dart';
 
 import 'package:autopharma/app/shell/app_shell.dart';
-import 'package:autopharma/core/widgets/coming_soon_page.dart';
+import 'package:autopharma/features/branches/ui/branches_page.dart';
 import 'package:autopharma/features/customers/ui/customer_form_screen.dart';
 import 'package:autopharma/features/customers/ui/customer_list_screen.dart';
 import 'package:autopharma/features/customers/ui/customer_profile_screen.dart';
 import 'package:autopharma/features/dashboard/ui/dashboard_page.dart';
+import 'package:autopharma/features/employees/ui/employees_page.dart';
+import 'package:autopharma/features/expiry/ui/expiry_page.dart';
 import 'package:autopharma/features/inventory/ui/inventory_page.dart';
 import 'package:autopharma/features/inventory/ui/stock_count_screen.dart';
 import 'package:autopharma/features/inventory/ui/medicine_form_screen.dart';
 import 'package:autopharma/features/inventory/ui/medicine_list_screen.dart';
+import 'package:autopharma/features/notifications/ui/notifications_page.dart';
+import 'package:autopharma/features/prescriptions/ui/prescriptions_page.dart';
 import 'package:autopharma/features/purchases/ui/purchase_detail_screen.dart';
 import 'package:autopharma/features/purchases/ui/purchase_entry_screen.dart';
 import 'package:autopharma/features/purchases/ui/purchases_page.dart';
@@ -80,17 +84,11 @@ final GoRouter appRouter = GoRouter(
         ),
         GoRoute(
           path: '/prescriptions',
-          builder: (context, state) => const ComingSoonPage(
-            title: 'Prescriptions',
-            description: 'Prescription records arrive in a later milestone.',
-          ),
+          builder: (context, state) => const PrescriptionsPage(),
         ),
         GoRoute(
           path: '/expiry',
-          builder: (context, state) => const ComingSoonPage(
-            title: 'Expiry Management',
-            description: 'Expiry tracking arrives in a later milestone.',
-          ),
+          builder: (context, state) => const ExpiryPage(),
         ),
         GoRoute(
           path: '/purchases',
@@ -155,6 +153,18 @@ final GoRouter appRouter = GoRouter(
         GoRoute(
           path: '/reports',
           builder: (context, state) => const ReportsPage(),
+        ),
+        GoRoute(
+          path: '/branches',
+          builder: (context, state) => const BranchesPage(),
+        ),
+        GoRoute(
+          path: '/employees',
+          builder: (context, state) => const EmployeesPage(),
+        ),
+        GoRoute(
+          path: '/notifications',
+          builder: (context, state) => const NotificationsPage(),
         ),
         GoRoute(
           path: '/settings',

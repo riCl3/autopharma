@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:autopharma/core/core_providers.dart';
 import 'package:autopharma/core/database/app_database.dart';
+import 'package:autopharma/features/branches/domain/branch_notifier.dart';
+import 'package:autopharma/features/employees/domain/auth_notifier.dart';
 import 'package:autopharma/features/inventory/data/inventory_repository.dart';
 import 'package:autopharma/features/inventory/data/demo_sales_seed.dart';
 import 'package:autopharma/features/inventory/data/inventory_seed.dart';
@@ -105,8 +107,9 @@ class InventoryNotifier extends AsyncNotifier<InventoryState> {
   Future<InventoryState> build() async {
     await seedInventoryIfEmpty(ref.read(appDatabaseProvider));
     await seedDemoSalesIfEmpty(ref.read(appDatabaseProvider));
-    final items = await _repo.getInventoryItems();
-    final adjustments = await _repo.getAdjustments();
+    final branchId = ref.watch(activeBranchIdProvider);
+    final items = await _repo.getInventoryItems(branchId: branchId);
+    final adjustments = await _repo.getAdjustments(branchId: branchId);
     final recentMovements = await _repo.getRecentMovements(limit: 200);
     final since30d = DateTime.now().subtract(const Duration(days: 30));
     final outgoing = await _repo.getOutgoingUnitsSince(since30d);
@@ -130,7 +133,15 @@ class InventoryNotifier extends AsyncNotifier<InventoryState> {
     required StockAdjustmentReason reason,
     required int input,
   }) async {
-    await _repo.adjustStock(batchId: batchId, reason: reason, input: input);
+    final actor = ref.read(authNotifierProvider).asData?.value.currentUser;
+    await _repo.adjustStock(
+      batchId: batchId,
+      reason: reason,
+      input: input,
+      employeeId: actor?.id,
+      employeeName: actor?.name,
+      employeeRole: actor?.role,
+    );
     ref.invalidateSelf();
   }
 
@@ -155,6 +166,7 @@ class InventoryNotifier extends AsyncNotifier<InventoryState> {
       sellingPriceCents: sellingPriceCents,
       manufacturingDate: manufacturingDate,
       expiryDate: expiryDate,
+      branchId: ref.read(activeBranchIdProvider),
     );
     ref.invalidateSelf();
     return batch;
@@ -177,7 +189,13 @@ class InventoryNotifier extends AsyncNotifier<InventoryState> {
       _repo.setCountedQuantity(lineId, counted);
 
   Future<int> applyStockCount(String stockCountId) async {
-    final corrected = await _repo.applyStockCount(stockCountId);
+    final actor = ref.read(authNotifierProvider).asData?.value.currentUser;
+    final corrected = await _repo.applyStockCount(
+      stockCountId,
+      employeeId: actor?.id,
+      employeeName: actor?.name,
+      employeeRole: actor?.role,
+    );
     ref.invalidateSelf();
     return corrected;
   }

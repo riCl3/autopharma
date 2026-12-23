@@ -1,5 +1,5 @@
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -374,5 +374,330 @@ void main() {
     await tester.scrollUntilVisible(find.text('Stock health'), 400);
     expect(find.text('Stock health'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  group('Stage 4 financial, GST & stock reports', () {
+    test(
+      'buildReportsData computes sales periods, GST slabs, profit, dues, purchases & stock reports',
+      () {
+        final paracetamol = _medicine(
+          'med-par',
+          'Paracetamol',
+          sellPriceCents: 1000,
+          threshold: 25,
+        );
+        final amoxicillin = _medicine(
+          'med-amx',
+          'Amoxicillin',
+          sellPriceCents: 2000,
+          threshold: 5,
+        );
+
+        final inventoryItems = [
+          InventoryItem(
+            medicine: paracetamol,
+            batches: [
+              InventoryBatchData(
+                id: 'b-ok',
+                medicineId: 'med-par',
+                batchNumber: 'P1',
+                quantity: 10, // Below threshold 25 -> low stock
+                purchasePriceCents: 400,
+                sellingPriceCents: 1200,
+                expiryDate: _now.add(const Duration(days: 20)),
+                createdAt: _now,
+                updatedAt: _now,
+              ),
+              InventoryBatchData(
+                id: 'b-exp',
+                medicineId: 'med-par',
+                batchNumber: 'P-EXP',
+                quantity: 3,
+                purchasePriceCents: 300,
+                expiryDate: _now.subtract(const Duration(days: 5)),
+                createdAt: _now,
+                updatedAt: _now,
+              ),
+            ],
+          ),
+          InventoryItem(
+            medicine: amoxicillin,
+            batches: [
+              InventoryBatchData(
+                id: 'b-amx',
+                medicineId: 'med-amx',
+                batchNumber: 'A1',
+                quantity: 30,
+                purchasePriceCents: 900,
+                expiryDate: _now.add(const Duration(days: 150)),
+                createdAt: _now,
+                updatedAt: _now,
+              ),
+            ],
+          ),
+        ];
+
+        final sales = [
+          Sale(
+            id: 's-today',
+            invoiceNo: 'INV-101',
+            customerId: 'c1',
+            totalCents: 2680,
+            subtotalCents: 2400,
+            discountCents: 0,
+            taxableCents: 2400,
+            taxCents: 280,
+            roundOffCents: 0,
+            paidCents: 2000,
+            dueCents: 680,
+            status: 'completed',
+            saleDate: _now,
+            createdAt: _now,
+          ),
+          // Older sale outside a 5-day filter window
+          Sale(
+            id: 's-old',
+            invoiceNo: 'INV-050',
+            totalCents: 1000,
+            subtotalCents: 1000,
+            discountCents: 0,
+            taxableCents: 1000,
+            taxCents: 0,
+            roundOffCents: 0,
+            paidCents: 1000,
+            dueCents: 0,
+            status: 'completed',
+            saleDate: _now.subtract(const Duration(days: 20)),
+            createdAt: _now,
+          ),
+        ];
+
+        final saleItems = [
+          const SaleItem(
+            id: 1,
+            saleId: 's-today',
+            medicineId: 'med-par',
+            batchId: 'b-ok',
+            quantity: 2,
+            unitPriceCents: 500,
+            subtotalCents: 1000,
+            discountCents: 0,
+            discountPercent: 0,
+            taxableCents: 1000,
+            taxCents: 120,
+            lineTotalCents: 1120,
+            gstRate: 12,
+          ),
+          const SaleItem(
+            id: 2,
+            saleId: 's-today',
+            medicineId: 'med-amx',
+            batchId: 'b-amx',
+            quantity: 1,
+            unitPriceCents: 1400,
+            subtotalCents: 1400,
+            discountCents: 0,
+            discountPercent: 0,
+            taxableCents: 1400,
+            taxCents: 160,
+            lineTotalCents: 1560,
+            gstRate: 18,
+          ),
+          const SaleItem(
+            id: 3,
+            saleId: 's-old',
+            medicineId: 'med-par',
+            batchId: 'b-ok',
+            quantity: 1,
+            unitPriceCents: 1000,
+            subtotalCents: 1000,
+            discountCents: 0,
+            discountPercent: 0,
+            taxableCents: 1000,
+            taxCents: 0,
+            lineTotalCents: 1000,
+            gstRate: 0,
+          ),
+        ];
+
+        final purchases = [
+          Purchase(
+            id: 'pur1',
+            docNumber: 'PUR-01',
+            supplierId: 'sup1',
+            invoiceNo: 'SP-88',
+            invoiceDate: _now,
+            subtotalCents: 5000,
+            discountCents: 0,
+            taxCents: 600,
+            roundOffCents: 0,
+            totalCents: 5600,
+            paidCents: 2000,
+            createdAt: _now,
+            updatedAt: _now,
+          ),
+        ];
+
+        final report = buildReportsData(
+          sales: sales,
+          saleItems: saleItems,
+          inventoryItems: inventoryItems,
+          customers: [
+            Customer(
+              id: 'c1',
+              name: 'Asha Rao',
+              phone: '9876543210',
+              openingBalanceCents: 120,
+              createdAt: _now,
+            ),
+          ],
+          adjustments: [
+            StockAdjustment(
+              id: 'adj1',
+              batchId: 'b-ok',
+              quantity: -2,
+              reason: StockAdjustmentReason.damaged.dbValue,
+              note: 'Broken blister',
+              createdAt: _now,
+            ),
+          ],
+          purchases: purchases,
+          suppliers: [
+            Supplier(
+              id: 'sup1',
+              name: 'Sun Pharma Dist',
+              phone: '9000011111',
+              gstin: '27AAAAA0000A1Z5',
+              paymentTermsDays: 30,
+              openingBalanceCents: 0,
+              isActive: true,
+              createdAt: _now,
+              updatedAt: _now,
+            ),
+          ],
+          supplierPayments: [
+            SupplierPayment(
+              id: 'sp1',
+              supplierId: 'sup1',
+              amountCents: 2000,
+              mode: 'upi',
+              date: _now,
+              createdAt: _now,
+            ),
+          ],
+          payments: [
+            Payment(
+              id: 'p1',
+              saleId: 's-today',
+              mode: 'cash',
+              amountCents: 1200,
+              date: _now,
+              createdAt: _now,
+            ),
+            Payment(
+              id: 'p2',
+              saleId: 's-today',
+              mode: 'upi',
+              amountCents: 800,
+              date: _now,
+              createdAt: _now,
+            ),
+          ],
+          from: _now.subtract(const Duration(days: 5)),
+          to: _now,
+          now: _now,
+        );
+
+        // Date filter excludes s-old
+        expect(report.dailySalesReport.length, 1);
+        expect(report.monthlySalesReport.single.label, '2026-12');
+        expect(report.yearlySalesReport.single.label, '2026');
+        // COGS = 2 * 400 (b-ok) + 1 * 900 (b-amx) = 1700; taxable = 2400 -> profit = 700
+        expect(report.periodCogsCents, 1700);
+        expect(report.periodGrossProfitCents, 700);
+
+        // GST slabs sorted 12% and 18%
+        expect(report.gstSummary.length, 2);
+        expect(report.gstSummary[0].gstRate, 12);
+        expect(report.gstSummary[0].cgstCents, 60);
+        expect(report.gstSummary[0].sgstCents, 60);
+        expect(report.gstSummary[1].gstRate, 18);
+
+        // Payments: Cash 1200, UPI 800, Credit 680
+        expect(
+          report.paymentSummary.firstWhere((p) => p.mode == 'cash').amountCents,
+          1200,
+        );
+        expect(
+          report.paymentSummary.firstWhere((p) => p.mode == 'upi').amountCents,
+          800,
+        );
+        expect(
+          report.paymentSummary
+              .firstWhere((p) => p.mode == 'credit')
+              .amountCents,
+          680,
+        );
+
+        // Purchases & supplier outstanding
+        expect(report.purchaseReport.single.docNumber, 'PUR-01');
+        expect(report.supplierOutstandings.single.outstandingCents, 3600);
+
+        // Customer dues: 120 opening + 680 due = 800
+        expect(report.customerDues.single.outstandingCents, 800);
+
+        // Stock reports
+        expect(report.currentStockReport.length, 2);
+        expect(report.lowStockReport.single.medicineName, 'Paracetamol');
+        expect(report.lowStockReport.single.shortfall, 15);
+        expect(report.expiryReport.single.batchNumber, 'P1');
+        expect(report.expiredStockReport.single.batchNumber, 'P-EXP');
+        expect(report.adjustmentHistoryReport.single.note, 'Broken blister');
+        expect(report.medicineSalesReport.length, 2);
+      },
+    );
+
+    testWidgets(
+      'ReportsPage switches between Sales & Finance and Stock Reports tabs without overflow',
+      (tester) async {
+        await _pumpReports(tester, const Size(1400, 1000));
+
+        await tester.tap(find.text('Sales & Finance'));
+        await tester.pumpAndSettle();
+        expect(find.text('Daily Sales Report'), findsOneWidget);
+        expect(find.text('Export CSV'), findsOneWidget);
+        expect(find.text('Save PDF'), findsOneWidget);
+        expect(find.text('Print'), findsOneWidget);
+
+        await tester.tap(find.text('GST Summary'));
+        await tester.pumpAndSettle();
+        expect(find.text('GST Sales Summary'), findsOneWidget);
+
+        await tester.tap(find.text('Gross Profit'));
+        await tester.pumpAndSettle();
+        expect(find.text('Gross Profit Report'), findsOneWidget);
+        expect(find.text('PURCHASE COGS'), findsOneWidget);
+
+        await tester.tap(find.text('Stock Reports'));
+        await tester.pumpAndSettle();
+        expect(find.text('Current Stock Report'), findsOneWidget);
+
+        await tester.tap(find.text('Expiry Report'));
+        await tester.pumpAndSettle();
+        expect(find.text('Expiry Report (Next 90 Days)'), findsOneWidget);
+
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets('ReportsPage Sales & Finance renders cleanly at 390px mobile width', (
+      tester,
+    ) async {
+      await _pumpReports(tester, const Size(390, 844));
+      await tester.tap(find.text('Sales & Finance'));
+      await tester.pumpAndSettle();
+      expect(find.text('Daily Sales Report'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Generic empty-state illustration + message for lists with no data.
 class EmptyState extends StatelessWidget {

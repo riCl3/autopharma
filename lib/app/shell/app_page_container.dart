@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Reusable page container: content is centered and capped at a max width
 /// so long lists/tables never force horizontal overflow.

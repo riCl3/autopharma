@@ -4,6 +4,8 @@ import 'package:drift/drift.dart';
 /// GST-exclusive (plan A1), totals built by `GstUtils.buildTotals`.
 class Purchases extends Table {
   TextColumn get id => text()();
+  TextColumn get branchId =>
+      text().nullable().withDefault(const Constant('branch-main'))();
   TextColumn get docNumber => text()();
   TextColumn get supplierId => text()();
   TextColumn get purchaseOrderId => text().nullable()();

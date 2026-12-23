@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:autopharma/core/core_providers.dart';
 import 'package:autopharma/core/database/app_database.dart';
+import 'package:autopharma/features/branches/domain/branch_notifier.dart';
+import 'package:autopharma/features/employees/domain/auth_notifier.dart';
 import 'package:autopharma/features/purchases/data/purchase_repository.dart';
 
 /// Business logic for purchases (plan P4): list state plus pass-throughs
@@ -10,10 +12,31 @@ class PurchaseNotifier extends AsyncNotifier<List<Purchase>> {
   PurchaseRepository get _repo => ref.read(purchaseRepositoryProvider);
 
   @override
-  Future<List<Purchase>> build() => _repo.getPurchases();
+  Future<List<Purchase>> build() {
+    final branchId = ref.watch(activeBranchIdProvider);
+    return _repo.getPurchases(branchId: branchId);
+  }
 
   Future<Purchase> createPurchase(CreatePurchaseInput input) async {
-    final purchase = await _repo.createPurchase(input);
+    final actor = ref.read(authNotifierProvider).asData?.value.currentUser;
+    final purchase = await _repo.createPurchase(
+      CreatePurchaseInput(
+        supplierId: input.supplierId,
+        items: input.items,
+        invoiceNo: input.invoiceNo,
+        invoiceDate: input.invoiceDate,
+        dueDate: input.dueDate,
+        paidCents: input.paidCents,
+        paymentMode: input.paymentMode,
+        purchaseOrderId: input.purchaseOrderId,
+        attachmentPath: input.attachmentPath,
+        notes: input.notes,
+        employeeId: input.employeeId ?? actor?.id,
+        employeeName: input.employeeName ?? actor?.name,
+        employeeRole: input.employeeRole ?? actor?.role,
+        branchId: input.branchId ?? ref.read(activeBranchIdProvider),
+      ),
+    );
     ref.invalidateSelf();
     return purchase;
   }
@@ -26,6 +49,7 @@ class PurchaseNotifier extends AsyncNotifier<List<Purchase>> {
     String? reference,
     String? note,
   }) async {
+    final actor = ref.read(authNotifierProvider).asData?.value.currentUser;
     await _repo.recordPurchasePayment(
       purchaseId: purchaseId,
       amountCents: amountCents,
@@ -33,6 +57,9 @@ class PurchaseNotifier extends AsyncNotifier<List<Purchase>> {
       date: date,
       reference: reference,
       note: note,
+      employeeId: actor?.id,
+      employeeName: actor?.name,
+      employeeRole: actor?.role,
     );
     ref.invalidateSelf();
   }
@@ -44,12 +71,16 @@ class PurchaseNotifier extends AsyncNotifier<List<Purchase>> {
     DateTime? date,
     String? notes,
   }) async {
+    final actor = ref.read(authNotifierProvider).asData?.value.currentUser;
     final created = await _repo.createPurchaseReturn(
       purchaseId: purchaseId,
       lines: lines,
       reason: reason,
       date: date,
       notes: notes,
+      employeeId: actor?.id,
+      employeeName: actor?.name,
+      employeeRole: actor?.role,
     );
     ref.invalidateSelf();
     return created;

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -63,9 +63,11 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           _buildHeader(view),
           const SizedBox(height: 20),
           _buildKpiStrip(view),
-          if (view.stats.lowStockCount > 0) ...[
+          const SizedBox(height: 12),
+          _buildCollectionStrip(view),
+          if (_hasAlerts(view.stats)) ...[
             const SizedBox(height: 12),
-            _buildStockAlert(view),
+            _buildAlertsPanel(view),
           ],
           const SizedBox(height: 28),
           LayoutBuilder(
@@ -184,10 +186,6 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
       revenueCaption = 'No sales yet today';
     }
 
-    final lowStockValueColor = stats.lowStockCount > 0
-        ? tokens.warning
-        : tokens.textPrimary;
-
     final cells = <Widget>[
       _KpiCell(
         label: 'Today’s revenue',
@@ -197,21 +195,24 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
         sparklineValues: [for (final d in view.daily) d.cents / 100],
       ),
       _KpiCell(
-        label: 'Orders today',
+        label: 'Bills today',
         value: '${stats.todaySalesCount}',
         caption: '${stats.totalSalesCount} all time',
+        onTap: () => context.go('/sales'),
       ),
       _KpiCell(
-        label: 'Low stock',
-        value: '${stats.lowStockCount}',
-        caption: 'At or below threshold',
-        valueColor: lowStockValueColor,
-        onTap: () => context.go('/inventory'),
+        label: 'Today’s purchases',
+        value: CurrencyUtils.format(stats.todayPurchasesCents),
+        caption: '${stats.todayPurchasesCount} invoice(s) today',
+        onTap: () => context.go('/purchases'),
       ),
       _KpiCell(
-        label: 'Medicine types',
-        value: '${stats.totalMedicines}',
-        caption: 'In catalogue',
+        label: 'Est. gross profit',
+        value: CurrencyUtils.format(stats.todayGrossProfitCents),
+        caption: '${stats.lowStockCount} low stock · ${stats.totalMedicines} items',
+        valueColor: stats.todayGrossProfitCents >= 0
+            ? tokens.success
+            : tokens.danger,
       ),
     ];
 
@@ -271,45 +272,176 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     border: Border.all(color: tokens.border),
   );
 
-  // ------------------------------------------------------------------ alert
+  // --------------------------------------------------- collections & alerts
 
-  Widget _buildStockAlert(DashboardViewState view) {
+  Widget _buildCollectionStrip(DashboardViewState view) {
     final tokens = context.tokens;
-    final count = view.stats.lowStockCount;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-      decoration: BoxDecoration(
-        color: tokens.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: tokens.border),
-      ),
-      child: Row(
+    final col = view.stats.todayCollection;
+    Widget item(String label, int cents, Color dotColor) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 3,
-            height: 34,
-            decoration: BoxDecoration(
-              color: tokens.warning,
-              borderRadius: BorderRadius.circular(2),
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            '$label: ',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 12.5,
+              color: tokens.textSecondary,
             ),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              '$count medicine${count == 1 ? '' : 's'} at or below their '
-              'reorder threshold.',
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: tokens.textPrimary,
-                height: 1.4,
+          Text(
+            CurrencyUtils.format(cents),
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: tokens.textPrimary,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: _flatSurface(tokens),
+      child: Wrap(
+        spacing: 24,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(
+            'TODAY’S COLLECTION',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: tokens.textMuted,
+              letterSpacing: 0.8,
+            ),
+          ),
+          item('Cash', col.cashCents, tokens.success),
+          item('UPI', col.upiCents, tokens.primary),
+          item('Card', col.cardCents, tokens.info),
+          item('Credit / Due', col.creditCents, tokens.warning),
+        ],
+      ),
+    );
+  }
+
+  bool _hasAlerts(DashboardStats s) =>
+      s.lowStockCount > 0 ||
+      s.nearExpiryCount > 0 ||
+      s.expiredBatchCount > 0 ||
+      s.pendingCustomerDuesCount > 0 ||
+      s.pendingSupplierPaymentsCount > 0;
+
+  Widget _buildAlertsPanel(DashboardViewState view) {
+    final tokens = context.tokens;
+    final s = view.stats;
+
+    Widget chip({
+      required String label,
+      required Color color,
+      required IconData icon,
+      required VoidCallback onTap,
+    }) {
+      return InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.09),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: color.withValues(alpha: 0.25)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 16, color: color),
+              const SizedBox(width: 7),
+              Text(
+                label,
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: tokens.textPrimary,
+                ),
               ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: _flatSurface(tokens),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'IMPORTANT ALERTS',
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: tokens.textMuted,
+              letterSpacing: 0.8,
             ),
           ),
-          TextButton(
-            onPressed: () => context.go('/inventory'),
-            child: const Text('Review'),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              if (s.lowStockCount > 0)
+                chip(
+                  label: '${s.lowStockCount} low-stock medicine(s)',
+                  color: tokens.warning,
+                  icon: Icons.warning_amber_rounded,
+                  onTap: () => context.go('/inventory'),
+                ),
+              if (s.nearExpiryCount > 0)
+                chip(
+                  label: '${s.nearExpiryCount} batch(es) expiring ≤ 30d',
+                  color: tokens.warning,
+                  icon: Icons.schedule_rounded,
+                  onTap: () => context.go('/expiry'),
+                ),
+              if (s.expiredBatchCount > 0)
+                chip(
+                  label: '${s.expiredBatchCount} expired batch(es)',
+                  color: tokens.danger,
+                  icon: Icons.event_busy_outlined,
+                  onTap: () => context.go('/expiry'),
+                ),
+              if (s.pendingCustomerDuesCount > 0)
+                chip(
+                  label:
+                      '${s.pendingCustomerDuesCount} customer due(s) · ${CurrencyUtils.format(s.pendingCustomerDuesCents)}',
+                  color: tokens.info,
+                  icon: Icons.people_outline,
+                  onTap: () => context.go('/customers'),
+                ),
+              if (s.pendingSupplierPaymentsCount > 0)
+                chip(
+                  label:
+                      '${s.pendingSupplierPaymentsCount} supplier payable(s) · ${CurrencyUtils.format(s.pendingSupplierPaymentsCents)}',
+                  color: tokens.purple,
+                  icon: Icons.payments_outlined,
+                  onTap: () => context.go('/purchases'),
+                ),
+            ],
           ),
         ],
       ),

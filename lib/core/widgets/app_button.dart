@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Primary action button with consistent styling across the app.
 class AppButton extends StatelessWidget {

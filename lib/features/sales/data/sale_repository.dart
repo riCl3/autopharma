@@ -7,7 +7,10 @@ import 'package:autopharma/core/constants/app_constants.dart';
 import 'package:autopharma/core/data/document_number_service.dart';
 import 'package:autopharma/core/database/app_database.dart';
 import 'package:autopharma/core/exceptions/app_exception.dart';
+import 'package:autopharma/core/utils/currency_utils.dart';
 import 'package:autopharma/core/utils/gst_utils.dart';
+import 'package:autopharma/features/branches/domain/branch_scope.dart';
+import 'package:autopharma/features/employees/data/activity_logger.dart';
 import 'package:autopharma/features/inventory/data/inventory_repository.dart';
 import 'package:autopharma/features/inventory/domain/inventory_rules.dart';
 
@@ -64,9 +67,13 @@ class CheckoutInput {
     required this.items,
     this.payments = const [],
     this.customerId,
+    this.prescriptionId,
     this.cartDiscountPercent = 0,
     this.discountOverride = false,
     this.cashier,
+    this.employeeId,
+    this.employeeRole,
+    this.branchId = BranchConstants.mainBranchId,
     this.notes,
     this.date,
   });
@@ -74,9 +81,13 @@ class CheckoutInput {
   final List<SaleCheckoutItem> items;
   final List<SalePaymentInput> payments;
   final String? customerId;
+  final String? prescriptionId;
   final int cartDiscountPercent;
   final bool discountOverride;
   final String? cashier;
+  final String? employeeId;
+  final String? employeeRole;
+  final String branchId;
   final String? notes;
   final DateTime? date;
 }
@@ -104,6 +115,7 @@ abstract class SaleRepository {
     String? customerId,
     String? status,
     String? invoiceQuery,
+    String? branchId,
   });
   Future<Sale?> getById(String id);
   Future<List<SaleItem>> getItems(String saleId);
@@ -118,7 +130,13 @@ abstract class SaleRepository {
 
   /// Void/cancel a completed sale: restores batch stock with
   /// `sale_return` movements and marks the sale cancelled (plan SA7).
-  Future<void> cancelSale(String saleId, {String? reason});
+  Future<void> cancelSale(
+    String saleId, {
+    String? reason,
+    String? employeeId,
+    String? employeeName,
+    String? employeeRole,
+  });
 
   Future<List<ReturnableSaleItem>> getReturnableItems(String saleId);
 
@@ -130,6 +148,9 @@ abstract class SaleRepository {
     bool restock = true,
     DateTime? date,
     String? notes,
+    String? employeeId,
+    String? employeeName,
+    String? employeeRole,
   });
 
   // Held bills (plan SA9)
@@ -162,6 +183,7 @@ class SaleRepositoryImpl implements SaleRepository {
     String? customerId,
     String? status,
     String? invoiceQuery,
+    String? branchId,
   }) async {
     final query = _db.select(_db.sales)
       ..orderBy([(s) => OrderingTerm.desc(s.saleDate)]);
@@ -178,6 +200,11 @@ class SaleRepositoryImpl implements SaleRepository {
       query.where((s) => s.status.equals(status));
     }
     var rows = await query.get();
+    if (branchId != null) {
+      rows = rows
+          .where((s) => BranchConstants.resolve(s.branchId) == branchId)
+          .toList();
+    }
     final q = invoiceQuery?.trim().toLowerCase();
     if (q != null && q.isNotEmpty) {
       rows = rows
@@ -222,10 +249,21 @@ class SaleRepositoryImpl implements SaleRepository {
     return medicine;
   }
 
-  void _assertDiscountAllowed(int percent, bool override) {
-    if (percent > AppConstants.maxDiscountPercent && !override) {
+  Future<int> _maxDiscountPercent() async {
+    try {
+      final row = await (_db.select(
+        _db.storeSettings,
+      )..where((s) => s.id.equals('default'))).getSingleOrNull();
+      return row?.maxDiscountPercent ?? AppConstants.maxDiscountPercent;
+    } catch (_) {
+      return AppConstants.maxDiscountPercent;
+    }
+  }
+
+  void _assertDiscountAllowed(int percent, bool override, int maxPercent) {
+    if (percent > maxPercent && !override) {
       throw ValidationException(
-        'Discount above ${AppConstants.maxDiscountPercent}% needs a manager override code',
+        'Discount above $maxPercent% needs a manager override code',
       );
     }
   }
@@ -238,7 +276,12 @@ class SaleRepositoryImpl implements SaleRepository {
     if (input.items.isEmpty) {
       throw ValidationException('Cart is empty');
     }
-    _assertDiscountAllowed(input.cartDiscountPercent, input.discountOverride);
+    final maxDiscount = await _maxDiscountPercent();
+    _assertDiscountAllowed(
+      input.cartDiscountPercent,
+      input.discountOverride,
+      maxDiscount,
+    );
     for (final item in input.items) {
       if (item.quantity <= 0) {
         throw ValidationException('Quantity must be positive');
@@ -246,6 +289,7 @@ class SaleRepositoryImpl implements SaleRepository {
       _assertDiscountAllowed(
         item.lineDiscountPercent,
         item.lineDiscountOverride,
+        maxDiscount,
       );
     }
     final paidTotal = input.payments.fold<int>(
@@ -280,8 +324,15 @@ class SaleRepositoryImpl implements SaleRepository {
         final batches = await (_db.select(
           _db.inventoryBatch,
         )..where((b) => b.medicineId.equals(item.medicineId))).get();
+        final resolvedBranch = BranchConstants.resolve(input.branchId);
         final usable =
-            batches.where((b) => !isBatchExpired(b.expiryDate)).toList()
+            batches
+                .where(
+                  (b) =>
+                      BranchConstants.resolve(b.branchId) == resolvedBranch &&
+                      !isBatchExpired(b.expiryDate),
+                )
+                .toList()
               ..sort((a, b) {
                 final firm = a.expiryDate ?? DateTime(9999);
                 final fbrm = b.expiryDate ?? DateTime(9999);
@@ -399,6 +450,7 @@ class SaleRepositoryImpl implements SaleRepository {
       // ---- Persist header, lines, payments ------------------------------
       final sale = Sale(
         id: saleId,
+        branchId: BranchConstants.resolve(input.branchId),
         invoiceNo: docNumber,
         customerId: input.customerId,
         subtotalCents: subtotalCents,
@@ -411,11 +463,25 @@ class SaleRepositoryImpl implements SaleRepository {
         dueCents: totalCents - paidTotal,
         status: 'completed',
         cashier: input.cashier,
+        employeeId: input.employeeId,
         notes: input.notes,
+        prescriptionId: input.prescriptionId,
         saleDate: saleDate,
         createdAt: now,
       );
       await _db.into(_db.sales).insert(sale);
+      if (input.prescriptionId != null) {
+        final rx = await (_db.select(
+          _db.prescriptions,
+        )..where((p) => p.id.equals(input.prescriptionId!))).getSingleOrNull();
+        if (rx != null && rx.saleId == null) {
+          await (_db.update(
+            _db.prescriptions,
+          )..where((p) => p.id.equals(rx.id))).write(
+            PrescriptionsCompanion(saleId: Value(saleId)),
+          );
+        }
+      }
 
       for (final a in allocations) {
         await _db
@@ -460,6 +526,7 @@ class SaleRepositoryImpl implements SaleRepository {
           quantity: -a.quantity,
           referenceId: saleId,
           createdAt: now,
+          branchId: BranchConstants.resolve(input.branchId),
         );
       }
 
@@ -482,12 +549,32 @@ class SaleRepositoryImpl implements SaleRepository {
       for (final medicine in medicines.values) {
         await _inventory.syncMedicineStock(medicine);
       }
+      await ActivityLogger.record(
+        _db,
+        employeeId: input.employeeId,
+        employeeName: input.cashier,
+        employeeRole: input.employeeRole,
+        action: 'sale.created',
+        entityType: 'sale',
+        entityId: saleId,
+        summary:
+            'Created bill $docNumber • ${CurrencyUtils.format(totalCents)}',
+        details: totalDiscountCents > 0
+            ? 'Discount ${CurrencyUtils.format(totalDiscountCents)}'
+            : null,
+      );
       return sale;
     });
   }
 
   @override
-  Future<void> cancelSale(String saleId, {String? reason}) {
+  Future<void> cancelSale(
+    String saleId, {
+    String? reason,
+    String? employeeId,
+    String? employeeName,
+    String? employeeRole,
+  }) {
     return _db.transaction(() async {
       final sale = await getById(saleId);
       if (sale == null) throw DatabaseException('Sale not found');
@@ -526,6 +613,8 @@ class SaleRepositoryImpl implements SaleRepository {
       await (_db.update(_db.sales)..where((s) => s.id.equals(saleId))).write(
         SalesCompanion(
           status: const Value('cancelled'),
+          modifiedByEmployeeId: Value(employeeId),
+          modifiedByName: Value(employeeName),
           notes: Value(reason ?? sale.notes),
         ),
       );
@@ -536,6 +625,17 @@ class SaleRepositoryImpl implements SaleRepository {
         )..where((m) => m.id.equals(id))).getSingleOrNull();
         if (med != null) await _inventory.syncMedicineStock(med);
       }
+      await ActivityLogger.record(
+        _db,
+        employeeId: employeeId,
+        employeeName: employeeName,
+        employeeRole: employeeRole,
+        action: 'sale.cancelled',
+        entityType: 'sale',
+        entityId: saleId,
+        summary: 'Cancelled bill ${sale.invoiceNo ?? saleId}',
+        details: reason,
+      );
     });
   }
 
@@ -575,6 +675,9 @@ class SaleRepositoryImpl implements SaleRepository {
     bool restock = true,
     DateTime? date,
     String? notes,
+    String? employeeId,
+    String? employeeName,
+    String? employeeRole,
   }) async {
     final sale = await getById(saleId);
     if (sale == null) throw DatabaseException('Sale not found');
@@ -691,6 +794,26 @@ class SaleRepositoryImpl implements SaleRepository {
         )..where((m) => m.id.equals(medId))).getSingleOrNull();
         if (med != null) await _inventory.syncMedicineStock(med);
       }
+      if (employeeId != null || employeeName != null) {
+        await (_db.update(_db.sales)..where((s) => s.id.equals(saleId))).write(
+          SalesCompanion(
+            modifiedByEmployeeId: Value(employeeId),
+            modifiedByName: Value(employeeName),
+          ),
+        );
+      }
+      await ActivityLogger.record(
+        _db,
+        employeeId: employeeId,
+        employeeName: employeeName,
+        employeeRole: employeeRole,
+        action: 'sale.returned',
+        entityType: 'sale',
+        entityId: returnId,
+        summary:
+            'Sale return $docNumber (${sale.invoiceNo ?? saleId}) • ${CurrencyUtils.format(totalCents)}',
+        details: reason,
+      );
       return header;
     });
   }

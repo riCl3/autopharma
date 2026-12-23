@@ -1,12 +1,15 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:autopharma/app/routes.dart';
 import 'package:autopharma/app/theme/app_theme.dart';
 import 'package:autopharma/app/theme/theme_mode_provider.dart';
 import 'package:autopharma/core/logging/diagnostics.dart';
+import 'package:autopharma/features/employees/domain/auth_notifier.dart';
+import 'package:autopharma/features/employees/ui/login_screen.dart';
+import 'package:autopharma/features/settings/domain/settings_notifier.dart';
 
 /// Root application widget. Wires GoRouter and the light/dark theme, and
 /// reports the current route and lifecycle state to diagnostics.
@@ -25,6 +28,10 @@ class _AutopharmaAppState extends ConsumerState<AutopharmaApp>
     WidgetsBinding.instance.addObserver(this);
     appRouter.routerDelegate.addListener(_onRouteChanged);
     _onRouteChanged();
+    Future.microtask(() async {
+      await ref.read(settingsNotifierProvider.future);
+      await ref.read(settingsNotifierProvider.notifier).runAutoBackupIfDue();
+    });
   }
 
   @override
@@ -76,6 +83,8 @@ class _AutopharmaAppState extends ConsumerState<AutopharmaApp>
   @override
   Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
+    final auth = ref.watch(authNotifierProvider).asData?.value;
+    final isLocked = auth?.isLocked ?? false;
     return MaterialApp.router(
       title: 'Pharmaxy',
       theme: AppTheme.light(),
@@ -83,6 +92,8 @@ class _AutopharmaAppState extends ConsumerState<AutopharmaApp>
       themeMode: themeMode,
       routerConfig: appRouter,
       debugShowCheckedModeBanner: false,
+      builder: (context, child) =>
+          isLocked ? const LoginScreen() : (child ?? const SizedBox.shrink()),
     );
   }
 }

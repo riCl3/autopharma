@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Semantic design tokens exposed through the [Theme]. Screens read colors
 /// from here instead of hardcoding values, so light and dark themes stay in

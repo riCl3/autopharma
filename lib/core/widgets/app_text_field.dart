@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Standard text input with label, optional prefix icon and error text.
 class AppTextField extends StatelessWidget {

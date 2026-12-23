@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:autopharma/core/widgets/empty_state.dart';
 
 /// Minimal, reusable data table with a header row and striped body rows.

@@ -4,6 +4,8 @@ import 'package:drift/drift.dart';
 /// available units of one medicine batch (identified by [batchNumber]).
 class InventoryBatch extends Table {
   TextColumn get id => text()();
+  TextColumn get branchId =>
+      text().nullable().withDefault(const Constant('branch-main'))();
   TextColumn get medicineId => text()();
   TextColumn get batchNumber => text()();
   IntColumn get quantity => integer()();

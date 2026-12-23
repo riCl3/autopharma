@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Small status badge (e.g. low stock, in stock).
 class AppBadge extends StatelessWidget {

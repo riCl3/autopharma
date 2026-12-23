@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,6 +7,7 @@ import 'package:autopharma/core/logging/diagnostics.dart';
 import 'package:autopharma/core/theme/app_tokens.dart';
 import 'package:autopharma/core/utils/currency_utils.dart';
 import 'package:autopharma/features/customers/domain/customer_notifier.dart';
+import 'package:autopharma/features/employees/domain/auth_notifier.dart';
 import 'package:autopharma/features/sales/data/sale_repository.dart';
 import 'package:autopharma/features/sales/domain/sale_notifier.dart';
 
@@ -104,6 +105,7 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
       _error = null;
     });
     try {
+      final actor = ref.read(authNotifierProvider).asData?.value.currentUser;
       final created = await ref
           .read(saleRepositoryProvider)
           .createSaleReturn(
@@ -116,6 +118,9 @@ class _SaleReturnDialogState extends ConsumerState<_SaleReturnDialog> {
                 ? SalePaymentModes.credit
                 : _refundMode,
             restock: _restock,
+            employeeId: actor?.id,
+            employeeName: actor?.name,
+            employeeRole: actor?.role,
           );
       if (widget.exchangeMode) {
         final sale = await ref

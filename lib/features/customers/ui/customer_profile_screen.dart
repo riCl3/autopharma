@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -17,6 +17,9 @@ import 'package:autopharma/features/customers/data/customer_repository.dart';
 import 'package:autopharma/features/customers/domain/customer_draft.dart';
 import 'package:autopharma/features/customers/domain/customer_notifier.dart';
 import 'package:autopharma/features/customers/ui/customer_payment_dialog.dart';
+import 'package:autopharma/features/prescriptions/domain/prescription_notifier.dart';
+import 'package:autopharma/features/prescriptions/ui/prescription_detail_dialog.dart';
+import 'package:autopharma/features/prescriptions/ui/prescription_form_dialog.dart';
 
 /// Customer profile: outstanding/credit summary, purchase history,
 /// payments, running ledger, and printable/shareable statement.
@@ -295,6 +298,76 @@ class _CustomerProfileScreenState extends ConsumerState<CustomerProfileScreen> {
                             context.push('/sales/detail/${sales[i].id}'),
                       ),
                       if (i != sales.length - 1)
+                        Divider(height: 1, color: tokens.border),
+                    ],
+                  ],
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 24),
+          AppSectionHeader(
+            title: 'Prescriptions',
+            subtitle: 'Saved prescriptions for this customer',
+            trailing: TextButton.icon(
+              onPressed: () async {
+                final created = await showPrescriptionFormDialog(
+                  context,
+                  initialCustomerId: customer.id,
+                  initialPatientName: customer.name,
+                );
+                if (created != null && mounted) setState(() {});
+              },
+              icon: const Icon(Icons.add, size: 17),
+              label: const Text('Add Rx'),
+            ),
+          ),
+          const SizedBox(height: 10),
+          FutureBuilder<List<Prescription>>(
+            future: ref
+                .watch(prescriptionRepositoryProvider)
+                .getByCustomerId(customer.id),
+            builder: (context, snapshot) {
+              final rxs = snapshot.data ?? const <Prescription>[];
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (rxs.isEmpty) {
+                return Text(
+                  'No prescriptions saved for this customer yet.',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 12.5,
+                    color: tokens.textMuted,
+                  ),
+                );
+              }
+              return AppCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                child: Column(
+                  children: [
+                    for (var i = 0; i < rxs.length; i++) ...[
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          '${rxs[i].rxNumber} · ${rxs[i].patientName}',
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: Text(
+                          '${dates.DateUtils.display(rxs[i].rxDate)}'
+                          '${rxs[i].doctorName != null ? ' · Dr. ${rxs[i].doctorName}' : ''}'
+                          ' · ${rxs[i].verified ? 'Verified' : 'Unverified'}',
+                        ),
+                        trailing: const Icon(Icons.chevron_right, size: 18),
+                        onTap: () => showPrescriptionDetailDialog(
+                          context,
+                          prescription: rxs[i],
+                        ),
+                      ),
+                      if (i != rxs.length - 1)
                         Divider(height: 1, color: tokens.border),
                     ],
                   ],

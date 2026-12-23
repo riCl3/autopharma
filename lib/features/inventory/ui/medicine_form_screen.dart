@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -10,6 +10,7 @@ import 'package:autopharma/core/widgets/app_button.dart';
 import 'package:autopharma/core/widgets/app_text_field.dart';
 import 'package:autopharma/features/inventory/domain/medicine_draft.dart';
 import 'package:autopharma/features/inventory/domain/medicine_notifier.dart';
+import 'package:autopharma/features/settings/domain/settings_notifier.dart';
 
 /// Add / edit medicine master record. Pricing, tax, packing, storage and
 /// prescription details are all captured here; stock itself belongs to
@@ -59,6 +60,15 @@ class _MedicineFormScreenState extends ConsumerState<MedicineFormScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_isEditing) {
+        final defaultGst =
+            ref.read(settingsNotifierProvider).value?.defaultGstRate;
+        if (defaultGst != null &&
+            MedicineDraft.gstRates.contains(defaultGst) &&
+            mounted) {
+          setState(() => _gstRate = defaultGst);
+        }
+      }
       _prefillFrom(ref.read(medicineNotifierProvider).value);
     });
   }

@@ -554,4 +554,67 @@ void main() {
     expect(customer.gstin, isNull);
     expect(customer.openingBalanceCents, 0);
   });
+
+  test('v10 database gains store_settings without data loss', () async {
+    final dir = await Directory.systemTemp.createTemp('autopharma_mig_v11_');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/v10.db');
+
+    var db = AppDatabase.custom(NativeDatabase(file));
+    await db
+        .into(db.customers)
+        .insert(
+          Customer(
+            id: 'cust-v10',
+            name: 'Existing Customer',
+            openingBalanceCents: 0,
+            createdAt: DateTime(2026, 2, 1),
+          ),
+        );
+    await db.customStatement('DROP TABLE IF EXISTS store_settings');
+    await db.customStatement('PRAGMA user_version = 10');
+    await db.close();
+
+    db = AppDatabase.custom(NativeDatabase(file));
+    addTearDown(db.close);
+
+    final tables = await db
+        .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .get()
+        .then((rows) => rows.map((r) => r.read<String>('name')).toSet());
+    expect(tables, contains('store_settings'));
+
+    final customer = await db.select(db.customers).getSingle();
+    expect(customer.name, 'Existing Customer');
+  });
+
+  test('v11 database gains prescriptions and prescriptionPrefix without data loss', () async {
+    final dir = await Directory.systemTemp.createTemp('autopharma_mig_v12_');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/v11.db');
+
+    var db = AppDatabase.custom(NativeDatabase(file));
+    await db.into(db.storeSettings).insert(
+      StoreSettingsCompanion.insert(),
+    );
+    await db.customStatement('DROP TABLE IF EXISTS prescriptions');
+    await db.customStatement('ALTER TABLE sales DROP COLUMN prescription_id');
+    await db.customStatement(
+      'ALTER TABLE store_settings DROP COLUMN prescription_prefix',
+    );
+    await db.customStatement('PRAGMA user_version = 11');
+    await db.close();
+
+    db = AppDatabase.custom(NativeDatabase(file));
+    addTearDown(db.close);
+
+    final tables = await db
+        .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .get()
+        .then((rows) => rows.map((r) => r.read<String>('name')).toSet());
+    expect(tables, contains('prescriptions'));
+
+    final settings = await db.select(db.storeSettings).getSingle();
+    expect(settings.prescriptionPrefix, 'RX');
+  });
 }

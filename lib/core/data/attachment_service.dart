@@ -23,6 +23,41 @@ class AttachmentService {
     String sourcePath, {
     String? prefix,
     Directory? overrideDir,
+  }) => _copyInto(
+    sourcePath,
+    folder: 'purchases',
+    prefix: prefix,
+    overrideDir: overrideDir,
+  );
+
+  /// Copies a store logo image into `<app documents>/attachments/branding`.
+  Future<String> copyLogoAttachment(
+    String sourcePath, {
+    Directory? overrideDir,
+  }) => _copyInto(
+    sourcePath,
+    folder: 'branding',
+    prefix: 'logo',
+    overrideDir: overrideDir,
+  );
+
+  /// Copies a prescription scan/PDF into `<app documents>/attachments/prescriptions`.
+  Future<String> copyPrescriptionAttachment(
+    String sourcePath, {
+    String? prefix,
+    Directory? overrideDir,
+  }) => _copyInto(
+    sourcePath,
+    folder: 'prescriptions',
+    prefix: prefix,
+    overrideDir: overrideDir,
+  );
+
+  Future<String> _copyInto(
+    String sourcePath, {
+    required String folder,
+    String? prefix,
+    Directory? overrideDir,
   }) async {
     final trimmed = sourcePath.trim();
     final source = File(trimmed);
@@ -30,12 +65,14 @@ class AttachmentService {
       throw FileSystemException('File not found', trimmed);
     }
     final dir = await attachmentsDirectory(
-      folder: 'purchases',
+      folder: folder,
       override: overrideDir,
     );
     final baseName = p.basename(trimmed).replaceAll(RegExp(r'[^\w.\-]+'), '_');
     final stamp = DateTime.now().millisecondsSinceEpoch;
-    final name = prefix == null ? '${stamp}_$baseName' : '${prefix}_${stamp}_$baseName';
+    final name = prefix == null
+        ? '${stamp}_$baseName'
+        : '${prefix}_${stamp}_$baseName';
     final dest = File(p.join(dir.path, name));
     await source.copy(dest.path);
     return dest.path;
@@ -43,16 +80,21 @@ class AttachmentService {
 
   /// Opens a native Windows file-picker dialog when running on Windows;
   /// returns `null` if cancelled or unsupported on the current platform.
-  Future<String?> pickFilePath() async {
+  Future<String?> pickFilePath({
+    String filter =
+        'Invoices (*.pdf;*.png;*.jpg;*.jpeg)|*.pdf;*.png;*.jpg;*.jpeg|All files (*.*)|*.*',
+    String title = 'Select supplier invoice',
+  }) async {
     if (!Platform.isWindows) return null;
     try {
-      const script = r'''
+      final script =
+          '''
 Add-Type -AssemblyName System.Windows.Forms
-$dialog = New-Object System.Windows.Forms.OpenFileDialog
-$dialog.Filter = "Invoices (*.pdf;*.png;*.jpg;*.jpeg)|*.pdf;*.png;*.jpg;*.jpeg|All files (*.*)|*.*"
-$dialog.Title = "Select supplier invoice"
-if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
-  Write-Output $dialog.FileName
+\$dialog = New-Object System.Windows.Forms.OpenFileDialog
+\$dialog.Filter = "$filter"
+\$dialog.Title = "$title"
+if (\$dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+  Write-Output \$dialog.FileName
 }
 ''';
       final result = await Process.run('powershell', [

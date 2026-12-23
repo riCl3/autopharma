@@ -1,10 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:autopharma/core/database/app_database.dart';
 import 'package:autopharma/core/exceptions/app_exception.dart';
 import 'package:autopharma/core/theme/app_tokens.dart';
 import 'package:autopharma/core/widgets/app_scaffold.dart';
+import 'package:autopharma/features/employees/domain/employee_roles.dart';
+import 'package:autopharma/features/employees/ui/permission_guard.dart';
 import 'package:autopharma/features/inventory/domain/inventory_notifier.dart';
 import 'package:autopharma/features/inventory/domain/inventory_rules.dart';
 
@@ -158,6 +160,18 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
       );
     }
     final state = ref.watch(inventoryNotifierProvider).value;
+    return PermissionGuard(
+      permission: AppPermission.stockAdjust,
+      featureName: 'Physical stock count',
+      child: _buildScaffold(context, tokens, state),
+    );
+  }
+
+  Widget _buildScaffold(
+    BuildContext context,
+    AppTokens tokens,
+    InventoryState? state,
+  ) {
     final names = {
       for (final item in state?.items ?? const <InventoryItem>[])
         item.medicine.id: item.medicine.name,

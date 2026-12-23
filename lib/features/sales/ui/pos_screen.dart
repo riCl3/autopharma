@@ -1,23 +1,32 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:autopharma/core/constants/app_constants.dart';
 import 'package:autopharma/core/database/app_database.dart';
 import 'package:autopharma/core/exceptions/app_exception.dart';
 import 'package:autopharma/core/logging/diagnostics.dart';
+import 'package:autopharma/core/reporting/export_service.dart';
 import 'package:autopharma/core/utils/currency_utils.dart';
 import 'package:autopharma/core/widgets/app_button.dart';
 import 'package:autopharma/core/widgets/app_scaffold.dart';
 import 'package:autopharma/core/utils/date_utils.dart' as dates;
 import 'package:autopharma/core/widgets/qr_scanner_screen.dart';
 import 'package:autopharma/features/customers/domain/customer_notifier.dart';
+import 'package:autopharma/features/employees/domain/auth_notifier.dart';
+import 'package:autopharma/features/employees/domain/employee_roles.dart';
+import 'package:autopharma/features/employees/ui/permission_guard.dart';
 import 'package:autopharma/features/inventory/domain/inventory_notifier.dart';
 import 'package:autopharma/features/inventory/domain/inventory_rules.dart';
 import 'package:autopharma/features/inventory/domain/medicine_notifier.dart';
 import 'package:autopharma/features/inventory/domain/medicine_search.dart';
+import 'package:autopharma/features/prescriptions/domain/prescription_notifier.dart';
+import 'package:autopharma/features/prescriptions/ui/prescription_form_dialog.dart';
 import 'package:autopharma/features/sales/data/sale_repository.dart';
 import 'package:autopharma/features/sales/domain/sale_notifier.dart';
+import 'package:autopharma/features/sales/invoice_pdf.dart';
 import 'package:autopharma/features/sales/ui/cart_item.dart';
+import 'package:autopharma/features/settings/data/settings_repository.dart';
+import 'package:autopharma/features/settings/domain/settings_notifier.dart';
 
 /// Point-of-sale screen: fuzzy-search medicines, scan QR/barcodes into
 /// the cart, apply a (guarded) billing discount, checkout.
@@ -45,8 +54,81 @@ class _PosScreenState extends ConsumerState<PosScreen> {
 
   Future<void> _checkout() async {
     final notifier = ref.read(saleNotifierProvider.notifier);
+    final current = ref.read(saleNotifierProvider).value;
+    if (current != null &&
+        current.hasRxItems &&
+        current.prescriptionId == null) {
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Prescription required'),
+          content: const Text(
+            'One or more medicines in the cart require a prescription. '
+            'Attach a prescription before completing the sale, or continue '
+            'if verified physically.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            OutlinedButton(
+              onPressed: () async {
+                Navigator.of(context).pop(false);
+                final created = await showPrescriptionFormDialog(
+                  this.context,
+                  initialCustomerId: current.customerId,
+                  initialPatientName: current.customerName,
+                );
+                if (created != null && mounted) {
+                  notifier.setPrescription(
+                    created.id,
+                    '${created.rxNumber} · ${created.patientName}',
+                  );
+                }
+              },
+              child: const Text('Attach Rx'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Proceed'),
+            ),
+          ],
+        ),
+      );
+      if (proceed != true || !mounted) return;
+    }
     try {
-      await notifier.checkout();
+      final sale = await notifier.checkout();
+      final settings = ref.read(settingsNotifierProvider).value;
+      if (settings != null && settings.autoPrintReceipt) {
+        try {
+          final repo = ref.read(saleRepositoryProvider);
+          final items = await repo.getItems(sale.id);
+          final payments = await repo.getPayments(sale.id);
+          final customer = sale.customerId == null
+              ? null
+              : await ref
+                    .read(customerRepositoryProvider)
+                    .getById(sale.customerId!);
+          final bytes = await buildInvoicePdf(
+            sale: sale,
+            items: items,
+            payments: payments,
+            customerName: customer?.name,
+            settings: settings,
+            thermalWidthMm: InvoiceFormats.thermalWidthMm(
+              settings.invoiceFormat,
+            ),
+          );
+          await const ExportService().printPdf(
+            bytes,
+            name: sale.invoiceNo ?? 'invoice',
+          );
+        } catch (_) {
+          // Printing failure must not undo a completed sale.
+        }
+      }
       if (mounted) {
         ScaffoldMessenger.of(
           context,
@@ -110,9 +192,12 @@ class _PosScreenState extends ConsumerState<PosScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ref
-        .watch(saleNotifierProvider)
-        .when(
+    return PermissionGuard(
+      permission: AppPermission.billing,
+      featureName: 'POS Billing',
+      child: ref
+          .watch(saleNotifierProvider)
+          .when(
           data: (sale) => ref
               .watch(medicineNotifierProvider)
               .when(
@@ -203,6 +288,9 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                     payments: sale.payments,
                     customerId: sale.customerId,
                     customerName: sale.customerName,
+                    prescriptionId: sale.prescriptionId,
+                    prescriptionLabel: sale.prescriptionLabel,
+                    hasRxItems: sale.hasRxItems,
                     exchangeCreditCents: sale.exchangeCreditCents,
                     appliedExchangeCents: sale.appliedExchangeCents,
                     exchangeReturnDocNo: sale.exchangeReturnDocNo,
@@ -265,7 +353,8 @@ class _PosScreenState extends ConsumerState<PosScreen> {
             title: 'Point of Sale',
             body: Center(child: Text('Error: $e')),
           ),
-        );
+        ),
+    );
   }
 }
 
@@ -280,6 +369,9 @@ class _CartPanel extends ConsumerStatefulWidget {
   final List<SalePaymentInput> payments;
   final String? customerId;
   final String? customerName;
+  final String? prescriptionId;
+  final String? prescriptionLabel;
+  final bool hasRxItems;
   final int exchangeCreditCents;
   final int appliedExchangeCents;
   final String? exchangeReturnDocNo;
@@ -295,6 +387,9 @@ class _CartPanel extends ConsumerStatefulWidget {
     required this.payments,
     this.customerId,
     this.customerName,
+    this.prescriptionId,
+    this.prescriptionLabel,
+    this.hasRxItems = false,
     this.exchangeCreditCents = 0,
     this.appliedExchangeCents = 0,
     this.exchangeReturnDocNo,
@@ -345,6 +440,77 @@ class _CartPanelState extends ConsumerState<_CartPanel> {
       ref
           .read(saleNotifierProvider.notifier)
           .setCustomer(picked.$1, picked.$2);
+    }
+  }
+
+  Future<void> _pickPrescription() async {
+    final repo = ref.read(prescriptionRepositoryProvider);
+    final saved = widget.customerId != null
+        ? await repo.getByCustomerId(widget.customerId!)
+        : await repo.getAll();
+    if (!mounted) return;
+    final selected = await showDialog<Prescription>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Attach prescription'),
+        content: SizedBox(
+          width: 440,
+          child: saved.isEmpty
+              ? const Text('No saved prescriptions found. Add a new one below.')
+              : ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 260),
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [
+                      for (final rx in saved)
+                        ListTile(
+                          leading: Icon(
+                            rx.verified
+                                ? Icons.verified_outlined
+                                : Icons.receipt_long_outlined,
+                            color: rx.verified ? Colors.green : null,
+                          ),
+                          title: Text('${rx.rxNumber} · ${rx.patientName}'),
+                          subtitle: Text(
+                            '${dates.DateUtils.display(rx.rxDate)}'
+                            '${rx.doctorName != null ? ' · Dr. ${rx.doctorName}' : ''}',
+                          ),
+                          onTap: () => Navigator.of(context).pop(rx),
+                        ),
+                    ],
+                  ),
+                ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton.icon(
+            icon: const Icon(Icons.add, size: 17),
+            label: const Text('New Rx'),
+            onPressed: () async {
+              final nav = Navigator.of(context);
+              final created = await showPrescriptionFormDialog(
+                context,
+                initialCustomerId: widget.customerId,
+                initialPatientName: widget.customerName,
+              );
+              if (created != null && nav.mounted) {
+                nav.pop(created);
+              }
+            },
+          ),
+        ],
+      ),
+    );
+    if (selected != null && mounted) {
+      ref
+          .read(saleNotifierProvider.notifier)
+          .setPrescription(
+            selected.id,
+            '${selected.rxNumber} · ${selected.patientName}',
+          );
     }
   }
 
@@ -448,13 +614,29 @@ class _CartPanelState extends ConsumerState<_CartPanel> {
     );
     if (!mounted || percent == null) return;
     final notifier = ref.read(saleNotifierProvider.notifier);
+    final authState = ref.read(authNotifierProvider).asData?.value;
+    final canDiscount = authState?.can(AppPermission.discount) ?? true;
     try {
-      notifier.setLineDiscount(item.medicineId, percent);
+      if (percent > 0 && !canDiscount) {
+        final ok = await _verifyManagerDiscountOverride();
+        if (!mounted || !ok) return;
+        notifier.setLineDiscount(
+          item.medicineId,
+          percent,
+          verifiedOverride: true,
+        );
+      } else {
+        notifier.setLineDiscount(item.medicineId, percent);
+      }
     } on ValidationException {
-      final code = await _promptOverrideCode();
-      if (!mounted || code == null) return;
+      final ok = await _verifyManagerDiscountOverride();
+      if (!mounted || !ok) return;
       try {
-        notifier.setLineDiscount(item.medicineId, percent, overrideCode: code);
+        notifier.setLineDiscount(
+          item.medicineId,
+          percent,
+          verifiedOverride: true,
+        );
       } on ValidationException catch (e) {
         if (!mounted) return;
         _showSnack(e.message);
@@ -535,8 +717,28 @@ class _CartPanelState extends ConsumerState<_CartPanel> {
     );
   }
 
+  Future<bool> _verifyManagerDiscountOverride() async {
+    final code = await _promptOverrideCode();
+    if (!mounted || code == null || code.isEmpty) return false;
+    final matched = await ref
+        .read(employeeRepositoryProvider)
+        .verifyManagerOverride(code);
+    if (matched != null) return true;
+    // Also honor legacy Settings override code if DB wasn't hydrated yet.
+    final fallback =
+        ref.read(settingsNotifierProvider).value?.managerOverrideCode ??
+        AppConstants.managerOverrideCode;
+    if (code == fallback) return true;
+    if (!mounted) return false;
+    _showSnack('Invalid manager PIN or override code');
+    return false;
+  }
+
   Future<String?> _promptOverrideCode() {
     final codeCtrl = TextEditingController();
+    final maxPct =
+        ref.read(settingsNotifierProvider).value?.maxDiscountPercent ??
+        AppConstants.maxDiscountPercent;
     return showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
@@ -545,8 +747,7 @@ class _CartPanelState extends ConsumerState<_CartPanel> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Discounts above ${AppConstants.maxDiscountPercent}% need a '
-              'manager override code.',
+              'Discounts above $maxPct% need a manager override code.',
             ),
             const SizedBox(height: 12),
             TextField(
@@ -579,14 +780,22 @@ class _CartPanelState extends ConsumerState<_CartPanel> {
       return;
     }
     final notifier = ref.read(saleNotifierProvider.notifier);
+    final authState = ref.read(authNotifierProvider).asData?.value;
+    final canDiscount = authState?.can(AppPermission.discount) ?? true;
     try {
-      notifier.setDiscountPercent(percent);
+      if (percent > 0 && !canDiscount) {
+        final ok = await _verifyManagerDiscountOverride();
+        if (!mounted || !ok) return;
+        notifier.setDiscountPercent(percent, verifiedOverride: true);
+      } else {
+        notifier.setDiscountPercent(percent);
+      }
     } on ValidationException {
-      // Over the limit without override: ask for the manager code.
-      final code = await _promptOverrideCode();
-      if (!mounted || code == null) return;
+      // Over the limit without override: ask for manager PIN or override code.
+      final ok = await _verifyManagerDiscountOverride();
+      if (!mounted || !ok) return;
       try {
-        notifier.setDiscountPercent(percent, overrideCode: code);
+        notifier.setDiscountPercent(percent, verifiedOverride: true);
       } on ValidationException catch (e) {
         if (!mounted) return;
         ScaffoldMessenger.of(
@@ -635,6 +844,66 @@ class _CartPanelState extends ConsumerState<_CartPanel> {
                 ),
               ),
             ),
+            if (widget.hasRxItems || widget.prescriptionId != null) ...[
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: (widget.prescriptionId != null
+                          ? Colors.green
+                          : Colors.orange)
+                      .withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      widget.prescriptionId != null
+                          ? Icons.verified_outlined
+                          : Icons.medical_information_outlined,
+                      size: 16,
+                      color: widget.prescriptionId != null
+                          ? Colors.green
+                          : Colors.orange.shade800,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        widget.prescriptionId != null
+                            ? 'Rx: ${widget.prescriptionLabel}'
+                            : 'Rx required for item(s) in cart',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: _pickPrescription,
+                      child: Text(
+                        widget.prescriptionId == null ? 'Attach Rx' : 'Change',
+                      ),
+                    ),
+                    if (widget.prescriptionId != null)
+                      IconButton(
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        icon: const Icon(Icons.close, size: 15),
+                        onPressed: () => ref
+                            .read(saleNotifierProvider.notifier)
+                            .setPrescription(null, null),
+                      ),
+                  ],
+                ),
+              ),
+            ],
             if (widget.exchangeCreditCents > 0) ...[
               const SizedBox(height: 6),
               Container(

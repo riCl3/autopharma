@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -11,10 +11,17 @@ import 'package:autopharma/core/widgets/app_button.dart';
 import 'package:autopharma/core/widgets/app_card.dart';
 import 'package:autopharma/core/widgets/app_scaffold.dart';
 import 'package:autopharma/features/customers/domain/customer_notifier.dart';
+import 'package:autopharma/features/employees/domain/auth_notifier.dart';
+import 'package:autopharma/features/employees/domain/employee_roles.dart';
+import 'package:autopharma/features/prescriptions/domain/prescription_notifier.dart';
+import 'package:autopharma/features/prescriptions/ui/prescription_detail_dialog.dart';
+import 'package:autopharma/features/prescriptions/ui/prescription_form_dialog.dart';
 import 'package:autopharma/features/sales/data/sale_repository.dart';
 import 'package:autopharma/features/sales/domain/sale_notifier.dart';
 import 'package:autopharma/features/sales/invoice_pdf.dart';
 import 'package:autopharma/features/sales/ui/sale_return_dialog.dart';
+import 'package:autopharma/features/settings/data/settings_repository.dart';
+import 'package:autopharma/features/settings/domain/settings_notifier.dart';
 
 /// Sale detail / invoice view (plan SA6/SA7): snapshot lines, GST totals,
 /// payments, print (A4 + thermal), return and cancel actions.
@@ -30,6 +37,7 @@ class SaleDetailScreen extends ConsumerStatefulWidget {
 class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
   Sale? _sale;
   Customer? _customer;
+  Prescription? _prescription;
   List<SaleItem> _items = [];
   List<Payment> _payments = [];
   bool _loading = true;
@@ -47,6 +55,9 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
     final customer = sale?.customerId == null
         ? null
         : await ref.read(customerRepositoryProvider).getById(sale!.customerId!);
+    final rx = sale == null
+        ? null
+        : await ref.read(prescriptionRepositoryProvider).getBySaleId(sale.id);
     final items = sale == null
         ? <SaleItem>[]
         : await repo.getItems(widget.saleId);
@@ -57,6 +68,7 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
     setState(() {
       _sale = sale;
       _customer = customer;
+      _prescription = rx;
       _items = items;
       _payments = payments;
       _loading = false;
@@ -68,12 +80,16 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
     if (sale == null) return;
     setState(() => _busy = true);
     try {
+      final settings = await ref.read(settingsNotifierProvider.future);
       final bytes = await buildInvoicePdf(
         sale: sale,
         items: _items,
         payments: _payments,
         customerName: _customer?.name,
-        thermalWidthMm: thermalWidthMm,
+        settings: settings,
+        thermalWidthMm:
+            thermalWidthMm ??
+            InvoiceFormats.thermalWidthMm(settings.invoiceFormat),
       );
       await const ExportService().printPdf(
         bytes,
@@ -89,11 +105,14 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
     if (sale == null) return;
     setState(() => _busy = true);
     try {
+      final settings = await ref.read(settingsNotifierProvider.future);
       final bytes = await buildInvoicePdf(
         sale: sale,
         items: _items,
         payments: _payments,
         customerName: _customer?.name,
+        settings: settings,
+        thermalWidthMm: InvoiceFormats.thermalWidthMm(settings.invoiceFormat),
       );
       final file = await const ExportService().writePdf(
         fileName: sale.invoiceNo ?? 'invoice',
@@ -113,11 +132,14 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
     if (sale == null) return;
     setState(() => _busy = true);
     try {
+      final settings = await ref.read(settingsNotifierProvider.future);
       final bytes = await buildInvoicePdf(
         sale: sale,
         items: _items,
         payments: _payments,
         customerName: _customer?.name,
+        settings: settings,
+        thermalWidthMm: InvoiceFormats.thermalWidthMm(settings.invoiceFormat),
       );
       await const ExportService().sharePdf(
         bytes,
@@ -204,6 +226,9 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
       );
     }
     final completed = sale.status == 'completed';
+    final canReturn =
+        ref.watch(authNotifierProvider).asData?.value.can(AppPermission.returns) ??
+        true;
 
     return AppScaffold(
       title: sale.invoiceNo ?? 'Sale Detail',
@@ -229,6 +254,17 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text('Status: ${sale.status}'),
+                if (sale.cashier != null && sale.cashier!.isNotEmpty)
+                  Text(
+                    'Billed by: ${sale.cashier}',
+                    style: TextStyle(fontSize: 12.5, color: tokens.textSecondary),
+                  ),
+                if (sale.modifiedByName != null &&
+                    sale.modifiedByName!.isNotEmpty)
+                  Text(
+                    'Modified by: ${sale.modifiedByName}',
+                    style: TextStyle(fontSize: 12.5, color: tokens.textSecondary),
+                  ),
                 if (_customer != null)
                   InkWell(
                     onTap: () => context.push('/customers/${_customer!.id}'),
@@ -267,6 +303,58 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
                 ],
               ],
             ),
+          ),
+          const SizedBox(height: 12),
+          AppCard(
+            child: _prescription != null
+                ? ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      _prescription!.verified
+                          ? Icons.verified_outlined
+                          : Icons.receipt_long_outlined,
+                      color: _prescription!.verified
+                          ? tokens.success
+                          : tokens.warning,
+                    ),
+                    title: Text(
+                      'Prescription ${_prescription!.rxNumber} · ${_prescription!.patientName}',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text(
+                      '${_prescription!.verified ? 'Verified by ${_prescription!.verifiedBy ?? 'Pharmacist'}' : 'Pending pharmacist verification'}'
+                      '${_prescription!.doctorName != null ? ' · Dr. ${_prescription!.doctorName}' : ''}',
+                    ),
+                    trailing: const Text('View'),
+                    onTap: () async {
+                      await showPrescriptionDetailDialog(
+                        context,
+                        prescription: _prescription!,
+                      );
+                      await _load();
+                    },
+                  )
+                : Row(
+                    children: [
+                      const Icon(Icons.receipt_long_outlined, size: 18),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Text('No prescription attached to this bill'),
+                      ),
+                      TextButton(
+                        onPressed: () async {
+                          final created = await showPrescriptionFormDialog(
+                            context,
+                            initialCustomerId: sale.customerId,
+                            initialPatientName: _customer?.name,
+                            saleId: sale.id,
+                          );
+                          if (created != null) await _load();
+                        },
+                        child: const Text('Attach Rx'),
+                      ),
+                    ],
+                  ),
           ),
           const SizedBox(height: 16),
           Text('Items', style: Theme.of(context).textTheme.titleLarge),
@@ -310,9 +398,15 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
             runSpacing: 8,
             children: [
               AppButton(
-                text: _busy ? 'Working…' : 'Print A4',
+                text: _busy ? 'Working…' : 'Print',
                 icon: Icons.print_outlined,
                 onPressed: _busy ? null : () => _print(),
+              ),
+              AppButton(
+                text: 'Print A4',
+                icon: Icons.description_outlined,
+                outlined: true,
+                onPressed: _busy ? null : () => _print(thermalWidthMm: null),
               ),
               AppButton(
                 text: 'Thermal 80mm',
@@ -334,7 +428,7 @@ class _SaleDetailScreenState extends ConsumerState<SaleDetailScreen> {
               ),
             ],
           ),
-          if (completed) ...[
+          if (completed && canReturn) ...[
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,

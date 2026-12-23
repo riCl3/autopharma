@@ -49,6 +49,7 @@ dependencies:
   fuzzywuzzy: ^1.2.0
   mongo_dart: ^0.10.10
 
+  material_ui: any
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:autopharma/core/database/app_database.dart';
 import 'package:autopharma/core/widgets/qr_scanner_screen.dart';

@@ -1,13 +1,22 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:autopharma/core/database/app_database.dart';
+import 'package:autopharma/core/reporting/export_service.dart';
 import 'package:autopharma/core/theme/app_tokens.dart';
 import 'package:autopharma/core/utils/currency_utils.dart';
+import 'package:autopharma/core/utils/date_utils.dart' as dates;
 import 'package:autopharma/core/widgets/sparkline.dart';
 import 'package:autopharma/core/widgets/status_pill.dart';
+import 'package:autopharma/features/branches/domain/branch_notifier.dart';
+import 'package:autopharma/features/branches/domain/branch_scope.dart';
+import 'package:autopharma/features/employees/domain/auth_notifier.dart';
+import 'package:autopharma/features/employees/domain/employee_roles.dart';
+import 'package:autopharma/features/employees/ui/permission_guard.dart';
 import 'package:autopharma/features/reports/data/reports_repository.dart';
 import 'package:autopharma/features/reports/domain/reports_notifier.dart';
 import 'package:autopharma/features/reports/ui/reports_charts.dart';
+import 'package:autopharma/features/reports/ui/reports_tables.dart';
 
 /// Analytics: period KPIs, revenue/orders/AOV trends, weekday and
 /// time-of-day patterns, bestsellers, customer mix and inventory health.
@@ -21,28 +30,120 @@ class ReportsPage extends ConsumerStatefulWidget {
 }
 
 class _ReportsPageState extends ConsumerState<ReportsPage> {
+  int _tabIndex = 0;
   int _rangeDays = 30;
+  SalesReportKind _salesKind = SalesReportKind.daily;
+  StockReportKind _stockKind = StockReportKind.currentStock;
+  bool _exporting = false;
 
   Future<void> _refresh() async {
     ref.invalidate(reportsNotifierProvider);
     await ref.read(reportsNotifierProvider.future);
   }
 
+  Future<void> _pickDateRange(DateTime currentFrom, DateTime currentTo) async {
+    final now = DateTime.now();
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(now.year + 1, 12, 31),
+      initialDateRange: DateTimeRange(
+        start: dates.DateUtils.startOfDay(currentFrom),
+        end: dates.DateUtils.startOfDay(currentTo),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    await ref
+        .read(reportsNotifierProvider.notifier)
+        .setDateRange(picked.start, picked.end);
+  }
+
+  Future<void> _applyPresetDays(int days) async {
+    final now = DateTime.now();
+    final to = DateTime(now.year, now.month, now.day, 23, 59, 59);
+    final from = dates.DateUtils.startOfDay(
+      now.subtract(Duration(days: days - 1)),
+    );
+    await ref.read(reportsNotifierProvider.notifier).setDateRange(from, to);
+  }
+
+  Future<void> _exportCsv(ReportTableSpec spec) async {
+    if (_exporting) return;
+    setState(() => _exporting = true);
+    try {
+      final file = await const ExportService().writeCsv(
+        fileName: spec.fileSlug,
+        headers: spec.headers,
+        rows: spec.rows,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('CSV saved: ${file.path}')));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('CSV export failed: $e')));
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  Future<void> _exportPdf(ReportTableSpec spec, {required bool print}) async {
+    if (_exporting) return;
+    setState(() => _exporting = true);
+    try {
+      const exporter = ExportService();
+      final bytes = await exporter.buildPdf(
+        title: spec.title,
+        subtitle: spec.subtitle,
+        headers: spec.headers,
+        rows: spec.rows,
+        footerLines: spec.footerLines,
+        landscape: spec.landscape,
+      );
+      if (print) {
+        await exporter.printPdf(bytes, name: spec.fileSlug);
+      } else {
+        final file = await exporter.writePdf(
+          fileName: spec.fileSlug,
+          bytes: bytes,
+        );
+        if (!mounted) return;
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('PDF saved: ${file.path}')));
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('PDF export failed: $e')));
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return ref
-        .watch(reportsNotifierProvider)
-        .when(
-          loading: () => const _ReportsPlaceholder(
-            message: 'Loading analytics…',
+    return PermissionGuard(
+      permission: AppPermission.viewReports,
+      featureName: 'Analytics & Reports',
+      child: ref
+          .watch(reportsNotifierProvider)
+          .when(
+            loading: () => const _ReportsPlaceholder(
+              message: 'Loading analytics…',
+            ),
+            error: (error, _) => _ReportsPlaceholder(
+              message: 'Could not load analytics.',
+              detail: error.toString(),
+              onRetry: () => ref.invalidate(reportsNotifierProvider),
+            ),
+            data: _buildContent,
           ),
-          error: (error, _) => _ReportsPlaceholder(
-            message: 'Could not load analytics.',
-            detail: error.toString(),
-            onRetry: () => ref.invalidate(reportsNotifierProvider),
-          ),
-          data: _buildContent,
-        );
+    );
   }
 
   List<DailyPoint> _slice(ReportsData data, int days) =>
@@ -60,6 +161,14 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
         ? 0
         : (periodRevenue / periodOrders).round();
 
+    final now = DateTime.now();
+    final rangeFrom =
+        data.rangeFrom ??
+        dates.DateUtils.startOfDay(now.subtract(const Duration(days: 29)));
+    final rangeTo = data.rangeTo ?? now;
+    final rangeLabel =
+        '${dates.DateUtils.short(rangeFrom)} – ${dates.DateUtils.display(rangeTo)}';
+
     return RefreshIndicator(
       onRefresh: _refresh,
       color: tokens.primary,
@@ -68,8 +177,14 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
         padding: EdgeInsets.zero,
         children: [
           _buildHeader(),
+          const SizedBox(height: 14),
+          _ReportsTabStrip(
+            activeIndex: _tabIndex,
+            onChanged: (i) => setState(() => _tabIndex = i),
+          ),
           const SizedBox(height: 20),
-          _buildKpiStrip(data, period),
+          if (_tabIndex == 0) ...[
+            _buildKpiStrip(data, period),
           const SizedBox(height: 26),
           const _SectionLabel('Sales performance'),
           const SizedBox(height: 12),
@@ -254,9 +369,174 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
                   ),
           ),
           const SizedBox(height: 8),
+          ] else if (_tabIndex == 1) ...[
+            ..._buildSalesReportsView(data, rangeFrom, rangeTo, rangeLabel),
+          ] else ...[
+            ..._buildStockReportsView(data, rangeFrom, rangeTo, rangeLabel),
+          ],
         ],
       ),
     );
+  }
+
+  List<Widget> _buildSalesReportsView(
+    ReportsData data,
+    DateTime from,
+    DateTime to,
+    String rangeLabel,
+  ) {
+    final tokens = context.tokens;
+    final spec = buildSalesReportTable(_salesKind, data, rangeLabel);
+    return [
+      ReportsFilterExportBar(
+        from: from,
+        to: to,
+        exporting: _exporting,
+        onPresetDays: _applyPresetDays,
+        onPickCustomRange: () => _pickDateRange(from, to),
+        onExportCsv: () => _exportCsv(spec),
+        onExportPdf: () => _exportPdf(spec, print: false),
+        onPrint: () => _exportPdf(spec, print: true),
+      ),
+      const SizedBox(height: 14),
+      _buildBranchFilterRow(data),
+      const SizedBox(height: 12),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final kind in SalesReportKind.values)
+            _ReportKindChip(
+              label: kind.label,
+              selected: kind == _salesKind,
+              onTap: () => setState(() => _salesKind = kind),
+            ),
+        ],
+      ),
+      if (_salesKind == SalesReportKind.grossProfit) ...[
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+          decoration: BoxDecoration(
+            color: tokens.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: tokens.border),
+          ),
+          child: Wrap(
+            spacing: 28,
+            runSpacing: 14,
+            children: [
+              _KpiCell(
+                label: 'GROSS SALES',
+                value: CurrencyUtils.format(data.periodGrossSalesCents),
+                caption: rangeLabel,
+              ),
+              _KpiCell(
+                label: 'TAXABLE SALES',
+                value: CurrencyUtils.format(data.periodTaxableSalesCents),
+                caption: 'Excl. GST',
+              ),
+              _KpiCell(
+                label: 'PURCHASE COGS',
+                value: CurrencyUtils.format(data.periodCogsCents),
+                caption: 'Batch purchase cost',
+              ),
+              _KpiCell(
+                label: 'EST. GROSS PROFIT',
+                value: CurrencyUtils.format(data.periodGrossProfitCents),
+                caption: data.periodTaxableSalesCents > 0
+                    ? '${(data.periodGrossProfitCents * 100 / data.periodTaxableSalesCents).toStringAsFixed(1)}% margin'
+                    : 'No sales in window',
+                valueColor: tokens.success,
+              ),
+            ],
+          ),
+        ),
+      ],
+      const SizedBox(height: 16),
+      ReportDataPanel(spec: spec),
+      const SizedBox(height: 12),
+    ];
+  }
+
+  Widget _buildBranchFilterRow(ReportsData data) {
+    final user = ref.watch(authNotifierProvider).asData?.value.currentUser;
+    final canViewAll = BranchConstants.canAccessAllBranches(user);
+    final branches =
+        ref.watch(branchesNotifierProvider).asData?.value ?? const <Branch>[];
+    if (!canViewAll || branches.isEmpty) return const SizedBox.shrink();
+
+    final current = branches.any((b) => b.id == data.selectedBranchId)
+        ? data.selectedBranchId
+        : null;
+    return Row(
+      children: [
+        SizedBox(
+          width: 260,
+          child: DropdownButtonFormField<String?>(
+            initialValue: current,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              labelText: 'Outlet / Branch filter',
+              isDense: true,
+            ),
+            items: [
+              const DropdownMenuItem<String?>(
+                value: null,
+                child: Text('All Branches'),
+              ),
+              for (final b in branches)
+                DropdownMenuItem<String?>(
+                  value: b.id,
+                  child: Text('${b.name} (${b.code})'),
+                ),
+            ],
+            onChanged: (val) => ref
+                .read(reportsNotifierProvider.notifier)
+                .setBranchFilter(val),
+          ),
+        ),
+      ],
+    );
+  }
+
+  List<Widget> _buildStockReportsView(
+    ReportsData data,
+    DateTime from,
+    DateTime to,
+    String rangeLabel,
+  ) {
+    final spec = buildStockReportTable(_stockKind, data, rangeLabel);
+    return [
+      ReportsFilterExportBar(
+        from: from,
+        to: to,
+        exporting: _exporting,
+        onPresetDays: _applyPresetDays,
+        onPickCustomRange: () => _pickDateRange(from, to),
+        onExportCsv: () => _exportCsv(spec),
+        onExportPdf: () => _exportPdf(spec, print: false),
+        onPrint: () => _exportPdf(spec, print: true),
+      ),
+      const SizedBox(height: 14),
+      _buildBranchFilterRow(data),
+      const SizedBox(height: 12),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final kind in StockReportKind.values)
+            _ReportKindChip(
+              label: kind.label,
+              selected: kind == _stockKind,
+              onTap: () => setState(() => _stockKind = kind),
+            ),
+        ],
+      ),
+      const SizedBox(height: 16),
+      ReportDataPanel(spec: spec),
+      const SizedBox(height: 12),
+    ];
   }
 
   // ------------------------------------------------------------------ pieces
@@ -269,7 +549,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Analytics',
+              'Reports',
               style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 24,
@@ -281,7 +561,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
             ),
             const SizedBox(height: 3),
             Text(
-              'Sales, customers and stock — from the local database',
+              'Financial, GST, stock and operational insights — from the local database',
               style: TextStyle(
                 fontFamily: 'Inter',
                 fontSize: 13,
@@ -292,6 +572,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
             ),
           ],
         );
+        if (_tabIndex != 0) return title;
         final selector = _RangeSelector(
           days: _rangeDays,
           onChanged: (days) => setState(() => _rangeDays = days),
@@ -821,6 +1102,7 @@ class _KpiCell extends StatelessWidget {
     required this.caption,
     this.emphasize = false,
     this.sparklineValues,
+    this.valueColor,
   });
 
   final String label;
@@ -828,6 +1110,7 @@ class _KpiCell extends StatelessWidget {
   final String caption;
   final bool emphasize;
   final List<double>? sparklineValues;
+  final Color? valueColor;
 
   @override
   Widget build(BuildContext context) {
@@ -859,7 +1142,7 @@ class _KpiCell extends StatelessWidget {
               fontFamily: 'Inter',
               fontSize: emphasize ? 26 : 22,
               fontWeight: FontWeight.w700,
-              color: tokens.textPrimary,
+              color: valueColor ?? tokens.textPrimary,
               letterSpacing: -0.5,
               height: 1.15,
               fontFeatures: const [FontFeature.tabularFigures()],
@@ -924,6 +1207,102 @@ class _StatInline extends StatelessWidget {
 }
 
 /// Static loading/error state (no infinite animation), header stays put.
+class _ReportsTabStrip extends StatelessWidget {
+  const _ReportsTabStrip({
+    required this.activeIndex,
+    required this.onChanged,
+  });
+
+  final int activeIndex;
+  final ValueChanged<int> onChanged;
+
+  static const _labels = ['Analytics', 'Sales & Finance', 'Stock Reports'];
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (var i = 0; i < _labels.length; i++)
+          Material(
+            color: i == activeIndex ? tokens.primary : tokens.surface,
+            borderRadius: BorderRadius.circular(10),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => onChanged(i),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 9,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: i == activeIndex ? tokens.primary : tokens.border,
+                  ),
+                ),
+                child: Text(
+                  _labels[i],
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: i == activeIndex ? tokens.surface : tokens.textPrimary,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ReportKindChip extends StatelessWidget {
+  const _ReportKindChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    return Material(
+      color: selected ? tokens.textPrimary : tokens.surface,
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: selected ? tokens.textPrimary : tokens.border,
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 12.5,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+              color: selected ? tokens.surface : tokens.textSecondary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ReportsPlaceholder extends StatelessWidget {
   const _ReportsPlaceholder({required this.message, this.detail, this.onRetry});
 

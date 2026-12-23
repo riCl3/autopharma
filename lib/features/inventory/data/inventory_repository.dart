@@ -3,6 +3,8 @@ import 'package:uuid/uuid.dart';
 
 import 'package:autopharma/core/database/app_database.dart';
 import 'package:autopharma/core/exceptions/app_exception.dart';
+import 'package:autopharma/features/branches/domain/branch_scope.dart';
+import 'package:autopharma/features/employees/data/activity_logger.dart';
 import 'package:autopharma/features/inventory/domain/inventory_rules.dart';
 
 /// Stock movement types persisted in the ledger (plan B2).
@@ -22,12 +24,12 @@ abstract final class StockMovementTypes {
 abstract class InventoryRepository {
   Future<List<Medicine>> getMedicines();
 
-  Future<List<InventoryBatchData>> getBatches();
+  Future<List<InventoryBatchData>> getBatches({String? branchId});
 
-  Future<List<StockAdjustment>> getAdjustments();
+  Future<List<StockAdjustment>> getAdjustments({String? branchId});
 
   /// Medicines aggregated with their batches.
-  Future<List<InventoryItem>> getInventoryItems();
+  Future<List<InventoryItem>> getInventoryItems({String? branchId});
 
   /// Applies a persisted stock adjustment to a batch.
   ///
@@ -42,6 +44,9 @@ abstract class InventoryRepository {
     required String batchId,
     required StockAdjustmentReason reason,
     required int input,
+    String? employeeId,
+    String? employeeName,
+    String? employeeRole,
   });
 
   /// Removes [quantity] usable units from a medicine's batches (FEFO).
@@ -63,6 +68,7 @@ abstract class InventoryRepository {
     int? sellingPriceCents,
     DateTime? manufacturingDate,
     DateTime? expiryDate,
+    String branchId = BranchConstants.mainBranchId,
   });
 
   /// Updates batch fields (plan B1). A quantity change records an
@@ -95,7 +101,12 @@ abstract class InventoryRepository {
   /// Applies a draft count: every variance writes a batch update, a
   /// `physical_correction` movement, and a stock adjustment; medicine
   /// stock totals are re-synced. Returns the number of corrected lines.
-  Future<int> applyStockCount(String stockCountId);
+  Future<int> applyStockCount(
+    String stockCountId, {
+    String? employeeId,
+    String? employeeName,
+    String? employeeRole,
+  });
 }
 
 /// Drift-backed implementation.
@@ -110,27 +121,37 @@ class InventoryRepositoryImpl implements InventoryRepository {
       (_db.select(_db.medicines)..where((m) => m.isActive.equals(true))).get();
 
   @override
-  Future<List<InventoryBatchData>> getBatches() async {
+  Future<List<InventoryBatchData>> getBatches({String? branchId}) async {
     final batches = await _db.select(_db.inventoryBatch).get();
-    batches.sort((a, b) {
+    final filtered = branchId == null
+        ? batches
+        : batches
+              .where((b) => BranchConstants.resolve(b.branchId) == branchId)
+              .toList();
+    filtered.sort((a, b) {
       final byMedicine = a.medicineId.compareTo(b.medicineId);
       if (byMedicine != 0) return byMedicine;
       return a.batchNumber.compareTo(b.batchNumber);
     });
-    return batches;
+    return filtered;
   }
 
   @override
-  Future<List<StockAdjustment>> getAdjustments() async {
+  Future<List<StockAdjustment>> getAdjustments({String? branchId}) async {
     final adjustments = await _db.select(_db.stockAdjustments).get();
-    adjustments.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    return adjustments;
+    final filtered = branchId == null
+        ? adjustments
+        : adjustments
+              .where((a) => BranchConstants.resolve(a.branchId) == branchId)
+              .toList();
+    filtered.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return filtered;
   }
 
   @override
-  Future<List<InventoryItem>> getInventoryItems() async {
+  Future<List<InventoryItem>> getInventoryItems({String? branchId}) async {
     final medicines = await getMedicines();
-    final batches = await getBatches();
+    final batches = await getBatches(branchId: branchId);
     final byMedicine = <String, List<InventoryBatchData>>{};
     for (final batch in batches) {
       byMedicine.putIfAbsent(batch.medicineId, () => []).add(batch);
@@ -163,12 +184,14 @@ class InventoryRepositoryImpl implements InventoryRepository {
     String? referenceId,
     String? note,
     DateTime? createdAt,
+    String branchId = BranchConstants.mainBranchId,
   }) async {
     await _db
         .into(_db.stockMovements)
         .insert(
           StockMovement(
             id: _uuid.v4(),
+            branchId: branchId,
             batchId: batchId,
             medicineId: medicineId,
             type: type,
@@ -185,12 +208,18 @@ class InventoryRepositoryImpl implements InventoryRepository {
     required String batchId,
     required StockAdjustmentReason reason,
     required int input,
+    String? employeeId,
+    String? employeeName,
+    String? employeeRole,
   }) {
     return _db.transaction(() async {
       return _adjustStockInTransaction(
         batchId: batchId,
         reason: reason,
         input: input,
+        employeeId: employeeId,
+        employeeName: employeeName,
+        employeeRole: employeeRole,
       );
     });
   }
@@ -201,6 +230,10 @@ class InventoryRepositoryImpl implements InventoryRepository {
     required int input,
     String movementType = StockMovementTypes.adjustment,
     String? movementNote,
+    String? employeeId,
+    String? employeeName,
+    String? employeeRole,
+    bool writeAuditLog = true,
   }) async {
     final batch = await _getBatch(batchId);
     if (batch == null) throw DatabaseException('Batch not found');
@@ -263,6 +296,7 @@ class InventoryRepositoryImpl implements InventoryRepository {
           .insert(
             StockAdjustment(
               id: adjustmentId,
+              branchId: BranchConstants.resolve(batch.branchId),
               batchId: batchId,
               quantity: delta,
               reason: reason.dbValue,
@@ -276,7 +310,21 @@ class InventoryRepositoryImpl implements InventoryRepository {
         quantity: delta,
         referenceId: adjustmentId,
         note: movementNote ?? reason.label,
+        branchId: BranchConstants.resolve(batch.branchId),
       );
+      if (writeAuditLog) {
+        await ActivityLogger.record(
+          _db,
+          employeeId: employeeId,
+          employeeName: employeeName,
+          employeeRole: employeeRole,
+          action: 'stock.adjusted',
+          entityType: 'inventory',
+          entityId: adjustmentId,
+          summary:
+              'Adjusted batch ${batch.batchNumber} by ${delta > 0 ? '+$delta' : '$delta'} (${reason.label})',
+        );
+      }
     }
 
     final medicine = await _getMedicine(batch.medicineId);
@@ -404,6 +452,7 @@ class InventoryRepositoryImpl implements InventoryRepository {
     int? sellingPriceCents,
     DateTime? manufacturingDate,
     DateTime? expiryDate,
+    String branchId = BranchConstants.mainBranchId,
   }) {
     _validateBatchFields(
       batchNumber: batchNumber,
@@ -417,8 +466,10 @@ class InventoryRepositoryImpl implements InventoryRepository {
       final medicine = await _getMedicine(medicineId);
       if (medicine == null) throw DatabaseException('Medicine not found');
       final now = DateTime.now();
+      final resolvedBranch = BranchConstants.resolve(branchId);
       final batch = InventoryBatchData(
         id: _uuid.v4(),
+        branchId: resolvedBranch,
         medicineId: medicineId,
         batchNumber: batchNumber.trim(),
         quantity: quantity,
@@ -437,6 +488,7 @@ class InventoryRepositoryImpl implements InventoryRepository {
           type: StockMovementTypes.opening,
           quantity: quantity,
           createdAt: now,
+          branchId: resolvedBranch,
         );
       }
       await syncMedicineStock(medicine);
@@ -589,7 +641,12 @@ class InventoryRepositoryImpl implements InventoryRepository {
   }
 
   @override
-  Future<int> applyStockCount(String stockCountId) {
+  Future<int> applyStockCount(
+    String stockCountId, {
+    String? employeeId,
+    String? employeeName,
+    String? employeeRole,
+  }) {
     return _db.transaction(() async {
       final counts = await (_db.select(
         _db.stockCounts,
@@ -612,6 +669,7 @@ class InventoryRepositoryImpl implements InventoryRepository {
           input: counted,
           movementType: StockMovementTypes.physicalCorrection,
           movementNote: 'Physical stock count',
+          writeAuditLog: false,
         );
         corrected++;
       }
@@ -622,6 +680,16 @@ class InventoryRepositoryImpl implements InventoryRepository {
           status: const Value('applied'),
           appliedAt: Value(DateTime.now()),
         ),
+      );
+      await ActivityLogger.record(
+        _db,
+        employeeId: employeeId,
+        employeeName: employeeName,
+        employeeRole: employeeRole,
+        action: 'stock.counted',
+        entityType: 'inventory',
+        entityId: stockCountId,
+        summary: 'Applied physical stock count ($corrected batch corrections)',
       );
       return corrected;
     });

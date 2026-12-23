@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:pdf/pdf.dart';
@@ -8,8 +9,8 @@ import 'package:autopharma/core/reporting/pdf_report_builder.dart';
 import 'package:autopharma/core/utils/currency_utils.dart';
 import 'package:autopharma/core/utils/date_utils.dart' as dates;
 
-/// Store identity printed on invoices. Real shop details move to Settings
-/// when that module lands (point 11, out of scope for P5).
+/// Fallback store identity printed on invoices when no [StoreSetting] row is
+/// passed.
 abstract final class InvoiceStoreInfo {
   static const String name = 'Pharmaxy Pharmacy';
   static const String address = '123 Main Road, India';
@@ -103,6 +104,7 @@ Future<Uint8List> buildInvoicePdf({
   required List<SaleItem> items,
   List<Payment> payments = const [],
   String? customerName,
+  StoreSetting? settings,
   double? thermalWidthMm,
 }) async {
   final theme = await loadPdfTheme();
@@ -113,6 +115,28 @@ Future<Uint8List> buildInvoicePdf({
   final pageFormat = thermalWidthMm != null
       ? PdfPageFormat(thermalWidthMm * PdfPageFormat.mm, 297 * PdfPageFormat.mm)
       : PdfPageFormat.a4;
+
+  final storeName = settings?.storeName ?? InvoiceStoreInfo.name;
+  final storeAddress = settings?.address ?? InvoiceStoreInfo.address;
+  final storeGstin = settings?.gstin ?? InvoiceStoreInfo.gstin;
+  final storePhone = settings?.phone ?? InvoiceStoreInfo.phone;
+  final storeEmail = settings?.email;
+  final footerText =
+      settings?.invoiceFooter ??
+      'Thank you. Please retain this invoice for returns.';
+
+  pw.ImageProvider? logoImage;
+  final logoPath = settings?.logoPath;
+  if (logoPath != null && logoPath.isNotEmpty) {
+    try {
+      final f = File(logoPath);
+      if (await f.exists()) {
+        logoImage = pw.MemoryImage(await f.readAsBytes());
+      }
+    } catch (_) {
+      logoImage = null;
+    }
+  }
 
   final rateWise = <int, (int, int)>{};
   for (final item in items) {
@@ -144,15 +168,26 @@ Future<Uint8List> buildInvoicePdf({
       pageFormat: pageFormat,
       margin: const pw.EdgeInsets.all(24),
       build: (context) => [
+        if (logoImage != null) ...[
+          pw.Center(
+            child: pw.Image(logoImage, height: 42, fit: pw.BoxFit.contain),
+          ),
+          pw.SizedBox(height: 6),
+        ],
         pw.Center(
           child: pw.Text(
-            InvoiceStoreInfo.name,
+            storeName,
             style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold),
           ),
         ),
         pw.Center(
           child: pw.Text(
-            '${InvoiceStoreInfo.address} · GSTIN ${InvoiceStoreInfo.gstin} · ${InvoiceStoreInfo.phone}',
+            [
+              if (storeAddress.isNotEmpty) storeAddress,
+              if (storeGstin.isNotEmpty) 'GSTIN $storeGstin',
+              if (storePhone.isNotEmpty) storePhone,
+              if (storeEmail != null && storeEmail.isNotEmpty) storeEmail,
+            ].join(' · '),
             style: const pw.TextStyle(fontSize: 9),
           ),
         ),
@@ -255,7 +290,7 @@ Future<Uint8List> buildInvoicePdf({
         ),
         pw.SizedBox(height: 16),
         pw.Text(
-          'Thank you. Please retain this invoice for returns.',
+          footerText,
           style: const pw.TextStyle(fontSize: 9),
         ),
       ],

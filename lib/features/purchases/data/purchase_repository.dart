@@ -4,7 +4,10 @@ import 'package:uuid/uuid.dart';
 import 'package:autopharma/core/data/document_number_service.dart';
 import 'package:autopharma/core/database/app_database.dart';
 import 'package:autopharma/core/exceptions/app_exception.dart';
+import 'package:autopharma/core/utils/currency_utils.dart';
 import 'package:autopharma/core/utils/gst_utils.dart';
+import 'package:autopharma/features/branches/domain/branch_scope.dart';
+import 'package:autopharma/features/employees/data/activity_logger.dart';
 import 'package:autopharma/features/inventory/data/inventory_repository.dart';
 
 /// One incoming line of a purchase (plan P4-P3). Rates are GST-exclusive.
@@ -48,6 +51,10 @@ class CreatePurchaseInput {
     this.purchaseOrderId,
     this.attachmentPath,
     this.notes,
+    this.employeeId,
+    this.employeeName,
+    this.employeeRole,
+    this.branchId,
   });
 
   final String supplierId;
@@ -60,6 +67,10 @@ class CreatePurchaseInput {
   final String? purchaseOrderId;
   final String? attachmentPath;
   final String? notes;
+  final String? employeeId;
+  final String? employeeName;
+  final String? employeeRole;
+  final String? branchId;
 }
 
 class PurchaseReturnLineInput {
@@ -94,6 +105,7 @@ abstract class PurchaseRepository {
     DateTime? from,
     DateTime? to,
     bool unpaidOnly = false,
+    String? branchId,
   });
   Future<Purchase?> getById(String id);
   Future<List<PurchaseItem>> getItems(String purchaseId);
@@ -110,6 +122,9 @@ abstract class PurchaseRepository {
     DateTime? date,
     String? reference,
     String? note,
+    String? employeeId,
+    String? employeeName,
+    String? employeeRole,
   });
 
   Future<PurchaseReturn> createPurchaseReturn({
@@ -118,6 +133,9 @@ abstract class PurchaseRepository {
     String? reason,
     DateTime? date,
     String? notes,
+    String? employeeId,
+    String? employeeName,
+    String? employeeRole,
   });
 
   Future<List<PendingPurchase>> getPendingPurchases();
@@ -199,11 +217,12 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
     }
   }
 
-  /// Finds an existing batch for (medicine, batchNumber) to merge into.
+  /// Finds an existing batch in [branchId] for (medicine, batchNumber).
   Future<InventoryBatchData?> _findBatch(
     String medicineId,
-    String batchNumber,
-  ) async {
+    String batchNumber, {
+    String branchId = BranchConstants.mainBranchId,
+  }) async {
     final rows =
         await (_db.select(_db.inventoryBatch)..where(
               (b) =>
@@ -211,7 +230,10 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
                   b.batchNumber.equals(batchNumber.trim()),
             ))
             .get();
-    return rows.firstOrNull;
+    final resolved = BranchConstants.resolve(branchId);
+    return rows
+        .where((b) => BranchConstants.resolve(b.branchId) == resolved)
+        .firstOrNull;
   }
 
   @override
@@ -248,8 +270,10 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
 
     return _db.transaction(() async {
       final totals = previewTotals();
+      final resolvedBranch = BranchConstants.resolve(input.branchId);
       final purchase = Purchase(
         id: purchaseId,
+        branchId: resolvedBranch,
         docNumber: docNumber,
         supplierId: supplier.id,
         purchaseOrderId: input.purchaseOrderId,
@@ -283,8 +307,12 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
         ]);
         final receivedQty = item.quantity + item.freeQuantity;
 
-        // Create or merge the inventory batch.
-        final existing = await _findBatch(item.medicineId, item.batchNumber);
+        // Create or merge the inventory batch in the target branch.
+        final existing = await _findBatch(
+          item.medicineId,
+          item.batchNumber,
+          branchId: resolvedBranch,
+        );
         final String batchId;
         if (existing != null) {
           batchId = existing.id;
@@ -310,6 +338,7 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
               .insert(
                 InventoryBatchData(
                   id: batchId,
+                  branchId: resolvedBranch,
                   medicineId: item.medicineId,
                   batchNumber: item.batchNumber.trim(),
                   quantity: receivedQty,
@@ -329,6 +358,7 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
           type: StockMovementTypes.purchase,
           quantity: receivedQty,
           referenceId: purchaseId,
+          branchId: resolvedBranch,
           createdAt: now,
         );
 
@@ -401,6 +431,17 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
         final medicine = await _getMedicine(medicineId);
         await _inventory.syncMedicineStock(medicine);
       }
+      await ActivityLogger.record(
+        _db,
+        employeeId: input.employeeId,
+        employeeName: input.employeeName,
+        employeeRole: input.employeeRole,
+        action: 'purchase.created',
+        entityType: 'purchase',
+        entityId: purchaseId,
+        summary:
+            'Purchase $docNumber from ${supplier.name} • ${CurrencyUtils.format(purchase.totalCents)}',
+      );
       return purchase;
     });
   }
@@ -430,6 +471,7 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
     DateTime? from,
     DateTime? to,
     bool unpaidOnly = false,
+    String? branchId,
   }) async {
     final query = _db.select(_db.purchases)
       ..orderBy([(p) => OrderingTerm.desc(p.invoiceDate)]);
@@ -442,7 +484,12 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
     if (to != null) {
       query.where((p) => p.invoiceDate.isSmallerOrEqualValue(to));
     }
-    final rows = await query.get();
+    var rows = await query.get();
+    if (branchId != null) {
+      rows = rows
+          .where((p) => BranchConstants.resolve(p.branchId) == branchId)
+          .toList();
+    }
     if (unpaidOnly) {
       return rows.where((p) => p.totalCents > p.paidCents).toList();
     }
@@ -480,6 +527,9 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
     DateTime? date,
     String? reference,
     String? note,
+    String? employeeId,
+    String? employeeName,
+    String? employeeRole,
   }) {
     if (amountCents <= 0) {
       throw ValidationException('Payment amount must be greater than zero');
@@ -509,6 +559,17 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
           updatedAt: Value(DateTime.now()),
         ),
       );
+      await ActivityLogger.record(
+        _db,
+        employeeId: employeeId,
+        employeeName: employeeName,
+        employeeRole: employeeRole,
+        action: 'supplier.payment',
+        entityType: 'purchase',
+        entityId: purchaseId,
+        summary:
+            'Paid ${CurrencyUtils.format(amountCents)} against ${purchase.docNumber} ($mode)',
+      );
     });
   }
 
@@ -519,6 +580,9 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
     String? reason,
     DateTime? date,
     String? notes,
+    String? employeeId,
+    String? employeeName,
+    String? employeeRole,
   }) async {
     final purchase = await getById(purchaseId);
     if (purchase == null) throw DatabaseException('Purchase not found');
@@ -624,6 +688,18 @@ class PurchaseRepositoryImpl implements PurchaseRepository {
         final medicine = await _getMedicine(medicineId);
         await _inventory.syncMedicineStock(medicine);
       }
+      await ActivityLogger.record(
+        _db,
+        employeeId: employeeId,
+        employeeName: employeeName,
+        employeeRole: employeeRole,
+        action: 'purchase.returned',
+        entityType: 'purchase',
+        entityId: returnId,
+        summary:
+            'Purchase return $docNumber (${purchase.docNumber}) • ${CurrencyUtils.format(totalCents)}',
+        details: reason,
+      );
       return header;
     });
   }

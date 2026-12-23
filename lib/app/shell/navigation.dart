@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A single sidebar/bottom-navigation entry.
 class AppNavItem {
@@ -25,6 +25,12 @@ const List<AppNavItem> appNavItems = [
     path: '/',
     label: 'Dashboard',
     icon: Icons.dashboard_outlined,
+    group: 'Overview',
+  ),
+  AppNavItem(
+    path: '/notifications',
+    label: 'Store Alerts',
+    icon: Icons.notifications_outlined,
     group: 'Overview',
   ),
   AppNavItem(
@@ -86,6 +92,18 @@ const List<AppNavItem> appNavItems = [
     label: 'Analytics',
     icon: Icons.bar_chart_outlined,
     group: 'Insights',
+  ),
+  AppNavItem(
+    path: '/branches',
+    label: 'Branches',
+    icon: Icons.store_mall_directory_outlined,
+    group: 'General',
+  ),
+  AppNavItem(
+    path: '/employees',
+    label: 'Team & Access',
+    icon: Icons.badge_outlined,
+    group: 'General',
   ),
   AppNavItem(
     path: '/settings',

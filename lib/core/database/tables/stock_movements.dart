@@ -6,6 +6,8 @@ import 'package:drift/drift.dart';
 /// batch quantities can always be reconciled against this history.
 class StockMovements extends Table {
   TextColumn get id => text()();
+  TextColumn get branchId =>
+      text().nullable().withDefault(const Constant('branch-main'))();
 
   TextColumn get batchId => text()();
   TextColumn get medicineId => text()();

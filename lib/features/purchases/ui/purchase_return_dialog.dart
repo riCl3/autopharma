@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:autopharma/core/core_providers.dart';
@@ -6,6 +6,7 @@ import 'package:autopharma/core/database/app_database.dart';
 import 'package:autopharma/core/exceptions/app_exception.dart';
 import 'package:autopharma/core/theme/app_tokens.dart';
 import 'package:autopharma/core/utils/currency_utils.dart';
+import 'package:autopharma/features/inventory/domain/inventory_notifier.dart';
 import 'package:autopharma/features/purchases/data/purchase_repository.dart';
 import 'package:autopharma/features/purchases/domain/purchase_notifier.dart';
 
@@ -111,6 +112,7 @@ class _PurchaseReturnDialogState extends ConsumerState<_PurchaseReturnDialog> {
                 ? null
                 : _reasonCtrl.text.trim(),
           );
+      ref.invalidate(inventoryNotifierProvider);
       if (!mounted) return;
       messenger.showSnackBar(
         SnackBar(

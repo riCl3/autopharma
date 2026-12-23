@@ -5,6 +5,8 @@ import 'package:drift/drift.dart';
 /// discount reconcile subtotal → total.
 class Sales extends Table {
   TextColumn get id => text()();
+  TextColumn get branchId =>
+      text().nullable().withDefault(const Constant('branch-main'))();
   TextColumn get invoiceNo => text().nullable()();
   TextColumn get customerId => text().nullable()();
 
@@ -20,9 +22,13 @@ class Sales extends Table {
   /// completed | held | cancelled
   TextColumn get status => text().withDefault(const Constant('completed'))();
 
-  /// Cashier placeholder (employee module is out of scope, point 11).
+  /// Active employee name (legacy receipt column) and accountability IDs (§11).
   TextColumn get cashier => text().nullable()();
+  TextColumn get employeeId => text().nullable()();
+  TextColumn get modifiedByEmployeeId => text().nullable()();
+  TextColumn get modifiedByName => text().nullable()();
   TextColumn get notes => text().nullable()();
+  TextColumn get prescriptionId => text().nullable()();
 
   DateTimeColumn get saleDate =>
       dateTime().clientDefault(() => DateTime.now())();

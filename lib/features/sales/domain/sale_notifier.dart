@@ -5,9 +5,12 @@ import 'package:autopharma/core/core_providers.dart';
 import 'package:autopharma/core/database/app_database.dart';
 import 'package:autopharma/core/exceptions/app_exception.dart';
 import 'package:autopharma/core/logging/diagnostics.dart';
+import 'package:autopharma/features/branches/domain/branch_notifier.dart';
+import 'package:autopharma/features/employees/domain/auth_notifier.dart';
 import 'package:autopharma/features/inventory/data/medicine_repository.dart';
 import 'package:autopharma/features/inventory/domain/medicine_notifier.dart';
 import 'package:autopharma/features/sales/data/sale_repository.dart';
+import 'package:autopharma/features/settings/domain/settings_notifier.dart';
 
 /// A line in the POS cart. Not persisted until checkout (plan SA3).
 class CartItem {
@@ -23,6 +26,7 @@ class CartItem {
   /// Line discount percent (plan SA4/SA5).
   int discountPercent;
   bool discountOverride;
+  final bool prescriptionRequired;
 
   CartItem({
     required this.medicineId,
@@ -33,6 +37,7 @@ class CartItem {
     this.batchNumber,
     this.discountPercent = 0,
     this.discountOverride = false,
+    this.prescriptionRequired = false,
   });
 
   int get grossCents => unitPriceCents * quantity;
@@ -56,6 +61,7 @@ class CartItem {
     batchNumber: batchNumber ?? this.batchNumber,
     discountPercent: discountPercent ?? this.discountPercent,
     discountOverride: discountOverride ?? this.discountOverride,
+    prescriptionRequired: prescriptionRequired,
   );
 
   Map<String, Object?> toJson() => {
@@ -74,6 +80,8 @@ class SaleState {
   final List<SalePaymentInput> payments;
   final String? customerId;
   final String? customerName;
+  final String? prescriptionId;
+  final String? prescriptionLabel;
   final int exchangeCreditCents;
   final String? exchangeReturnDocNo;
 
@@ -89,6 +97,8 @@ class SaleState {
     this.payments = const [],
     this.customerId,
     this.customerName,
+    this.prescriptionId,
+    this.prescriptionLabel,
     this.exchangeCreditCents = 0,
     this.exchangeReturnDocNo,
     this.discountPercent = 0,
@@ -96,6 +106,7 @@ class SaleState {
   });
 
   int get itemCount => cart.fold(0, (sum, i) => sum + i.quantity);
+  bool get hasRxItems => cart.any((i) => i.prescriptionRequired);
 
   /// Subtotal after line discounts, before the cart discount (paise).
   int get subtotalCents => cart.fold(0, (sum, i) => sum + i.subtotalCents);
@@ -128,6 +139,9 @@ class SaleState {
     String? customerId,
     String? customerName,
     bool clearCustomer = false,
+    String? prescriptionId,
+    String? prescriptionLabel,
+    bool clearPrescription = false,
     int? exchangeCreditCents,
     String? exchangeReturnDocNo,
     bool clearExchange = false,
@@ -139,6 +153,12 @@ class SaleState {
     payments: payments ?? this.payments,
     customerId: clearCustomer ? null : (customerId ?? this.customerId),
     customerName: clearCustomer ? null : (customerName ?? this.customerName),
+    prescriptionId: clearPrescription
+        ? null
+        : (prescriptionId ?? this.prescriptionId),
+    prescriptionLabel: clearPrescription
+        ? null
+        : (prescriptionLabel ?? this.prescriptionLabel),
     exchangeCreditCents: clearExchange
         ? 0
         : (exchangeCreditCents ?? this.exchangeCreditCents),
@@ -159,7 +179,8 @@ class SaleNotifier extends AsyncNotifier<SaleState> {
 
   @override
   Future<SaleState> build() async {
-    final sales = await _saleRepo.getAll();
+    final branchId = ref.watch(activeBranchIdProvider);
+    final sales = await _saleRepo.getAll(branchId: branchId);
     return SaleState(sales: sales, cart: []);
   }
 
@@ -203,6 +224,7 @@ class SaleNotifier extends AsyncNotifier<SaleState> {
               unitPriceCents: medicine.sellPriceCents,
               batchId: batchId,
               batchNumber: batchNumber,
+              prescriptionRequired: medicine.prescriptionRequired,
             ),
           ],
         ),
@@ -253,22 +275,36 @@ class SaleNotifier extends AsyncNotifier<SaleState> {
     );
   }
 
+  int get _maxDiscountPercent =>
+      ref.read(settingsNotifierProvider).value?.maxDiscountPercent ??
+      AppConstants.maxDiscountPercent;
+
+  String get _overrideCode =>
+      ref.read(settingsNotifierProvider).value?.managerOverrideCode ??
+      AppConstants.managerOverrideCode;
+
   /// Sets a line discount percent; above the cap a manager override code
   /// is required (already sanitised by `_assertDiscountAllowed` logic).
-  void setLineDiscount(String medicineId, int percent, {String? overrideCode}) {
+  void setLineDiscount(
+    String medicineId,
+    int percent, {
+    String? overrideCode,
+    bool verifiedOverride = false,
+  }) {
     if (percent < 0 || percent > 100) {
       throw ValidationException('Discount must be between 0 and 100%');
     }
     final base = _base;
     final line = base.cart.where((c) => c.medicineId == medicineId).firstOrNull;
     if (line == null) return;
-    var override = line.discountOverride;
-    if (percent > AppConstants.maxDiscountPercent) {
-      if (overrideCode == AppConstants.managerOverrideCode) {
+    var override = line.discountOverride || verifiedOverride;
+    final maxPct = _maxDiscountPercent;
+    if (percent > maxPct) {
+      if (overrideCode == _overrideCode) {
         override = true;
       } else if (!override) {
         throw ValidationException(
-          'Discount above ${AppConstants.maxDiscountPercent}% needs a manager override code',
+          'Discount above $maxPct% needs a manager override code',
         );
       }
     }
@@ -288,20 +324,25 @@ class SaleNotifier extends AsyncNotifier<SaleState> {
   }
 
   /// Sets the cart discount percent at billing. Discounts above
-  /// [AppConstants.maxDiscountPercent] require a manager override code
-  /// (interim local rule, plan A3/SA5); pass [overrideCode] to authorise.
-  void setDiscountPercent(int percent, {String? overrideCode}) {
+  /// the configured max discount require a manager override code;
+  /// pass [overrideCode] to authorise.
+  void setDiscountPercent(
+    int percent, {
+    String? overrideCode,
+    bool verifiedOverride = false,
+  }) {
     if (percent < 0 || percent > 100) {
       throw ValidationException('Discount must be between 0 and 100%');
     }
     final base = _base;
-    var override = base.discountOverride;
-    if (percent > AppConstants.maxDiscountPercent) {
-      if (overrideCode == AppConstants.managerOverrideCode) {
+    var override = base.discountOverride || verifiedOverride;
+    final maxPct = _maxDiscountPercent;
+    if (percent > maxPct) {
+      if (overrideCode == _overrideCode) {
         override = true;
       } else if (!override) {
         throw ValidationException(
-          'Discount above ${AppConstants.maxDiscountPercent}% needs a manager override code',
+          'Discount above $maxPct% needs a manager override code',
         );
       }
     }
@@ -340,6 +381,20 @@ class SaleNotifier extends AsyncNotifier<SaleState> {
     }
   }
 
+  void setPrescription(String? prescriptionId, String? prescriptionLabel) {
+    final base = _base;
+    if (prescriptionId == null) {
+      state = AsyncValue.data(base.copyWith(clearPrescription: true));
+    } else {
+      state = AsyncValue.data(
+        base.copyWith(
+          prescriptionId: prescriptionId,
+          prescriptionLabel: prescriptionLabel,
+        ),
+      );
+    }
+  }
+
   void startExchange({
     String? customerId,
     String? customerName,
@@ -371,6 +426,7 @@ class SaleNotifier extends AsyncNotifier<SaleState> {
         cart: [],
         payments: [],
         clearCustomer: true,
+        clearPrescription: true,
         clearExchange: true,
         discountPercent: 0,
         discountOverride: false,
@@ -400,6 +456,7 @@ class SaleNotifier extends AsyncNotifier<SaleState> {
         ? null
         : 'Exchange against ${current.exchangeReturnDocNo}';
     final diagnostics = Diagnostics.instance;
+    final actor = ref.read(authNotifierProvider).asData?.value.currentUser;
     try {
       final sale = await _saleRepo.createSale(
         CheckoutInput(
@@ -415,8 +472,13 @@ class SaleNotifier extends AsyncNotifier<SaleState> {
           ],
           payments: allPayments,
           customerId: resolvedCustomerId,
+          prescriptionId: current.prescriptionId,
           cartDiscountPercent: current.discountPercent,
           discountOverride: current.discountOverride,
+          cashier: actor?.name,
+          employeeId: actor?.id,
+          employeeRole: actor?.role,
+          branchId: ref.read(activeBranchIdProvider),
           notes: notes,
         ),
       );
@@ -516,8 +578,7 @@ class SaleNotifier extends AsyncNotifier<SaleState> {
         cart: cart,
         payments: [],
         discountPercent: bill.discountPercent,
-        discountOverride:
-            bill.discountPercent <= AppConstants.maxDiscountPercent,
+        discountOverride: bill.discountPercent <= _maxDiscountPercent,
       ),
     );
   }
@@ -525,8 +586,15 @@ class SaleNotifier extends AsyncNotifier<SaleState> {
   /// Cancels a completed sale and restores its stock (plan SA7).
   Future<void> cancelSale(String saleId, {String? reason}) async {
     final diagnostics = Diagnostics.instance;
+    final actor = ref.read(authNotifierProvider).asData?.value.currentUser;
     try {
-      await _saleRepo.cancelSale(saleId, reason: reason);
+      await _saleRepo.cancelSale(
+        saleId,
+        reason: reason,
+        employeeId: actor?.id,
+        employeeName: actor?.name,
+        employeeRole: actor?.role,
+      );
       diagnostics.info(
         'sale.cancelled',
         category: 'sales',
