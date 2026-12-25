@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:autopharma/core/theme/app_tokens.dart';
+import 'package:autopharma/core/widgets/chart_animation.dart';
 
 /// Axis-less mini trend line for KPI cells: one primary number, one
 /// comparison, one visual. Drawn with [CustomPainter] — no chart chrome.
@@ -29,11 +30,17 @@ class Sparkline extends StatelessWidget {
     return SizedBox(
       height: height,
       width: double.infinity,
-      child: CustomPaint(
-        painter: _SparklinePainter(
-          values: values,
-          color: color ?? tokens.primary,
-          showArea: showArea,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: chartAnimationDuration,
+        curve: chartAnimationCurve,
+        builder: (context, progress, _) => CustomPaint(
+          painter: _SparklinePainter(
+            values: values,
+            color: color ?? tokens.primary,
+            showArea: showArea,
+            progress: progress,
+          ),
         ),
       ),
     );
@@ -45,17 +52,21 @@ class _SparklinePainter extends CustomPainter {
     required this.values,
     required this.color,
     required this.showArea,
+    required this.progress,
   });
 
   final List<double> values;
   final Color color;
   final bool showArea;
+  final double progress;
 
   @override
   void paint(Canvas canvas, Size size) {
     final maxValue = values.reduce(math.max);
     final minValue = values.reduce(math.min);
-    final range = (maxValue - minValue).abs() < 1e-9 ? 1.0 : maxValue - minValue;
+    final range = (maxValue - minValue).abs() < 1e-9
+        ? 1.0
+        : maxValue - minValue;
     final pad = 2.0;
     final usableHeight = size.height - pad * 2;
 
@@ -64,7 +75,8 @@ class _SparklinePainter extends CustomPainter {
           ? size.width / 2
           : i / (values.length - 1) * size.width;
       final normalized = (values[i] - minValue) / range;
-      final y = pad + (1 - normalized) * usableHeight;
+      final targetY = pad + (1 - normalized) * usableHeight;
+      final y = size.height + (targetY - size.height) * progress;
       return Offset(x, y);
     }
 
@@ -88,14 +100,10 @@ class _SparklinePainter extends CustomPainter {
         ..lineTo(0, size.height)
         ..close();
       final fillPaint = Paint()
-        ..shader = ui.Gradient.linear(
-          Offset(0, 0),
-          Offset(0, size.height),
-          [
-            color.withValues(alpha: 0.16),
-            color.withValues(alpha: 0.0),
-          ],
-        );
+        ..shader = ui.Gradient.linear(Offset(0, 0), Offset(0, size.height), [
+          color.withValues(alpha: 0.16),
+          color.withValues(alpha: 0.0),
+        ]);
       canvas.drawPath(area, fillPaint);
     }
 
@@ -113,5 +121,8 @@ class _SparklinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _SparklinePainter old) =>
-      old.values != values || old.color != color || old.showArea != showArea;
+      old.values != values ||
+      old.color != color ||
+      old.showArea != showArea ||
+      old.progress != progress;
 }

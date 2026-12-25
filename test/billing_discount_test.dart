@@ -72,6 +72,27 @@ void main() {
     expect(state.discountPercent, AppConstants.maxDiscountPercent + 1);
   });
 
+  test('setQuantity only updates the targeted line and keeps others', () async {
+    final meds = await MedicineRepositoryImpl(db).getAll();
+    final first = meds.firstWhere((m) => m.id == 'med-paracetamol');
+    final second = meds.firstWhere((m) => m.id != 'med-paracetamol');
+    await container.read(saleNotifierProvider.future);
+    final notifier = container.read(saleNotifierProvider.notifier);
+
+    notifier.addToCart(first);
+    notifier.addToCart(first);
+    notifier.addToCart(second);
+    notifier.setQuantity(first.id, 3);
+
+    final state = container.read(saleNotifierProvider).requireValue;
+    expect(state.cart.length, 2);
+    expect(
+      state.cart.firstWhere((c) => c.medicineId == first.id).quantity,
+      3,
+    );
+    expect(state.cart.firstWhere((c) => c.medicineId == second.id).quantity, 1);
+  });
+
   test('invalid percents are rejected', () async {
     final notifier = container.read(saleNotifierProvider.notifier);
     expect(

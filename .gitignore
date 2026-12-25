@@ -13,10 +13,26 @@
 migrate_working_dir/
 .agents/
 skills-lock.json
+.freebuff/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+key.properties
 
 # Local planning / product docs (kept out of version control)
 Nextgen_Pharmacy_Essential_Features.md
 NEXTGEN_IMPLEMENTATION_PLAN.md
+
+# Distribution / packaged outputs
+/dist/
+*.apk
+*.aab
+*.ipa
+
 # IntelliJ related
 *.iml
 *.ipr
@@ -32,11 +48,14 @@ NEXTGEN_IMPLEMENTATION_PLAN.md
 **/doc/api/
 **/ios/Flutter/.last_build_id
 .dart_tool/
+.flutter-plugins
 .flutter-plugins-dependencies
 .pub-cache/
 .pub/
+.packages
 /build/
 /coverage/
+**/flutter/ephemeral/
 
 # Symbolication related
 app.*.symbols

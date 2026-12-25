@@ -6,15 +6,13 @@ import 'package:intl/intl.dart';
 
 import 'package:autopharma/core/theme/app_tokens.dart';
 import 'package:autopharma/core/utils/currency_utils.dart';
+import 'package:autopharma/core/widgets/chart_animation.dart';
 import 'package:autopharma/features/reports/data/reports_repository.dart';
 
 final _dayLabel = DateFormat('MMM d');
 
-TextStyle _axisLabel(AppTokens t) => TextStyle(
-  fontFamily: 'Inter',
-  fontSize: 10,
-  color: t.textMuted,
-);
+TextStyle _axisLabel(AppTokens t) =>
+    TextStyle(fontFamily: 'Inter', fontSize: 10, color: t.textMuted);
 
 String _compactCurrency(double value) => '\$${value.toInt()}';
 
@@ -27,13 +25,13 @@ class RevenueTrendChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final spots = [
+    final baseSpots = [
       for (var i = 0; i < points.length; i++)
         FlSpot(i.toDouble(), points[i].cents / 100),
     ];
-    final maxY = spots.isEmpty
+    final maxY = baseSpots.isEmpty
         ? 10.0
-        : math.max(10.0, spots.map((s) => s.y).reduce(math.max) * 1.25);
+        : math.max(10.0, baseSpots.map((s) => s.y).reduce(math.max) * 1.25);
     final step = points.length > 90
         ? 30
         : points.length > 30
@@ -42,85 +40,90 @@ class RevenueTrendChart extends StatelessWidget {
         ? 5
         : 1;
 
-    return LineChart(
-      LineChartData(
-        minY: 0,
-        maxY: maxY,
-        lineTouchData: LineTouchData(
-          touchTooltipData: LineTouchTooltipData(
-            getTooltipColor: (_) => tokens.surfaceAlt,
-            tooltipBorder: BorderSide(color: tokens.border),
-            getTooltipItems: (spots) => spots.map((spot) {
-              final point = points[spot.x.toInt()];
-              return LineTooltipItem(
-                '${CurrencyUtils.format(point.cents)}\n${_dayLabel.format(point.date)}',
-                TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: tokens.textPrimary,
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-        gridData: FlGridData(
-          show: true,
-          drawVerticalLine: false,
-          horizontalInterval: maxY / 4,
-          getDrawingHorizontalLine: (_) => FlLine(
-            color: tokens.border.withValues(alpha: 0.45),
-          ),
-        ),
-        borderData: FlBorderData(show: false),
-        titlesData: FlTitlesData(
-          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          rightTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
-          ),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 44,
-              getTitlesWidget: (value, _) =>
-                  Text(_compactCurrency(value), style: _axisLabel(tokens)),
-            ),
-          ),
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 22,
-              getTitlesWidget: (value, _) {
-                final idx = value.toInt();
-                if (idx < 0 || idx >= points.length || idx % step != 0) {
-                  return const Text('');
-                }
-                return Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    _dayLabel.format(points[idx].date),
-                    style: _axisLabel(tokens),
+    return ChartEntrance(
+      builder: (progress) => LineChart(
+        LineChartData(
+          minY: 0,
+          maxY: maxY,
+          lineTouchData: LineTouchData(
+            touchTooltipData: LineTouchTooltipData(
+              getTooltipColor: (_) => tokens.surfaceAlt,
+              tooltipBorder: BorderSide(color: tokens.border),
+              getTooltipItems: (spots) => spots.map((spot) {
+                final point = points[spot.x.toInt()];
+                return LineTooltipItem(
+                  '${CurrencyUtils.format(point.cents)}\n${_dayLabel.format(point.date)}',
+                  TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.textPrimary,
                   ),
                 );
-              },
+              }).toList(),
             ),
           ),
+          gridData: FlGridData(
+            show: true,
+            drawVerticalLine: false,
+            horizontalInterval: maxY / 4,
+            getDrawingHorizontalLine: (_) =>
+                FlLine(color: tokens.border.withValues(alpha: 0.45)),
+          ),
+          borderData: FlBorderData(show: false),
+          titlesData: FlTitlesData(
+            topTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            rightTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            leftTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 44,
+                getTitlesWidget: (value, _) =>
+                    Text(_compactCurrency(value), style: _axisLabel(tokens)),
+              ),
+            ),
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 22,
+                getTitlesWidget: (value, _) {
+                  final idx = value.toInt();
+                  if (idx < 0 || idx >= points.length || idx % step != 0) {
+                    return const Text('');
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      _dayLabel.format(points[idx].date),
+                      style: _axisLabel(tokens),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+          lineBarsData: [
+            LineChartBarData(
+              spots: [for (final s in baseSpots) FlSpot(s.x, s.y * progress)],
+              isCurved: true,
+              curveSmoothness: 0.35,
+              color: tokens.primary,
+              barWidth: 2.5,
+              isStrokeCapRound: true,
+              dotData: const FlDotData(show: false),
+              belowBarData: BarAreaData(
+                show: true,
+                color: tokens.primary.withValues(alpha: 0.10),
+              ),
+            ),
+          ],
         ),
-        lineBarsData: [
-          LineChartBarData(
-            spots: spots,
-            isCurved: true,
-            curveSmoothness: 0.35,
-            color: tokens.primary,
-            barWidth: 2.5,
-            isStrokeCapRound: true,
-            dotData: const FlDotData(show: false),
-            belowBarData: BarAreaData(
-              show: true,
-              color: tokens.primary.withValues(alpha: 0.10),
-            ),
-          ),
-        ],
+        duration: chartAnimationDuration,
+        curve: chartAnimationCurve,
       ),
     );
   }
@@ -136,97 +139,102 @@ class AvgOrderValueChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final spots = <FlSpot>[];
+    final baseSpots = <FlSpot>[];
     for (var i = 0; i < points.length; i++) {
       final p = points[i];
       if (p.orders > 0) {
-        spots.add(FlSpot(i.toDouble(), p.cents / p.orders / 100));
+        baseSpots.add(FlSpot(i.toDouble(), p.cents / p.orders / 100));
       }
     }
-    final maxY = spots.isEmpty
+    final maxY = baseSpots.isEmpty
         ? 10.0
-        : math.max(10.0, spots.map((s) => s.y).reduce(math.max) * 1.25);
+        : math.max(10.0, baseSpots.map((s) => s.y).reduce(math.max) * 1.25);
 
-    return LineChart(
-      LineChartData(
-        minY: 0,
-        maxY: maxY,
-        lineTouchData: LineTouchData(
-          touchTooltipData: LineTouchTooltipData(
-            getTooltipColor: (_) => tokens.surfaceAlt,
-            tooltipBorder: BorderSide(color: tokens.border),
-            getTooltipItems: (spots) => spots.map((spot) {
-              final p = points[spot.x.toInt()];
-              final aov = p.cents / p.orders;
-              return LineTooltipItem(
-                '${CurrencyUtils.format(aov.round())}\n${_dayLabel.format(p.date)}',
-                TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: tokens.textPrimary,
-                ),
-              );
-            }).toList(),
-          ),
-        ),
-        gridData: FlGridData(
-          show: true,
-          drawVerticalLine: false,
-          horizontalInterval: maxY / 4,
-          getDrawingHorizontalLine: (_) => FlLine(
-            color: tokens.border.withValues(alpha: 0.45),
-          ),
-        ),
-        borderData: FlBorderData(show: false),
-        titlesData: FlTitlesData(
-          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          rightTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
-          ),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 44,
-              getTitlesWidget: (value, _) =>
-                  Text(_compactCurrency(value), style: _axisLabel(tokens)),
-            ),
-          ),
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 22,
-              getTitlesWidget: (value, _) {
-                final idx = value.toInt();
-                if (idx < 0 || idx >= points.length) return const Text('');
-                final step = points.length > 14 ? 5 : 1;
-                if (idx % step != 0) return const Text('');
-                return Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    _dayLabel.format(points[idx].date),
-                    style: _axisLabel(tokens),
+    return ChartEntrance(
+      builder: (progress) => LineChart(
+        LineChartData(
+          minY: 0,
+          maxY: maxY,
+          lineTouchData: LineTouchData(
+            touchTooltipData: LineTouchTooltipData(
+              getTooltipColor: (_) => tokens.surfaceAlt,
+              tooltipBorder: BorderSide(color: tokens.border),
+              getTooltipItems: (spots) => spots.map((spot) {
+                final p = points[spot.x.toInt()];
+                final aov = p.cents / p.orders;
+                return LineTooltipItem(
+                  '${CurrencyUtils.format(aov.round())}\n${_dayLabel.format(p.date)}',
+                  TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.textPrimary,
                   ),
                 );
-              },
+              }).toList(),
             ),
           ),
+          gridData: FlGridData(
+            show: true,
+            drawVerticalLine: false,
+            horizontalInterval: maxY / 4,
+            getDrawingHorizontalLine: (_) =>
+                FlLine(color: tokens.border.withValues(alpha: 0.45)),
+          ),
+          borderData: FlBorderData(show: false),
+          titlesData: FlTitlesData(
+            topTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            rightTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            leftTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 44,
+                getTitlesWidget: (value, _) =>
+                    Text(_compactCurrency(value), style: _axisLabel(tokens)),
+              ),
+            ),
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 22,
+                getTitlesWidget: (value, _) {
+                  final idx = value.toInt();
+                  if (idx < 0 || idx >= points.length) return const Text('');
+                  final step = points.length > 14 ? 5 : 1;
+                  if (idx % step != 0) return const Text('');
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      _dayLabel.format(points[idx].date),
+                      style: _axisLabel(tokens),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+          lineBarsData: [
+            LineChartBarData(
+              spots: [for (final s in baseSpots) FlSpot(s.x, s.y * progress)],
+              isCurved: true,
+              curveSmoothness: 0.35,
+              color: tokens.info,
+              barWidth: 2.5,
+              isStrokeCapRound: true,
+              dotData: const FlDotData(show: false),
+              belowBarData: BarAreaData(
+                show: true,
+                color: tokens.info.withValues(alpha: 0.10),
+              ),
+            ),
+          ],
         ),
-        lineBarsData: [
-          LineChartBarData(
-            spots: spots,
-            isCurved: true,
-            curveSmoothness: 0.35,
-            color: tokens.info,
-            barWidth: 2.5,
-            isStrokeCapRound: true,
-            dotData: const FlDotData(show: false),
-            belowBarData: BarAreaData(
-              show: true,
-              color: tokens.info.withValues(alpha: 0.10),
-            ),
-          ),
-        ],
+        duration: chartAnimationDuration,
+        curve: chartAnimationCurve,
       ),
     );
   }
@@ -261,87 +269,91 @@ class CategoryBarChart extends StatelessWidget {
     final maxIndex = values.indexOf(maxValue);
     final barWidth = labels.length <= 4 ? 30.0 : 22.0;
 
-    return BarChart(
-      BarChartData(
-        alignment: BarChartAlignment.spaceAround,
-        maxY: maxY,
-        minY: 0,
-        barTouchData: BarTouchData(
-          touchTooltipData: BarTouchTooltipData(
-            getTooltipColor: (_) => tokens.surfaceAlt,
-            tooltipBorder: BorderSide(color: tokens.border),
-            getTooltipItem: (group, _, rod, _) => BarTooltipItem(
-              '${labels[group.x.toInt()]}\n${tooltipPrefix(rod.toY)}$tooltipSuffix',
-              TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: tokens.textPrimary,
-              ),
-            ),
-          ),
-        ),
-        gridData: FlGridData(
-          show: true,
-          drawVerticalLine: false,
-          horizontalInterval: maxY / 4,
-          getDrawingHorizontalLine: (_) => FlLine(
-            color: tokens.border.withValues(alpha: 0.45),
-          ),
-        ),
-        borderData: FlBorderData(show: false),
-        titlesData: FlTitlesData(
-          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          rightTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
-          ),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 44,
-              getTitlesWidget: (value, _) => Text(
-                currencyAxis
-                    ? _compactCurrency(value)
-                    : '${value.toInt()}',
-                style: _axisLabel(tokens),
-              ),
-            ),
-          ),
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 22,
-              getTitlesWidget: (value, _) {
-                final idx = value.toInt();
-                if (idx < 0 || idx >= labels.length) return const Text('');
-                return Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(labels[idx], style: _axisLabel(tokens)),
-                );
-              },
-            ),
-          ),
-        ),
-        barGroups: [
-          for (var i = 0; i < labels.length; i++)
-            BarChartGroupData(
-              x: i,
-              barRods: [
-                BarChartRodData(
-                  toY: values[i],
-                  width: barWidth,
-                  color: colors != null
-                      ? colors![i]
-                      : (i == maxIndex
-                            ? tokens.primary
-                            : tokens.primary.withValues(alpha: 0.30)),
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(5),
-                  ),
+    return ChartEntrance(
+      builder: (progress) => BarChart(
+        BarChartData(
+          alignment: BarChartAlignment.spaceAround,
+          maxY: maxY,
+          minY: 0,
+          barTouchData: BarTouchData(
+            touchTooltipData: BarTouchTooltipData(
+              getTooltipColor: (_) => tokens.surfaceAlt,
+              tooltipBorder: BorderSide(color: tokens.border),
+              getTooltipItem: (group, _, rod, _) => BarTooltipItem(
+                '${labels[group.x.toInt()]}\n'
+                '${tooltipPrefix(values[group.x.toInt()])}$tooltipSuffix',
+                TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: tokens.textPrimary,
                 ),
-              ],
+              ),
             ),
-        ],
+          ),
+          gridData: FlGridData(
+            show: true,
+            drawVerticalLine: false,
+            horizontalInterval: maxY / 4,
+            getDrawingHorizontalLine: (_) =>
+                FlLine(color: tokens.border.withValues(alpha: 0.45)),
+          ),
+          borderData: FlBorderData(show: false),
+          titlesData: FlTitlesData(
+            topTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            rightTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            leftTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 44,
+                getTitlesWidget: (value, _) => Text(
+                  currencyAxis ? _compactCurrency(value) : '${value.toInt()}',
+                  style: _axisLabel(tokens),
+                ),
+              ),
+            ),
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 22,
+                getTitlesWidget: (value, _) {
+                  final idx = value.toInt();
+                  if (idx < 0 || idx >= labels.length) return const Text('');
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(labels[idx], style: _axisLabel(tokens)),
+                  );
+                },
+              ),
+            ),
+          ),
+          barGroups: [
+            for (var i = 0; i < labels.length; i++)
+              BarChartGroupData(
+                x: i,
+                barRods: [
+                  BarChartRodData(
+                    toY: values[i] * progress,
+                    width: barWidth,
+                    color: colors != null
+                        ? colors![i]
+                        : (i == maxIndex
+                              ? tokens.primary
+                              : tokens.primary.withValues(alpha: 0.30)),
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(5),
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+        duration: chartAnimationDuration,
+        curve: chartAnimationCurve,
       ),
     );
   }
@@ -369,90 +381,93 @@ class DailyOrdersChart extends StatelessWidget {
         ? 5
         : 1;
 
-    return BarChart(
-      BarChartData(
-        maxY: maxY,
-        minY: 0,
-        barTouchData: BarTouchData(
-          touchTooltipData: BarTouchTooltipData(
-            getTooltipColor: (_) => tokens.surfaceAlt,
-            tooltipBorder: BorderSide(color: tokens.border),
-            getTooltipItem: (group, _, rod, _) {
-              final point = points[group.x.toInt()];
-              return BarTooltipItem(
-                '${point.orders} orders\n${_dayLabel.format(point.date)}',
-                TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: tokens.textPrimary,
-                ),
-              );
-            },
-          ),
-        ),
-        gridData: FlGridData(
-          show: true,
-          drawVerticalLine: false,
-          horizontalInterval: maxY / 4,
-          getDrawingHorizontalLine: (_) => FlLine(
-            color: tokens.border.withValues(alpha: 0.45),
-          ),
-        ),
-        borderData: FlBorderData(show: false),
-        titlesData: FlTitlesData(
-          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          rightTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
-          ),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 28,
-              getTitlesWidget: (value, _) => Text(
-                '${value.toInt()}',
-                style: _axisLabel(tokens),
-              ),
-            ),
-          ),
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 22,
-              getTitlesWidget: (value, _) {
-                final idx = value.toInt();
-                if (idx < 0 || idx >= points.length || idx % step != 0) {
-                  return const Text('');
-                }
-                return Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    _dayLabel.format(points[idx].date),
-                    style: _axisLabel(tokens),
+    return ChartEntrance(
+      builder: (progress) => BarChart(
+        BarChartData(
+          maxY: maxY,
+          minY: 0,
+          barTouchData: BarTouchData(
+            touchTooltipData: BarTouchTooltipData(
+              getTooltipColor: (_) => tokens.surfaceAlt,
+              tooltipBorder: BorderSide(color: tokens.border),
+              getTooltipItem: (group, _, rod, _) {
+                final point = points[group.x.toInt()];
+                return BarTooltipItem(
+                  '${point.orders} orders\n${_dayLabel.format(point.date)}',
+                  TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: tokens.textPrimary,
                   ),
                 );
               },
             ),
           ),
-        ),
-        barGroups: [
-          for (var i = 0; i < points.length; i++)
-            BarChartGroupData(
-              x: i,
-              barRods: [
-                BarChartRodData(
-                  toY: points[i].orders.toDouble(),
-                  width: points.length > 30 ? 6 : 14,
-                  color: i == lastIndex
-                      ? tokens.primary
-                      : tokens.primary.withValues(alpha: 0.30),
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(3),
-                  ),
-                ),
-              ],
+          gridData: FlGridData(
+            show: true,
+            drawVerticalLine: false,
+            horizontalInterval: maxY / 4,
+            getDrawingHorizontalLine: (_) =>
+                FlLine(color: tokens.border.withValues(alpha: 0.45)),
+          ),
+          borderData: FlBorderData(show: false),
+          titlesData: FlTitlesData(
+            topTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
             ),
-        ],
+            rightTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            leftTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 28,
+                getTitlesWidget: (value, _) =>
+                    Text('${value.toInt()}', style: _axisLabel(tokens)),
+              ),
+            ),
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 22,
+                getTitlesWidget: (value, _) {
+                  final idx = value.toInt();
+                  if (idx < 0 || idx >= points.length || idx % step != 0) {
+                    return const Text('');
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      _dayLabel.format(points[idx].date),
+                      style: _axisLabel(tokens),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+          barGroups: [
+            for (var i = 0; i < points.length; i++)
+              BarChartGroupData(
+                x: i,
+                barRods: [
+                  BarChartRodData(
+                    toY: points[i].orders.toDouble() * progress,
+                    width: points.length > 30 ? 6 : 14,
+                    color: i == lastIndex
+                        ? tokens.primary
+                        : tokens.primary.withValues(alpha: 0.30),
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(3),
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+        duration: chartAnimationDuration,
+        curve: chartAnimationCurve,
       ),
     );
   }
@@ -577,9 +592,7 @@ class AnalyticsDonut extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      total > 0
-                          ? '${(s.value / total * 100).round()}%'
-                          : '—',
+                      total > 0 ? '${(s.value / total * 100).round()}%' : '—',
                       style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 12,
@@ -667,12 +680,16 @@ class ShareBars extends StatelessWidget {
             child: Container(
               height: 6,
               color: tokens.surfaceAlt,
-              child: FractionallySizedBox(
-                alignment: Alignment.centerLeft,
-                widthFactor: rows[i].fraction.clamp(0.0, 1.0),
-                child: Container(
-                  color: rows[i].color ?? tokens.primary,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: rows[i].fraction.clamp(0.0, 1.0)),
+                duration: chartAnimationDuration,
+                curve: chartAnimationCurve,
+                builder: (context, value, child) => FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: value.clamp(0.0, 1.0),
+                  child: child,
                 ),
+                child: Container(color: rows[i].color ?? tokens.primary),
               ),
             ),
           ),

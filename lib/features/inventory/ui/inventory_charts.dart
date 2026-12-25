@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:autopharma/core/theme/app_tokens.dart';
 import 'package:autopharma/core/utils/currency_utils.dart';
+import 'package:autopharma/core/widgets/chart_animation.dart';
 import 'package:autopharma/features/inventory/domain/inventory_notifier.dart';
 import 'package:autopharma/features/inventory/domain/inventory_rules.dart';
 
@@ -73,120 +74,124 @@ class ExpiryTimelineChart extends StatelessWidget {
       subtitle: 'Batches by remaining shelf life',
       child: SizedBox(
         height: 190,
-        child: BarChart(
-          BarChartData(
-            alignment: BarChartAlignment.spaceAround,
-            maxY: maxY,
-            minY: 0,
-            gridData: FlGridData(
-              show: true,
-              drawVerticalLine: false,
-              horizontalInterval: math.max(1, (maxY / 4).ceilToDouble()),
-              getDrawingHorizontalLine: (value) => FlLine(
-                color: tokens.border.withValues(alpha: 0.7),
-                strokeWidth: 1,
+        child: ChartEntrance(
+          builder: (progress) => BarChart(
+            BarChartData(
+              alignment: BarChartAlignment.spaceAround,
+              maxY: maxY,
+              minY: 0,
+              gridData: FlGridData(
+                show: true,
+                drawVerticalLine: false,
+                horizontalInterval: math.max(1, (maxY / 4).ceilToDouble()),
+                getDrawingHorizontalLine: (value) => FlLine(
+                  color: tokens.border.withValues(alpha: 0.7),
+                  strokeWidth: 1,
+                ),
               ),
-            ),
-            borderData: FlBorderData(show: false),
-            titlesData: FlTitlesData(
-              topTitles: const AxisTitles(
-                sideTitles: SideTitles(showTitles: false),
-              ),
-              rightTitles: const AxisTitles(
-                sideTitles: SideTitles(showTitles: false),
-              ),
-              leftTitles: AxisTitles(
-                sideTitles: SideTitles(
-                  showTitles: true,
-                  reservedSize: 28,
-                  interval: math.max(1, (maxY / 4).ceilToDouble()),
-                  getTitlesWidget: (value, meta) => SideTitleWidget(
-                    meta: meta,
-                    space: 6,
-                    child: Text(
-                      value.toInt().toString(),
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 10,
-                        fontWeight: FontWeight.w500,
-                        color: tokens.textMuted,
+              borderData: FlBorderData(show: false),
+              titlesData: FlTitlesData(
+                topTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                rightTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                leftTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 28,
+                    interval: math.max(1, (maxY / 4).ceilToDouble()),
+                    getTitlesWidget: (value, meta) => SideTitleWidget(
+                      meta: meta,
+                      space: 6,
+                      child: Text(
+                        value.toInt().toString(),
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 10,
+                          fontWeight: FontWeight.w500,
+                          color: tokens.textMuted,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              bottomTitles: AxisTitles(
-                sideTitles: SideTitles(
-                  showTitles: true,
-                  reservedSize: 26,
-                  getTitlesWidget: (value, meta) {
-                    final index = value.toInt();
-                    if (index < 0 || index >= buckets.length) {
-                      return const SizedBox.shrink();
-                    }
-                    return SideTitleWidget(
-                      meta: meta,
-                      space: 8,
-                      child: Text(
-                        buckets[index].label,
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: tokens.textMuted,
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 26,
+                    getTitlesWidget: (value, meta) {
+                      final index = value.toInt();
+                      if (index < 0 || index >= buckets.length) {
+                        return const SizedBox.shrink();
+                      }
+                      return SideTitleWidget(
+                        meta: meta,
+                        space: 8,
+                        child: Text(
+                          buckets[index].label,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: tokens.textMuted,
+                          ),
                         ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+              barTouchData: BarTouchData(
+                touchTooltipData: BarTouchTooltipData(
+                  getTooltipColor: (_) => tokens.surfaceAlt,
+                  tooltipBorderRadius: BorderRadius.circular(10),
+                  tooltipBorder: BorderSide(color: tokens.border),
+                  getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                    final bucket = buckets[group.x];
+                    return BarTooltipItem(
+                      '${bucket.label}\n',
+                      TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: tokens.textSecondary,
                       ),
+                      children: [
+                        TextSpan(
+                          text: '${bucket.count} batches',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: tokens.textPrimary,
+                          ),
+                        ),
+                      ],
                     );
                   },
                 ),
               ),
-            ),
-            barTouchData: BarTouchData(
-              touchTooltipData: BarTouchTooltipData(
-                getTooltipColor: (_) => tokens.surfaceAlt,
-                tooltipBorderRadius: BorderRadius.circular(10),
-                tooltipBorder: BorderSide(color: tokens.border),
-                getTooltipItem: (group, groupIndex, rod, rodIndex) {
-                  final bucket = buckets[group.x];
-                  return BarTooltipItem(
-                    '${bucket.label}\n',
-                    TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: tokens.textSecondary,
-                    ),
-                    children: [
-                      TextSpan(
-                        text: '${bucket.count} batches',
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: tokens.textPrimary,
-                        ),
+              barGroups: List.generate(buckets.length, (index) {
+                final bucket = buckets[index];
+                return BarChartGroupData(
+                  x: index,
+                  barRods: [
+                    BarChartRodData(
+                      toY: bucket.count.toDouble() * progress,
+                      width: 18,
+                      color: bucket.color,
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(6),
                       ),
-                    ],
-                  );
-                },
-              ),
-            ),
-            barGroups: List.generate(buckets.length, (index) {
-              final bucket = buckets[index];
-              return BarChartGroupData(
-                x: index,
-                barRods: [
-                  BarChartRodData(
-                    toY: bucket.count.toDouble(),
-                    width: 18,
-                    color: bucket.color,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(6),
                     ),
-                  ),
-                ],
-              );
-            }),
+                  ],
+                );
+              }),
+            ),
+            duration: chartAnimationDuration,
+            curve: chartAnimationCurve,
           ),
         ),
       ),

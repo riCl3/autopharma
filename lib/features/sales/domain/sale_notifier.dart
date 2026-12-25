@@ -245,8 +245,9 @@ class SaleNotifier extends AsyncNotifier<SaleState> {
     final base = _base;
     final newCart = [
       for (final c in base.cart)
-        if (c.medicineId == medicineId)
-          c.copyWith(quantity: quantity.clamp(0, 1000)),
+        c.medicineId == medicineId
+            ? c.copyWith(quantity: quantity.clamp(0, 1000))
+            : c,
     ].where((c) => c.quantity > 0).toList();
     state = AsyncValue.data(base.copyWith(cart: newCart));
   }
